@@ -1,3 +1,7 @@
+// Copyright (C) 2026 WebSoundMeter Contributors
+// Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import { Radix2FFT, createWindowTable } from '@foh/dsp';
 import { describe, expect, it } from 'vitest';
 import {
@@ -8,14 +12,14 @@ import {
   findNearestIso31Band,
   frequencyToMusicalNote,
   MAX_ACTIVE_TRACKS_PER_SLOT,
-} from '../../src/dsp/feedback-detector.js';
-import { SignalGenerator } from '../../src/dsp/signal-generator.js';
+} from './feedback-detector.js';
+import { SignalGenerator } from './signal-generator.js';
 import {
   SIMULATOR_PRESETS,
   SimulatorRigConfig,
   SyntheticAcousticRig,
-} from '../../src/dsp/synthetic-rig.js';
-import { TransferFunctionAnalyzer } from '../../src/dsp/transfer-function.js';
+} from './synthetic-rig.js';
+import { TransferFunctionAnalyzer } from './transfer-function.js';
 
 describe('FeedbackDetector & Acoustic Utility Mappers', () => {
   it('maps arbitrary frequencies to nearest 31-band ISO center frequency and musical note', () => {

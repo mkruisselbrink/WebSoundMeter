@@ -1,3 +1,7 @@
+// Copyright (C) 2026 WebSoundMeter Contributors
+// Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import { describe, expect, it } from 'vitest';
 import {
   formatSplHistoryCsv,
@@ -5,8 +9,8 @@ import {
   SPL_TIER_A_CAPACITY,
   SPL_TIER_B_CAPACITY,
   SplHistoryTracker,
-} from '../../src/dsp/spl-history.js';
-import { BroadbandMeterBank, EpochEnergySnapshot } from '../../src/dsp/weighting-meters.js';
+} from './spl-history.js';
+import { BroadbandMeterBank, EpochEnergySnapshot } from './weighting-meters.js';
 
 function makeSyntheticEpoch(
   meanSqA: number,
