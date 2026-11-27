@@ -1,6 +1,5 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
-// Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 /**
  * Dual-resolution TypedArray ring buffers (Tier A @ 4 Hz and Tier B @ 1 Hz) and O(1)

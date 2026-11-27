@@ -1,6 +1,5 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
-// Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 /**
  * Lightweight 32-Channel Mixer Input Watch Scanner (`src/dsp/mixer-watch-scanner.ts`).

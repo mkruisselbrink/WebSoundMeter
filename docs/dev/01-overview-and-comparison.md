@@ -66,4 +66,4 @@ Because every chart reads `SourceData`, the sidebar (`src/sources/source-store.t
 
 ## 4. Licensing
 
-`WebSoundMeter` is licensed under the **GNU General Public License v3.0 (GPLv3)** (matching Open Sound Meter's license). All DSP modules in `src/dsp/` are implemented in clean, self-contained TypeScript over `Float32Array` buffers from standard acoustic and signal-processing equations (Cooley–Tukey Radix-2 FFT/IFFT, RBJ Audio EQ Cookbook biquads, IEC 61672 weighting filters, and Bendat & Piersol cross-spectral transfer function estimators).
+`WebSoundMeter` is licensed under the **MIT License (`MIT`)**. All DSP modules in `src/dsp/` are implemented in clean, self-contained TypeScript over `Float32Array` buffers from standard acoustic and signal-processing equations (Cooley–Tukey Radix-2 FFT/IFFT, RBJ Audio EQ Cookbook biquads, IEC 61672 weighting filters, and Bendat & Piersol cross-spectral transfer function estimators).

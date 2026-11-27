@@ -101,6 +101,6 @@ npm run test:e2e     # Playwright end-to-end browser suite
 
 ## License & Acknowledgements
 
-Licensed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`) — see [`LICENSE`](../../LICENSE).
+Licensed under the **MIT License** (`MIT`) — see [`LICENSE`](../../LICENSE).
 
 Inspired by [Open Sound Meter (OSM)](https://opensoundmeter.com/) by Pavel Smokotnin (`GPL-3.0`).

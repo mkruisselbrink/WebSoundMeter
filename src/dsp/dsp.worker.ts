@@ -1,6 +1,5 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
-// Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 /**
  * Dedicated Background DSP Web Worker entrypoint (`dsp.worker.ts`), wiring a 40 ms

@@ -1,6 +1,5 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
-// Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 import {
   FOH_GITHUB_ISSUES_URL,
@@ -41,7 +40,7 @@ export const WSM_HELP_RESOURCES: readonly HelpResourceLink[] = [
   {
     title: 'GitHub Source Repository',
     description:
-      'Browse, fork, or self-host the WebSoundTools TypeScript monorepo (GPL-3.0-or-later).',
+      'Browse, fork, or self-host the WebSoundTools TypeScript monorepo (MIT).',
     href: FOH_GITHUB_REPO_URL,
     testId: 'help-link-source',
   },

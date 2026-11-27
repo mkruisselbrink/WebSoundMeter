@@ -1,6 +1,5 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
-// Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 /**
  * Captures the 8 WebSoundMeter reference screenshots (`apps/WebSoundMeter/docs/images/01..08*.png`)

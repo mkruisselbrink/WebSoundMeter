@@ -1,6 +1,5 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
-// Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 import { expect, test } from '../../../../scripts/e2e-coverage-fixture.ts';
 import { WsmPageDriver } from './wsm-page-driver.ts';
