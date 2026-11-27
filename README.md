@@ -56,6 +56,7 @@ Main Thread (Lit 3 UI + Charts) ◄────┘
 ## Documentation
 
 - **[User & Controls Reference (`docs/user-guide.md`)](./docs/user-guide.md)** — Complete reference for every topbar control, plot mode, inspector setting, math operation, and shortcut.
+- **[Roadmap & Deferred Work (`docs/roadmap.md`)](./docs/roadmap.md)** — Planned DSP upgrades (Multi-Time-Window transfer function, Bessel LPF / Infinite averaging, IR windowing) and Spectrograph/Waterfall views.
 - **[Step-by-Step FOH Tutorials (`../../docs/tutorials/`)](../../docs/tutorials/README.md)** — Illustrated walkthroughs for hardware setup, PA alignment, Predict-to-Measure verification, Show SPL compliance, and troubleshooting.
 - **Developer Design Docs (`docs/dev/`):**
   - [`01-overview-and-comparison.md`](./docs/dev/01-overview-and-comparison.md)
