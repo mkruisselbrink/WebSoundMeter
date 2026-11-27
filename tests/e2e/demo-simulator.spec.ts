@@ -2,7 +2,7 @@
 // Inspired by Open Sound Meter (OSM), Copyright (C) Pavel Smokotnin
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../../scripts/e2e-coverage-fixture.ts';
 import { WsmPageDriver } from './wsm-page-driver.ts';
 
 test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', () => {
