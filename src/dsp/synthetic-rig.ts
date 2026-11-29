@@ -406,7 +406,7 @@ export class SyntheticAcousticRig {
       // Pass through system EQ
       const eqOut = this.eqCascade.processSample(r) * linearGain;
 
-      let directSample = eqOut;
+      let directSample: number;
       if (hasXover) {
         const topSample = this.topHighpassCascade.processSample(eqOut);
         const subSample = this.subLowpassCascade.processSample(eqOut) * subGain;

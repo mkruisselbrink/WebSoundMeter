@@ -61,6 +61,7 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
       postMessage = mockWorkerPostMessage;
       terminate = vi.fn();
       constructor() {
+        // eslint-disable-next-line @typescript-eslint/no-this-alias
         lastWorkerInstance = this;
       }
     }

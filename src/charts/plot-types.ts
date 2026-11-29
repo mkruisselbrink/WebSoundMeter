@@ -392,7 +392,7 @@ export function computeCursorReadout(
       }
       const amp = td.impulse[bestIdx];
       let yValue = amp;
-      let formattedValue = '';
+      let formattedValue: string;
       if (plotType === 'etc') {
         yValue = Math.abs(amp) > 1e-10 ? 20 * Math.log10(Math.abs(amp)) : -120;
         formattedValue = `${yValue.toFixed(1)} dB`;
