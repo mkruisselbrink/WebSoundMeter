@@ -14,11 +14,7 @@ import { SourceData } from '../../sources/source-data.js';
 export interface EqInspectorHandlers {
   readonly onAutoFlatten: (eqId: string) => void;
   readonly onTargetSourceChange: (eqId: string, targetSourceId: string | null) => void;
-  readonly onUpdateEqBand: (
-    eqId: string,
-    bandIdx: number,
-    partial: Partial<BiquadSpec>
-  ) => void;
+  readonly onUpdateEqBand: (eqId: string, bandIdx: number, partial: Partial<BiquadSpec>) => void;
   readonly onUpdateEqDsp?: (eqId: string, patch: SourceDspPatch, txKey?: string) => void;
   readonly onDelete?: (eqId: string) => void;
 }
@@ -26,19 +22,15 @@ export interface EqInspectorHandlers {
 export function renderEqInspector(
   eq: EqualizerSourceConfig,
   allSources: readonly SourceData[],
-  handlers: EqInspectorHandlers
+  handlers: EqInspectorHandlers,
 ): TemplateResult {
   const candidateTargets = allSources.filter(
-    (s) => s.kind === 'measurement' || s.kind === 'stored'
+    (s) => s.kind === 'measurement' || s.kind === 'stored',
   );
   const dsp = resolveEqDspConfig(eq);
 
   return html`
-    <div
-      class="foh-form-section"
-      data-testid="inspector-eq-source"
-      data-doc-region="eq-inspector"
-    >
+    <div class="foh-form-section" data-testid="inspector-eq-source" data-doc-region="eq-inspector">
       <div class="foh-form-section-title">
         <span>${eq.name}</span>
         <div style="display:flex;gap:4px;">
@@ -51,17 +43,19 @@ export function renderEqInspector(
           >
             Auto-Match Room
           </button>
-          ${handlers.onDelete
-            ? html`
-                <button
-                  type="button"
-                  class="foh-btn foh-btn-xs foh-btn-danger"
-                  @click=${() => handlers.onDelete?.(eq.id)}
-                >
-                  Delete
-                </button>
-              `
-            : nothing}
+          ${
+            handlers.onDelete
+              ? html`
+                  <button
+                    type="button"
+                    class="foh-btn foh-btn-xs foh-btn-danger"
+                    @click=${() => handlers.onDelete?.(eq.id)}
+                  >
+                    Delete
+                  </button>
+                `
+              : nothing
+          }
         </div>
       </div>
 
@@ -79,14 +73,12 @@ export function renderEqInspector(
             handlers.onTargetSourceChange(eq.id, targetSourceId);
           }}
         >
-          <option value="" ?selected=${!eq.targetSourceId}>
-            None (Show Filter Curve Only)
-          </option>
+          <option value="" ?selected=${!eq.targetSourceId}>None (Show Filter Curve Only)</option>
           ${candidateTargets.map(
             (s) =>
               html`<option value=${s.id} ?selected=${s.id === eq.targetSourceId}>
                 ${s.name}
-              </option>`
+              </option>`,
           )}
         </select>
       </div>
@@ -116,11 +108,9 @@ export function renderEqInspector(
             handlers.onUpdateEqDsp(
               eq.id,
               {
-                eqBands: dsp.eqBands.map((b, i) =>
-                  i === bandIdx ? { ...b, ...patch } : b
-                ),
+                eqBands: dsp.eqBands.map((b, i) => (i === bandIdx ? { ...b, ...patch } : b)),
               },
-              txKey
+              txKey,
             );
           } else {
             handlers.onUpdateEqBand(eq.id, bandIdx, {

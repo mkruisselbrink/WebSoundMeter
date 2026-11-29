@@ -16,10 +16,7 @@ import { renderChevronDownSvg } from '@foh/ui';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PlotType } from '../charts/plot-types.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
-import {
-  DEFAULT_SPL_ALERT_THRESHOLDS,
-  type SplHistoryWindowSec,
-} from '../dsp/spl-history.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplHistoryWindowSec } from '../dsp/spl-history.js';
 import type {
   BroadbandLevelsSnapshot,
   MeterIntegrationTime,
@@ -32,24 +29,13 @@ import {
   renderShowLimitsExportCard,
   type ShowSidebarViewProps,
 } from './show-sidebar-view.js';
-import {
-  evaluateMonitoredMetricDb,
-  renderSplConfigPopover,
-} from './topbar/spl-meter-group.js';
+import { evaluateMonitoredMetricDb, renderSplConfigPopover } from './topbar/spl-meter-group.js';
 
 export type MobileShowTab = 'rta' | 'history' | 'rings' | 'mics';
 
-export const MOBILE_SHOW_TAB_ORDER: readonly MobileShowTab[] = [
-  'rta',
-  'history',
-  'rings',
-  'mics',
-];
+export const MOBILE_SHOW_TAB_ORDER: readonly MobileShowTab[] = ['rta', 'history', 'rings', 'mics'];
 
-export function nextMobileShowTabByKey(
-  current: MobileShowTab,
-  key: string
-): MobileShowTab | null {
+export function nextMobileShowTabByKey(current: MobileShowTab, key: string): MobileShowTab | null {
   const idx = MOBILE_SHOW_TAB_ORDER.indexOf(current);
   if (idx < 0) return null;
   if (key === 'ArrowRight') {
@@ -70,7 +56,7 @@ export function nextMobileShowTabByKey(
 }
 
 export function pickPrimaryActiveRing(
-  feedbackRingLog: readonly DetectedFeedbackTrack[]
+  feedbackRingLog: readonly DetectedFeedbackTrack[],
 ): DetectedFeedbackTrack | null {
   let best: DetectedFeedbackTrack | null = null;
   for (const track of feedbackRingLog) {
@@ -81,10 +67,7 @@ export function pickPrimaryActiveRing(
     }
     const currCrit = track.state === 'feedback' ? 1 : 0;
     const bestCrit = best.state === 'feedback' ? 1 : 0;
-    if (
-      currCrit > bestCrit ||
-      (currCrit === bestCrit && track.prominenceDb > best.prominenceDb)
-    ) {
+    if (currCrit > bestCrit || (currCrit === bestCrit && track.prominenceDb > best.prominenceDb)) {
       best = track;
     }
   }
@@ -107,14 +90,12 @@ export interface MobileShowWorkspaceProps extends ShowSidebarViewProps {
   readonly onSplTimeChange: (time: MeterIntegrationTime) => void;
   readonly onSplWindowChange: (windowSec: SplHistoryWindowSec) => void;
   readonly onEqBandDrag: (
-    e: CustomEvent<{ bandIndex: number; frequency: number; gainDb: number; q?: number }>
+    e: CustomEvent<{ bandIndex: number; frequency: number; gainDb: number; q?: number }>,
   ) => void;
   readonly onEqBandDragEnd: () => void;
 }
 
-export function renderMobileShowWorkspace(
-  props: MobileShowWorkspaceProps
-): TemplateResult {
+export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): TemplateResult {
   const { levels } = props;
   const currentSpl = levels ? levels.levelsDb[props.splWeighting][props.splTime] : -40.0;
   const currentLeq = levels ? levels.levelsDb[props.splWeighting].Leq : -40.0;
@@ -126,7 +107,7 @@ export function renderMobileShowWorkspace(
     thresholds,
     'show',
     props.splWeighting,
-    props.splTime
+    props.splTime,
   );
 
   const isLimit = thresholds.enabled && monitoredDb >= thresholds.limitDb;
@@ -146,20 +127,15 @@ export function renderMobileShowWorkspace(
       : 0;
 
   const activeRingCount = props.feedbackRingLog.filter(
-    (t) => t.state === 'feedback' || t.state === 'ringing'
+    (t) => t.state === 'feedback' || t.state === 'ringing',
   ).length;
   const totalRingCount = props.feedbackRingLog.length;
   const topActiveRing = pickPrimaryActiveRing(props.feedbackRingLog);
   const showRingBanner =
-    topActiveRing !== null &&
-    (props.activeTab === 'rta' || props.activeTab === 'history');
+    topActiveRing !== null && (props.activeTab === 'rta' || props.activeTab === 'history');
 
   const activeChartPlotType: PlotType | null =
-    props.activeTab === 'rta'
-      ? 'rta'
-      : props.activeTab === 'history'
-        ? 'spl-history'
-        : null;
+    props.activeTab === 'rta' ? 'rta' : props.activeTab === 'history' ? 'spl-history' : null;
 
   const handleTabKeydown = (e: KeyboardEvent) => {
     const next = nextMobileShowTabByKey(props.activeTab, e.key);
@@ -167,9 +143,7 @@ export function renderMobileShowWorkspace(
     e.preventDefault();
     props.onSelectTab(next);
     const list = e.currentTarget as HTMLElement | null;
-    const btn = list?.querySelector(
-      `#mobile-show-tab-${next}`
-    ) as HTMLButtonElement | null;
+    const btn = list?.querySelector(`#mobile-show-tab-${next}`) as HTMLButtonElement | null;
     btn?.focus();
   };
 
@@ -192,10 +166,7 @@ export function renderMobileShowWorkspace(
               >${currentSpl.toFixed(1)} dB${props.splWeighting}</span
             >
             <div class="mobile-spl-mic-tag">
-              <span
-                class="source-color-dot"
-                style="background:${props.activeSlotColor}"
-              ></span>
+              <span class="source-color-dot" style="background:${props.activeSlotColor}"></span>
               <span>${props.activeSlotName}</span>
               <span
                 class="mobile-wake-badge"
@@ -243,46 +214,51 @@ export function renderMobileShowWorkspace(
       </section>
 
       <!-- 2. Live Feedback Ring Alert Banner (when viewing Spectrum or SPL Trend) -->
-      ${showRingBanner && topActiveRing
-        ? html`
-            <div
-              class="mobile-ring-banner ${topActiveRing.state === 'feedback'
-                ? 'crit'
-                : 'warn'}"
-              data-testid="mobile-ring-alert-banner"
-            >
-              <button
-                type="button"
-                class="mobile-ring-banner-jump"
-                @click=${() => props.onSelectTab('rings')}
+      ${
+        showRingBanner && topActiveRing
+          ? html`
+              <div
+                class="mobile-ring-banner ${topActiveRing.state === 'feedback' ? 'crit' : 'warn'}"
+                data-testid="mobile-ring-alert-banner"
               >
-                <span class="ring-severity-badge ${topActiveRing.state === 'feedback'
-                  ? 'crit'
-                  : 'warn'}"
-                  >${topActiveRing.state === 'feedback' ? '◆' : '▲'}</span
+                <button
+                  type="button"
+                  class="mobile-ring-banner-jump"
+                  @click=${() => props.onSelectTab('rings')}
                 >
-                <span class="mobile-ring-banner-text">
-                  <strong>
-                    ${topActiveRing.frequencyHz >= 1000
-                      ? `${(topActiveRing.frequencyHz / 1000).toFixed(2)} kHz`
-                      : `${Math.round(topActiveRing.frequencyHz)} Hz`}
-                    ${topActiveRing.culprit
-                      ? ` · ${topActiveRing.culprit.channelName} (${topActiveRing.culprit.confidencePct}%)`
-                      : ''}
-                  </strong>
-                  <span>ISO ${topActiveRing.isoBandLabel} · ${topActiveRing.musicalNote}</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                class="foh-btn foh-btn-xs btn-notch-eq"
-                @click=${() => props.onApplyFeedbackNotch(topActiveRing)}
-              >
-                Notch EQ
-              </button>
-            </div>
-          `
-        : nothing}
+                  <span
+                    class="ring-severity-badge ${
+                      topActiveRing.state === 'feedback' ? 'crit' : 'warn'
+                    }"
+                    >${topActiveRing.state === 'feedback' ? '◆' : '▲'}</span
+                  >
+                  <span class="mobile-ring-banner-text">
+                    <strong>
+                      ${
+                        topActiveRing.frequencyHz >= 1000
+                          ? `${(topActiveRing.frequencyHz / 1000).toFixed(2)} kHz`
+                          : `${Math.round(topActiveRing.frequencyHz)} Hz`
+                      }
+                      ${
+                        topActiveRing.culprit
+                          ? ` · ${topActiveRing.culprit.channelName} (${topActiveRing.culprit.confidencePct}%)`
+                          : ''
+                      }
+                    </strong>
+                    <span>ISO ${topActiveRing.isoBandLabel} · ${topActiveRing.musicalNote}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="foh-btn foh-btn-xs btn-notch-eq"
+                  @click=${() => props.onApplyFeedbackNotch(topActiveRing)}
+                >
+                  Notch EQ
+                </button>
+              </div>
+            `
+          : nothing
+      }
 
       <!-- 3. Single Active Full-Bleed View Panel -->
       <main
@@ -290,42 +266,40 @@ export function renderMobileShowWorkspace(
         role="tabpanel"
         aria-labelledby="mobile-show-tab-${props.activeTab}"
       >
-        ${activeChartPlotType !== null
-          ? html`
-              <chart-panel
-                data-testid="chart-panel-0"
-                .plotType=${activeChartPlotType}
-                .hidePlotTypeSelector=${true}
-                .sources=${props.chartSources}
-                .extraFeedbackTracks=${props.extraFeedbackTracks ?? []}
-                .eqBands=${props.eqBands}
-                .splAlertThresholds=${props.splAlertThresholds}
-                @plot-type-change=${(e: CustomEvent<{ plotType: PlotType }>) => {
-                  if (e.detail.plotType === 'spl-history') {
-                    props.onSelectTab('history');
-                  } else if (e.detail.plotType === 'rta') {
-                    props.onSelectTab('rta');
-                  }
-                }}
-                @spl-window-change=${(
-                  e: CustomEvent<{ windowSec: SplHistoryWindowSec }>
-                ) => props.onSplWindowChange(e.detail.windowSec)}
-                @eq-band-drag=${props.onEqBandDrag}
-                @eq-band-drag-end=${props.onEqBandDragEnd}
-              ></chart-panel>
-            `
-          : props.activeTab === 'rings'
+        ${
+          activeChartPlotType !== null
             ? html`
-                <div class="mobile-show-scroll-pane">
-                  ${renderFeedbackRingLogCard(props)}
-                </div>
+                <chart-panel
+                  data-testid="chart-panel-0"
+                  .plotType=${activeChartPlotType}
+                  .hidePlotTypeSelector=${true}
+                  .sources=${props.chartSources}
+                  .extraFeedbackTracks=${props.extraFeedbackTracks ?? []}
+                  .eqBands=${props.eqBands}
+                  .splAlertThresholds=${props.splAlertThresholds}
+                  @plot-type-change=${(e: CustomEvent<{ plotType: PlotType }>) => {
+                    if (e.detail.plotType === 'spl-history') {
+                      props.onSelectTab('history');
+                    } else if (e.detail.plotType === 'rta') {
+                      props.onSelectTab('rta');
+                    }
+                  }}
+                  @spl-window-change=${(e: CustomEvent<{ windowSec: SplHistoryWindowSec }>) =>
+                    props.onSplWindowChange(e.detail.windowSec)}
+                  @eq-band-drag=${props.onEqBandDrag}
+                  @eq-band-drag-end=${props.onEqBandDragEnd}
+                ></chart-panel>
               `
-            : html`
-                <div class="mobile-show-scroll-pane">
-                  ${renderLiveMicsWatchCard(props)}
-                  ${renderShowLimitsExportCard(props)}
-                </div>
-              `}
+            : props.activeTab === 'rings'
+              ? html`
+                  <div class="mobile-show-scroll-pane">${renderFeedbackRingLogCard(props)}</div>
+                `
+              : html`
+                  <div class="mobile-show-scroll-pane">
+                    ${renderLiveMicsWatchCard(props)} ${renderShowLimitsExportCard(props)}
+                  </div>
+                `
+        }
       </main>
 
       <!-- 4. Thumb-Zone Bottom Tab Bar -->
@@ -368,8 +342,7 @@ export function renderMobileShowWorkspace(
           @click=${() => props.onSelectTab('rings')}
         >
           <span>Rings</span>
-          <span
-            class="mobile-tab-count ${activeRingCount > 0 ? 'active-ring' : ''}"
+          <span class="mobile-tab-count ${activeRingCount > 0 ? 'active-ring' : ''}"
             >${totalRingCount}</span
           >
         </button>

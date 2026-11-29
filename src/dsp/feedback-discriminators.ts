@@ -16,11 +16,7 @@ export const MAX_VISIBLE_CALLOUT_FLAGS = 8;
 export const MAX_RING_LOG_ENTRIES = 50;
 export const DEFAULT_LATCH_DURATION_MS = 5000;
 
-export type FeedbackSensitivityMode =
-  | 'off'
-  | 'foh-normal'
-  | 'monitor-sensitive'
-  | 'custom';
+export type FeedbackSensitivityMode = 'off' | 'foh-normal' | 'monitor-sensitive' | 'custom';
 
 export type FeedbackReferenceMode = 'closed-loop-mix' | 'playback-veto' | 'ignore';
 
@@ -150,7 +146,7 @@ export function computeTrackMatchToleranceHz(freqHz: number, binWidthHz: number)
 export function computeWindowAwareMinQ(
   targetMinQ: number,
   freqHz: number,
-  binWidthHz: number
+  binWidthHz: number,
 ): number {
   if (binWidthHz <= 0) {
     return targetMinQ;
@@ -170,7 +166,7 @@ export function computeGuardExcludedBackground(
   prefixPower: Float64Array,
   binCount: number,
   broadbandStartBin: number = 0,
-  broadbandEndBin: number = 0
+  broadbandEndBin: number = 0,
 ): number {
   const octLow = Math.floor(k * 0.840896415); // -1/4 octave
   const octHigh = Math.ceil(k * 1.189207115); // +1/4 octave
@@ -197,11 +193,10 @@ export function computeGuardExcludedBackground(
     const bbTotalPow = prefixPower[broadbandEndBin + 1] - prefixPower[broadbandStartBin];
     const overlapL = Math.max(broadbandStartBin, gL);
     const overlapR = Math.min(broadbandEndBin, gR);
-    const bbGuardPow =
-      overlapR >= overlapL ? prefixPower[overlapR + 1] - prefixPower[overlapL] : 0;
+    const bbGuardPow = overlapR >= overlapL ? prefixPower[overlapR + 1] - prefixPower[overlapL] : 0;
     const bbBins = Math.max(
       1,
-      broadbandEndBin - broadbandStartBin + 1 - Math.max(0, overlapR - overlapL + 1)
+      broadbandEndBin - broadbandStartBin + 1 - Math.max(0, overlapR - overlapL + 1),
     );
     const otherProgramRms = Math.sqrt(Math.max(0, (bbTotalPow - bbGuardPow) / bbBins));
     return Math.max(localBgRms, 0.42 * otherProgramRms);
@@ -215,7 +210,7 @@ export function findHalfPowerCrossingHz(
   centerBin: number,
   direction: -1 | 1,
   targetAmp: number,
-  df: number
+  df: number,
 ): number {
   const maxWalk = 32;
   const limit =
@@ -259,7 +254,7 @@ export function detectHarmonicStructure(
   f0: number,
   df: number,
   promDb: number,
-  binCount: number
+  binCount: number,
 ): boolean {
   const candAmp = module[binIndex];
   if (candAmp <= 1e-12) return false;
@@ -396,7 +391,7 @@ export function scanSpectrumForCandidates(params: {
       scratch.prefixPowerM,
       binCount,
       bbStart,
-      bbEnd
+      bbEnd,
     );
     if (mVal > EPS && bgVal > EPS) {
       scratch.promDbScratch[k] = 20.0 * Math.log10(mVal / bgVal);
@@ -433,7 +428,7 @@ export function scanSpectrumForCandidates(params: {
         scratch.prefixPowerR,
         binCount,
         bbStart,
-        bbEnd
+        bbEnd,
       );
       const promRefDb = rVal > EPS && rBg > EPS ? 20.0 * Math.log10(rVal / rBg) : 0.0;
 
@@ -476,7 +471,7 @@ export function scanSpectrumForCandidates(params: {
       f0,
       df,
       promDb,
-      binCount
+      binCount,
     );
 
     if (profile.harmonicVetoEnabled && hasHarmonicStructure && promDb < 28.0) {

@@ -7,7 +7,7 @@ Once system tuning is complete and doors are about to open, **WebSoundMeter** (`
 ## 1. Switching Safely Into `🎚 Show` Mode
 
 1. Click **`🎚 Show`** next to the **WebSoundMeter** title in the top-left corner:
-   - **Hardware Generator Safety Interlock:** Whenever **`INPUT`** is connected to a physical hardware audio interface, entering **`🎚 Show`** immediately forces **`GEN`** off and hides the generator toolbar so pink noise can never fire mid-show. *(When practicing in `Built-in Demo Simulator` mode, the generator and per-slot `Sim Rig` selectors remain visible so you can test feedback and SPL alerts without hardware.)*
+   - **Hardware Generator Safety Interlock:** Whenever **`INPUT`** is connected to a physical hardware audio interface, entering **`🎚 Show`** immediately forces **`GEN`** off and hides the generator toolbar so pink noise can never fire mid-show. _(When practicing in `Built-in Demo Simulator` mode, the generator and per-slot `Sim Rig` selectors remain visible so you can test feedback and SPL alerts without hardware.)_
    - **Concert Layout:** The center stack switches to **`Live Show 2x (RTA + SPL History)`** (or choose **`Live Show 3x`** to add live program Transfer Function Magnitude fed from a console matrix reference).
 
 ---
@@ -17,9 +17,9 @@ Once system tuning is complete and doors are about to open, **WebSoundMeter** (`
 Acoustic feedback begins as a phase-locked, high-`Q` narrowband resonance or post-syllable overhang before turning into a loud howl. Rather than flagging sustained vocals or synth notes, **WebSoundMeter** runs unaveraged phase-vocoder pitch-stability tracking, sparse-safe prominence, and a 2nd–6th harmonic comb sieve—working with **just a single measurement mic** or **connected over USB to your console** to tell you specifically which open channel is feeding back:
 
 1. **Single-Mic Setup vs. Multi-Channel Mixer Input Watch:**
-   - **Single Measurement Mic (FOH or Stage):** Keep your calibrated mic on `In Ch 1` (`FB Watch: FOH Concert Strict` during a show, or `Soundcheck / Wedge Ring-Out` before doors). If your console Main L/R mix is patched to `Ref (R)` for live Transfer Function, leave **`Feedback Ref (R) Role`** on **`Console Mix (Tag In-Mix vs Stage)`** so closed-loop PA rings are tagged `In Mix` while monitor-only rings are tagged `Stage Only` *(use `Playback / Stem Veto` only when `R` carries non-acoustic backing tracks)*.
+   - **Single Measurement Mic (FOH or Stage):** Keep your calibrated mic on `In Ch 1` (`FB Watch: FOH Concert Strict` during a show, or `Soundcheck / Wedge Ring-Out` before doors). If your console Main L/R mix is patched to `Ref (R)` for live Transfer Function, leave **`Feedback Ref (R) Role`** on **`Console Mix (Tag In-Mix vs Stage)`** so closed-loop PA rings are tagged `In Mix` while monitor-only rings are tagged `Stage Only` _(use `Playback / Stem Veto` only when `R` carries non-acoustic backing tracks)_.
    - **Multi-Channel Console USB (`Mixer Watch`):** Click **`Mixer Watch`** (available in both **`🛠 Tuning`** and **`🎚 Show`**) to watch up to **`32` console USB direct outs**—either on the same multi-channel interface or on a **Separate USB Mixer** alongside your 2-channel FOH measurement interface. Label your open stage channels (`Lead Vox`, `Stage Vox 2`, `Acoustic Gtr`…), uncheck DI/playback channels, and click **`Save Preset`** so your channel names recall automatically whenever that console is connected (or switch saved band patches manually between sets).
-   - *(Practicing without hardware? Enable **`Mixer Watch`** and set **`SIM RIG`** to **`6. Live Show Feedback Ring (2.5 kHz & 630 Hz)`** to watch the 4-channel stage simulator ignore vibrato vocals and muted wedge bleed while pinpointing `Stage Vox 2 · Ch 2`!)*
+   - _(Practicing without hardware? Enable **`Mixer Watch`** and set **`SIM RIG`** to **`6. Live Show Feedback Ring (2.5 kHz & 630 Hz)`** to watch the 4-channel stage simulator ignore vibrato vocals and muted wedge bleed while pinpointing `Stage Vox 2 · Ch 2`!)_
 
 <!-- screenshot
 app: wsm
@@ -41,6 +41,7 @@ annotations:
     label: "Pre-Fader + Mix Bus Guard"
     placement: left
 -->
+
 ![Mixer Input Watch & Named Patch Presets Modal](./images/t05-05-mixer-input-watch-modal.png)
 
 2. **Reading RTA Callout Flags vs. the Feedback Ring Log:**
@@ -70,6 +71,7 @@ annotations:
     label: "1-Click Surgical Notch"
     placement: top
 -->
+
 ![Show Topbar in LIMIT State, RTA Feedback Callout Flags & Ring Log Notch EQ](./images/t05-02-show-limit-and-ring-log.png)
 
 Switching briefly back to **`🛠 Tuning`** reveals the per-culprit Virtual EQ cheat-sheet (`Notch — Stage Vox 2 (Ch 2)`) with exact center frequency, narrow `Q`, and cut depth ready to dial into that input strip on your mixing console:
@@ -89,6 +91,7 @@ annotations:
     label: "Exact Hz, Cut dB & High Q"
     placement: left
 -->
+
 ![Per-Culprit Surgical Notch EQ Cheat-Sheet in Tuning Mode](./images/t05-06-culprit-notch-eq-cheatsheet.png)
 
 ---
@@ -126,6 +129,7 @@ annotations:
     label: "Warn / Limit & UTC CSV Export"
     placement: left
 -->
+
 ![Live Show 15-Minute Concert SPL History Crossing Warning Guide](./images/t05-01-show-spl-compliance-warn.png)
 
 3. **`SPL / Leq History` Timeline Controls:**
@@ -183,8 +187,8 @@ annotations:
     placement: bottom
 -->
 
-| Handheld Phone `SPL Trend` & Ring Alert | Handheld `Mics & Cal` Bottom-Sheet Calibrator |
-| :---: | :---: |
+|                                              Handheld Phone `SPL Trend` & Ring Alert                                              |                                         Handheld `Mics & Cal` Bottom-Sheet Calibrator                                          |
+| :-------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------: |
 | ![Handheld Phone Show Mode SPL Trend with Pinned Scoreboard and Active Ring Banner](./images/t05-03-handheld-phone-spl-trend.png) | ![Handheld Phone Show Mode Mics and Cal Tab with 94 dB Pistonphone Sheet](./images/t05-04-handheld-phone-mics-calibration.png) |
 
 1. **Phone Handheld Deck (`< 680 px`):**
@@ -195,4 +199,4 @@ annotations:
 
 ---
 
-*Return to the [FOH Tutorial Index](./README.md).*
+_Return to the [FOH Tutorial Index](./README.md)._

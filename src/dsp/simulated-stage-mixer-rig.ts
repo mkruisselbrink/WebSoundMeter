@@ -92,8 +92,7 @@ export class SimulatedStageMixerRig {
 
       const bus = 0.65 * leadVox + 0.9 * vox2 + 0.6 * gtr;
       this.airDelayRing[this.airPtr] = bus;
-      const delayedWedge =
-        this.airDelayRing[(this.airPtr - airDelaySamples + 1024) & 1023];
+      const delayedWedge = this.airDelayRing[(this.airPtr - airDelaySamples + 1024) & 1023];
       this.airPtr = (this.airPtr + 1) & 1023;
 
       this.ch0[i] = leadVox;

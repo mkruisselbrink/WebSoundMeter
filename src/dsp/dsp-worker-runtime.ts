@@ -33,11 +33,7 @@ import type { DetectedFeedbackTrack } from './feedback-detector.js';
 import { MixerInputWatchScanner } from './mixer-watch-scanner.js';
 import { SignalGenerator } from './signal-generator.js';
 import { SimulatedStageMixerRig } from './simulated-stage-mixer-rig.js';
-import {
-  SplHistoryCheckpoint,
-  SplHistoryWindowSec,
-  formatSplHistoryCsv,
-} from './spl-history.js';
+import { SplHistoryCheckpoint, SplHistoryWindowSec, formatSplHistoryCsv } from './spl-history.js';
 import { SyntheticAcousticRig } from './synthetic-rig.js';
 
 interface LiveSlotRuntime {
@@ -73,11 +69,11 @@ export class DspWorkerRuntime {
   private readonly simMeasBuf = new Float32Array(SIM_CHUNK_SIZE);
   private readonly hwReadChannels: Float32Array[] = Array.from(
     { length: TOTAL_RING_BUFFER_SLOTS },
-    () => new Float32Array(HW_READ_CHUNK_SIZE)
+    () => new Float32Array(HW_READ_CHUNK_SIZE),
   );
   private readonly mixerHwReadChannels: Float32Array[] = Array.from(
     { length: MIXER_CAPTURE_TAP_SLOTS },
-    () => new Float32Array(HW_READ_CHUNK_SIZE)
+    () => new Float32Array(HW_READ_CHUNK_SIZE),
   );
   private readonly zeroHwChannel = new Float32Array(HW_READ_CHUNK_SIZE);
 
@@ -139,7 +135,7 @@ export class DspWorkerRuntime {
 
   private routeHardwareSamplesToSlots(
     channels: readonly Float32Array[],
-    sampleCount: number
+    sampleCount: number,
   ): void {
     const zeroSlice =
       this.zeroHwChannel.length >= sampleCount
@@ -148,19 +144,17 @@ export class DspWorkerRuntime {
 
     const loopbackSlotIdx = Math.min(
       INTERNAL_LOOPBACK_SLOT_INDEX,
-      Math.max(0, channels.length - 1)
+      Math.max(0, channels.length - 1),
     );
 
     for (const rt of this.slots.values()) {
       const tapM = this.channelTapMap[rt.slot.measurementChannel];
       const bufM =
-        tapM !== undefined && channels[tapM]
-          ? channels[tapM].subarray(0, sampleCount)
-          : zeroSlice;
+        tapM !== undefined && channels[tapM] ? channels[tapM].subarray(0, sampleCount) : zeroSlice;
 
       const effectiveRef = resolveEffectiveReferenceChannel(
         rt.slot.referenceChannel,
-        this.globalReferenceChannel
+        this.globalReferenceChannel,
       );
 
       let bufR: Float32Array;
@@ -181,7 +175,7 @@ export class DspWorkerRuntime {
         channels,
         this.mixerChannelTapMap,
         sampleCount,
-        this.resolveMixerBusPhysicalChannel()
+        this.resolveMixerBusPhysicalChannel(),
       );
     }
   }
@@ -224,7 +218,7 @@ export class DspWorkerRuntime {
           this.mixerWatchScanner.writeDirectChannelMap(
             this.stageMixerSim.channelMap,
             SIM_CHUNK_SIZE,
-            busForSim
+            busForSim,
           );
         }
       } else {
@@ -252,7 +246,7 @@ export class DspWorkerRuntime {
               this.mixerHwReadChannels,
               this.mixerChannelTapMap,
               readCount,
-              this.resolveMixerBusPhysicalChannel()
+              this.resolveMixerBusPhysicalChannel(),
             );
             mAvail -= readCount;
           }
@@ -292,8 +286,7 @@ export class DspWorkerRuntime {
         mixerOnlyFeedbackTracks = resolved.mixerOnlyTracks;
         finalFrames = rawFrames.map((f) => ({
           ...f,
-          feedbackTracks:
-            resolved.enrichedSlotTracksBySlotId.get(f.id) ?? f.feedbackTracks,
+          feedbackTracks: resolved.enrichedSlotTracksBySlotId.get(f.id) ?? f.feedbackTracks,
         }));
       }
 
@@ -342,9 +335,7 @@ export class DspWorkerRuntime {
             this.ringBuffer = new MultiChannelRingBuffer(msg.ringBufferStorage);
           }
           if (msg.mixerRingBufferStorage) {
-            this.mixerRingBuffer = new MultiChannelRingBuffer(
-              msg.mixerRingBufferStorage
-            );
+            this.mixerRingBuffer = new MultiChannelRingBuffer(msg.mixerRingBufferStorage);
           }
           break;
 
@@ -379,15 +370,14 @@ export class DspWorkerRuntime {
           for (const slotCfg of msg.slots) {
             const existing = this.slots.get(slotCfg.id);
             if (existing) {
-              const presetChanged =
-                existing.slot.simulatorPreset !== slotCfg.simulatorPreset;
+              const presetChanged = existing.slot.simulatorPreset !== slotCfg.simulatorPreset;
               const prevEffectiveRef = resolveEffectiveReferenceChannel(
                 existing.slot.referenceChannel,
-                prevGlobalRef
+                prevGlobalRef,
               );
               const nextEffectiveRef = resolveEffectiveReferenceChannel(
                 slotCfg.referenceChannel,
-                this.globalReferenceChannel
+                this.globalReferenceChannel,
               );
               const channelChanged =
                 existing.slot.measurementChannel !== slotCfg.measurementChannel ||
@@ -411,7 +401,7 @@ export class DspWorkerRuntime {
               pipeline.setSplHistoryWindowSec(this.currentSplWindowSec);
               const simulatorRig = new SyntheticAcousticRig(
                 this.sampleRate,
-                slotCfg.simulatorPreset
+                slotCfg.simulatorPreset,
               );
               this.slots.set(slotCfg.id, { slot: slotCfg, pipeline, simulatorRig });
             }
@@ -453,15 +443,10 @@ export class DspWorkerRuntime {
         }
 
         case 'update-measurement-config': {
-          if (
-            msg.config.sampleRate !== undefined &&
-            msg.config.sampleRate !== this.sampleRate
-          ) {
+          if (msg.config.sampleRate !== undefined && msg.config.sampleRate !== this.sampleRate) {
             this.propagateSampleRate(msg.config.sampleRate);
           }
-          const { sharedPartial, perSlotPartial } = splitMeasurementConfigPartial(
-            msg.config
-          );
+          const { sharedPartial, perSlotPartial } = splitMeasurementConfigPartial(msg.config);
           const hasShared = Object.keys(sharedPartial).length > 0;
           if (hasShared) {
             for (const item of this.slots.values()) {
@@ -602,9 +587,7 @@ export class DspWorkerRuntime {
             const snapshot = rt.pipeline.computeTransform(0.04);
             frames.push({
               ...snapshot,
-              splHistory: rt.pipeline
-                .getSplHistoryTracker()
-                .exportWindow(msg.windowSec),
+              splHistory: rt.pipeline.getSplHistoryTracker().exportWindow(msg.windowSec),
               id: rt.slot.id,
               name: rt.slot.name,
               color: rt.slot.color,
@@ -629,9 +612,7 @@ export class DspWorkerRuntime {
             const snapshot = rt.pipeline.computeTransform(0.04);
             frames.push({
               ...snapshot,
-              splHistory: rt.pipeline
-                .getSplHistoryTracker()
-                .exportWindow(this.currentSplWindowSec),
+              splHistory: rt.pipeline.getSplHistoryTracker().exportWindow(this.currentSplWindowSec),
               id: rt.slot.id,
               name: rt.slot.name,
               color: rt.slot.color,
@@ -673,7 +654,7 @@ export class DspWorkerRuntime {
               msg.channels,
               this.mixerChannelTapMap,
               msg.channels[0].length,
-              this.resolveMixerBusPhysicalChannel()
+              this.resolveMixerBusPhysicalChannel(),
             );
           }
           break;

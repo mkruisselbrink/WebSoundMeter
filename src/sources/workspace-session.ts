@@ -4,24 +4,12 @@
 import { type StorageLike, readStorageJson, writeStorageJson } from '@foh/state';
 import { createDefaultLiveSlot } from '../audio/audio-engine.js';
 import { PlotType } from '../charts/plot-types.js';
-import {
-  DEFAULT_MEASUREMENT_CONFIG,
-  MeasurementPipelineConfig,
-} from '../dsp/analyzer-pipeline.js';
+import { DEFAULT_MEASUREMENT_CONFIG, MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';
 import { InputSourceMode, LiveMeasurementSlotConfig } from '../dsp/dsp.worker.js';
-import {
-  DEFAULT_GENERATOR_CONFIG,
-  SignalGeneratorConfig,
-} from '../dsp/signal-generator.js';
-import {
-  DEFAULT_SPL_ALERT_THRESHOLDS,
-  SplAlertThresholds,
-} from '../dsp/spl-history.js';
+import { DEFAULT_GENERATOR_CONFIG, SignalGeneratorConfig } from '../dsp/signal-generator.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS, SplAlertThresholds } from '../dsp/spl-history.js';
 import { SimulatorPresetId } from '../dsp/synthetic-rig.js';
-import {
-  MeterIntegrationTime,
-  WeightingCurve,
-} from '../dsp/weighting-meters.js';
+import { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
 import type { LayoutPreset } from '../ui/app-shell.js';
 import { DEFAULT_URL_VIEW_STATE, WorkspaceMode } from '../ui/url-state.js';
 import {
@@ -78,7 +66,7 @@ export interface WorkspaceSessionSnapshot {
 
 function hydrateLiveSlot(
   raw: Partial<SerializedLiveSlot>,
-  index: number
+  index: number,
 ): LiveMeasurementSlotConfig {
   const fallback = createDefaultLiveSlot(
     typeof raw.id === 'string' && raw.id.length > 0
@@ -86,7 +74,7 @@ function hydrateLiveSlot(
       : index === 0
         ? 'live-measurement'
         : `live-${index + 1}`,
-    index
+    index,
   );
   return {
     id: fallback.id,
@@ -99,9 +87,7 @@ function hydrateLiveSlot(
         ? raw.measurementChannel
         : fallback.measurementChannel,
     referenceChannel:
-      typeof raw.referenceChannel === 'number'
-        ? raw.referenceChannel
-        : fallback.referenceChannel,
+      typeof raw.referenceChannel === 'number' ? raw.referenceChannel : fallback.referenceChannel,
     config: {
       ...DEFAULT_MEASUREMENT_CONFIG,
       ...(raw.config ?? {}),
@@ -143,7 +129,7 @@ export function createDefaultWorkspaceSession(): WorkspaceSessionSnapshot {
 }
 
 export function loadWorkspaceSession(
-  storage?: Pick<StorageLike, 'getItem'> | null
+  storage?: Pick<StorageLike, 'getItem'> | null,
 ): WorkspaceSessionSnapshot {
   const defaults = createDefaultWorkspaceSession();
   const parsed = readStorageJson<
@@ -195,7 +181,7 @@ export function loadWorkspaceSession(
 
 export function saveWorkspaceSession(
   snapshot: WorkspaceSessionSnapshot,
-  storage?: Pick<StorageLike, 'setItem'> | null
+  storage?: Pick<StorageLike, 'setItem'> | null,
 ): void {
   writeStorageJson(WORKSPACE_SESSION_STORAGE_KEY, snapshot, storage);
 }

@@ -141,10 +141,8 @@ export class WsmShowSidebar extends LitElement {
       },
       onDeleteSlot: (slotId) => this.audio?.removeLiveSlot(slotId),
       onToggleSlotVisibility: (id, vis) => this.audio?.toggleSourceVisibility(id, vis),
-      onUpdateSlotMeta: (slotId, partial) =>
-        this.audio?.updateLiveSlotMeta(slotId, partial),
-      onUpdateSlotConfig: (slotId, partial) =>
-        this.audio?.updateMeasurementConfig(partial, slotId),
+      onUpdateSlotMeta: (slotId, partial) => this.audio?.updateLiveSlotMeta(slotId, partial),
+      onUpdateSlotConfig: (slotId, partial) => this.audio?.updateMeasurementConfig(partial, slotId),
       onSlotFeedbackModeChange: (slotId, mode) =>
         this.audio?.updateMeasurementConfig({ feedbackMode: mode }, slotId),
       onApplyFeedbackNotch: (track) => {

@@ -38,7 +38,7 @@ export function shouldIgnoreShortcutEvent(e: ShortcutKeyboardEventLike): boolean
 
 export function dispatchAppKeydown(
   e: ShortcutKeyboardEventLike,
-  actions: AppShortcutActions
+  actions: AppShortcutActions,
 ): boolean {
   return dispatchKeyboardShortcut(e, {
     onUndo: actions.onUndo,

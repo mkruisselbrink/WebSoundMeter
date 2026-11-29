@@ -66,26 +66,17 @@ describe('MixerPatchLibrary & Device Affinity Storage', () => {
     expect(reloaded.profiles[0].channels[0].name).toBe('Lead Vox');
 
     // Exact deviceId match
-    expect(findAffinityProfileForDevice(reloaded, 'uuid-day-1', '')?.id).toBe(
-      res1.profile.id
-    );
+    expect(findAffinityProfileForDevice(reloaded, 'uuid-day-1', '')?.id).toBe(res1.profile.id);
 
     // Rotated browser UUID on Day 2 still matches normalized deviceLabel ("x-usb")!
     expect(normalizeDeviceAffinityLabel('X-USB (139a:0012)')).toBe('x-usb');
-    expect(
-      findAffinityProfileForDevice(reloaded, 'rotated-uuid-day-2', 'X-USB')?.id
-    ).toBe(res1.profile.id);
+    expect(findAffinityProfileForDevice(reloaded, 'rotated-uuid-day-2', 'X-USB')?.id).toBe(
+      res1.profile.id,
+    );
 
     // Explicitly switching X-USB to Band B updates device affinity
-    const rebound = bindProfileToDevice(
-      reloaded,
-      res2.profile.id,
-      'rotated-uuid-day-2',
-      'X-USB'
-    );
-    expect(findAffinityProfileForDevice(rebound, 'other-uuid', 'X-USB')?.id).toBe(
-      res2.profile.id
-    );
+    const rebound = bindProfileToDevice(reloaded, res2.profile.id, 'rotated-uuid-day-2', 'X-USB');
+    expect(findAffinityProfileForDevice(rebound, 'other-uuid', 'X-USB')?.id).toBe(res2.profile.id);
 
     // Deleting Band B cleans up dangling affinity keys
     const afterDelete = deleteMixerPatchProfile(rebound, res2.profile.id);
@@ -113,7 +104,7 @@ describe('MixerPatchLibrary & Device Affinity Storage', () => {
             { channelIndex: 12, name: 'Vox 1', enabled: true },
             { channelIndex: 13, name: 'Vox 2', enabled: true },
           ],
-          32
+          32,
         ),
       },
     };

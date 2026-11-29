@@ -9,16 +9,16 @@ Accurate dual-FFT acoustic measurements depend on a clean, phase-accurate signal
 To measure loudspeaker **Magnitude, Phase, Coherence, and Impulse Response** (dual-channel transfer function), you need:
 
 1. **Omnidirectional Measurement Microphone:**
-   - Flat-response condenser capsule (such as *Earthworks M23/M30*, *Beyerdynamic MM1*, *Rational Acoustics RTA-420*, *Audix TM1*, *Dayton EMM-6*, or *Behringer ECM8000*).
+   - Flat-response condenser capsule (such as _Earthworks M23/M30_, _Beyerdynamic MM1_, _Rational Acoustics RTA-420_, _Audix TM1_, _Dayton EMM-6_, or _Behringer ECM8000_).
    - Requires **+48V phantom power** and a boom stand placed at listener ear height (`~1.2 m` seated, `~1.65 m` standing)—avoid resting the mic directly on a console surface or hard seat back.
 2. **USB / Thunderbolt Audio Interface (`2-in / 2-out` minimum; `4-in / 4-out`+ for multi-mic):**
-   - Examples: *Focusrite Scarlett 2i2 / 4i4 / 18i20*, *MOTU M2 / M4 / UltraLite*, *Radial USB-Pro / Catapult*, *RME Babyface Pro*, or *Audient iD14 / EVO 8*.
+   - Examples: _Focusrite Scarlett 2i2 / 4i4 / 18i20_, _MOTU M2 / M4 / UltraLite_, _Radial USB-Pro / Catapult_, _RME Babyface Pro_, or _Audient iD14 / EVO 8_.
    - Must have clean `+48V` mic preamps and discrete balanced line outputs.
 3. **Cables:**
    - **1× Balanced XLR Mic Cable** reaching FOH or audience positions from your interface.
    - **1× Balanced XLR or 1/4" TRS Cable** from **Interface Output 1** to your **System Processor / Console Matrix Input**.
    - **1× Short Balanced 1/4" TRS-to-TRS Patch Cable** for the **Physical Reference Loopback** from **Interface Output 2 → Interface Input 2**.
-4. *(Optional, for statutory SPL compliance)* **Acoustic SPL Calibrator (`94.0 dB` or `114.0 dB SPL @ 1 kHz`):**
+4. _(Optional, for statutory SPL compliance)_ **Acoustic SPL Calibrator (`94.0 dB` or `114.0 dB SPL @ 1 kHz`):**
    - Class 1 or Class 2 calibrator with a `1/2"` or `1/4"` capsule adapter.
 
 ---
@@ -47,12 +47,12 @@ flowchart LR
   OUT2 ==>|"Short 1/4-in TRS Patch (Reference R)"| IN2
 ```
 
-| Interface Port | Signal Role | Connector & Switch Settings |
-| :--- | :--- | :--- |
-| **Input 1 (`Ch 1`)** | **Measurement (`M`)** | **XLR** from Measurement Mic · **`+48V` Phantom ON** · `Inst/Hi-Z` OFF · `Air/Color` OFF |
-| **Input 2 (`Ch 2`)** | **Reference Loopback (`R`)** | **1/4" Balanced TRS** from Output 2 · **`+48V` OFF** · `Inst/Hi-Z` OFF |
-| **Output 1 (`Out Ch 1`)** | **Generator Drive to PA** | Balanced TRS/XLR to System Processor or Console Matrix input |
-| **Output 2 (`Out Ch 2`)** | **Reference Loopback Send** | Balanced TRS patch directly back into **Input 2** (with Generator Output set to **`Out Ch 1+2`**, or split Output 1 via a passive Y-cable) |
+| Interface Port            | Signal Role                  | Connector & Switch Settings                                                                                                                |
+| :------------------------ | :--------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Input 1 (`Ch 1`)**      | **Measurement (`M`)**        | **XLR** from Measurement Mic · **`+48V` Phantom ON** · `Inst/Hi-Z` OFF · `Air/Color` OFF                                                   |
+| **Input 2 (`Ch 2`)**      | **Reference Loopback (`R`)** | **1/4" Balanced TRS** from Output 2 · **`+48V` OFF** · `Inst/Hi-Z` OFF                                                                     |
+| **Output 1 (`Out Ch 1`)** | **Generator Drive to PA**    | Balanced TRS/XLR to System Processor or Console Matrix input                                                                               |
+| **Output 2 (`Out Ch 2`)** | **Reference Loopback Send**  | Balanced TRS patch directly back into **Input 2** (with Generator Output set to **`Out Ch 1+2`**, or split Output 1 via a passive Y-cable) |
 
 > [!CAUTION]
 > **Protect your interface output stage from +48V phantom power:** If your 2-channel interface has a single global `+48V` switch that powers both Input 1 and Input 2 XLR pins simultaneously, plug your Output 2 → Input 2 loopback into the **center 1/4" TRS jack** of the combo input (never the 3-pin XLR outer ring). Combo jacks apply `+48V` only to the XLR pins, keeping the 1/4" TRS line input isolated.
@@ -72,7 +72,8 @@ flowchart LR
 
 ### Setup C: Single-Channel USB Mic (`Internal Gen` Reference)
 
-If using a single-channel USB measurement microphone (such as a *miniDSP UMIK-1*) while feeding pink noise from a separate headphone DAC or network audio card:
+If using a single-channel USB measurement microphone (such as a _miniDSP UMIK-1_) while feeding pink noise from a separate headphone DAC or network audio card:
+
 1. Select the USB mic under **`INPUT`** (`Meas Channel: Ch 1`).
 2. Set **`Ref`** in the top bar to **`Internal Gen`**.
 3. Magnitude and RTA work reliably, and Auto-Delay works for snapshots, but because the USB mic and output DAC run on separate crystal clocks, high-frequency phase (`10–20 kHz`) will drift slowly over tens of seconds. Re-click **`Find & Apply Delay`** right before capturing phase traces.
@@ -85,10 +86,10 @@ Laptop operating systems often enable conference-call voice processing that roll
 
 - **macOS (`Sonoma` / `Sequoia` or newer):**
   1. Open **Audio MIDI Setup**, select your USB Audio Interface on both Input and Output, and set **Format** to **`48,000 Hz`** (`24-bit`).
-  2. Once the browser opens the microphone, click the **orange Microphone icon** in the macOS Menu Bar and ensure **Mic Mode** is set to **`Standard`** (not *Voice Isolation*).
+  2. Once the browser opens the microphone, click the **orange Microphone icon** in the macOS Menu Bar and ensure **Mic Mode** is set to **`Standard`** (not _Voice Isolation_).
 - **Windows 11:**
   1. Open **Settings → System → Sound → More sound settings**.
-  2. Double-click your USB interface under **Recording → Advanced**: set Default Format to **`24 bit, 48000 Hz`**, and uncheck *Enable audio enhancements*.
+  2. Double-click your USB interface under **Recording → Advanced**: set Default Format to **`24 bit, 48000 Hz`**, and uncheck _Enable audio enhancements_.
 
 ---
 
@@ -123,11 +124,13 @@ annotations:
     label: "Meas M & Ref R (-18..-12 dBFS)"
     placement: left
 -->
+
 ![Hardware Routing, Generator Output & Preamp Headroom dBFS Meters](./images/t01-01-hardware-routing-and-generator.png)
 
 ### Warm `Pause` (`Space`) vs. Releasing the OS Microphone (`⏹` / `Shift + Space`)
 
 Clicking the interface pill in the top bar opens **`Audio Input & Reference`**:
+
 - **`Pause` (`Space`):** Freezes live FFT integration, SPL meters, and generator output while keeping the USB stream warm for instant resume between pink-noise bursts.
 - **`Stop / Disconnect` (`⏹` split-pill button or `Shift + Space`):** Stops hardware capture tracks and turns off the OS active-microphone indicator while preserving your selected device and channel routing in standby.
 - **`Auto-Release Mic When Paused`:** Automatically releases the OS microphone if left paused for `5 minutes` (configurable from `2` to `30` minutes, or `Never`).
@@ -152,6 +155,7 @@ annotations:
     label: "Idle Mic Auto-Release"
     placement: right
 -->
+
 ![Audio Input & Reference Popover with Loopback Channel, Idle Auto-Release & Hardware Stop](./images/t01-03-io-popover-and-stop-release.png)
 
 ---
@@ -180,6 +184,7 @@ annotations:
     label: "Upload .cal / .txt / .frd"
     placement: top
 -->
+
 ![Loaded Serial-Numbered Microphone Calibration Curve](./images/t01-02-mic-calibration-loaded.png)
 
 ---
@@ -211,6 +216,7 @@ annotations:
     label: "1-Click 94 / 114 dB Pistonphone"
     placement: bottom
 -->
+
 ![One-Click 94 dB / 114 dB SPL Calibration Popover](./images/t01-04-spl-calibrator-94db.png)
 
 > [!IMPORTANT]
@@ -218,4 +224,4 @@ annotations:
 
 ---
 
-*Return to the [FOH Tutorial Index](./README.md).*
+_Return to the [FOH Tutorial Index](./README.md)._

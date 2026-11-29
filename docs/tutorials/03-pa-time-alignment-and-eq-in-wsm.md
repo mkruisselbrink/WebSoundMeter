@@ -32,6 +32,7 @@ annotations:
     label: "Click Find & Apply Delay (D)"
     placement: left
 -->
+
 ![Unaligned Propagation Delay Causing Rapid Sawtooth Phase Wrapping](./images/t03-01-unaligned-wrapped-phase.png)
 
 3. Check **`Est Delay`** in **Live Measurement Settings** (`10.00 ms`, with a red **`(−POL)`** indicator whenever acoustic polarity is inverted) and click **`Find & Apply Delay`** (shortcut **`D`**):
@@ -58,6 +59,7 @@ annotations:
     label: "Capture Baseline (C)"
     placement: bottom
 -->
+
 ![Locked Reference Delay Unwrapping Phase Flat at 0 Degrees & Centered 0.0 ms Impulse](./images/t03-05-aligned-unwrapped-phase-and-capture.png)
 
 ---
@@ -65,6 +67,7 @@ annotations:
 ## 2. Reading Coherence (`γ²`) & `Impulse (ETC dB)` Reflections
 
 ### Coherence Masking in Noisy or Reverberant Venues
+
 **Coherence (`γ²` in `0%–100%`)** measures what fraction of the microphone signal at each frequency is linearly caused by your reference signal versus uncorrelated HVAC rumble, wind, crowd chatter, or late reverberation:
 
 - **`γ² > 85%`:** Trustworthy direct-field measurement—safe for phase alignment and EQ decisions.
@@ -92,9 +95,11 @@ annotations:
     label: "Coherence γ²(f) Confidence"
     placement: top
 -->
+
 ![Coherence Alpha Fade vs Hard Cutoff Masking Unreliable Frequencies](./images/t03-03-noisy-venue-coherence-blanking.png)
 
 ### Spotting Early Reflections with `Impulse (ETC dB)`
+
 While **`Impulse (Linear)`** makes polarity obvious (`+` upward spike vs. `-` downward spike), secondary wall or floor reflections `-10` to `-20 dB` down look tiny on a linear amplitude axis. Switch a chart panel to **`Impulse (ETC dB)`** (logarithmic Energy-Time Curve, $20\log_{10}\lvert h(t) \rvert$)—try Simulator Preset **`4. Floor Bounce Comb Filtering`**—to read exact reflection arrival delays (`+2.0 ms` floor bounce at `-3.5 dB` and `+14.5 ms` rear-wall slap at `-14 dB`):
 
 <!-- screenshot
@@ -115,6 +120,7 @@ annotations:
     tone: warn
     placement: right
 -->
+
 ![Linear Impulse vs Logarithmic Impulse ETC Exposing Floor and Wall Reflections](./images/t03-04-impulse-etc-reflections.png)
 
 ---
@@ -146,14 +152,17 @@ annotations:
     label: "+5.0 ms Late Sub Arrival"
     placement: right
 -->
+
 ![Misaligned Sub + Top Crossover Carving a Deep Cancellation Notch at 100 Hz](./images/t03-02-sub-top-crossover-notch.png)
 
 Look at the three diagnostic signatures around `100 Hz`:
+
 1. **Magnitude (TF):** Instead of summing flat across `100 Hz`, `180°` destructive interference carves a deep **`-20+ dB` cancellation chasm** right in the punch octave (`80–125 Hz`).
 2. **Phase:** Phase twists sharply across `100 Hz` where the delayed sub passband fights the tops.
 3. **Impulse (Linear):** Two arrivals appear—the crisp HF/MF spike at `0.0 ms` followed by a broad low-frequency wave peaking around `+5.0 ms`.
 
 ### Field Procedure for Hardware Sub-to-Top Alignment
+
 1. **Measure Tops Alone:** Mute Subs on your system processor, run Pink Noise through Tops at your crossover reference mic, click **`Find & Apply Delay`** (`D`), and click **`Capture`** (`C`) → rename to **`Tops Only`**. **Do not change `Ref Delay` after this step.**
 2. **Measure Subs Alone:** Mute Tops, unmute Subs, keep the exact same `Ref Delay`, let averaging settle, and click **`Capture`** (`C`) → rename to **`Subs Only`**.
 3. **Match Phase Across the Crossover Octave (`70–130 Hz`):**
@@ -206,8 +215,9 @@ annotations:
     label: "Interactive EQ1..EQn Handles"
     placement: bottom
 -->
+
 ![Offline Virtual Parametric EQ, Auto-Match Room & LR24 Crossover Preview](./images/t03-06-virtual-eq-room-match.png)
 
 ---
 
-*Return to the [FOH Tutorial Index](./README.md).*
+_Return to the [FOH Tutorial Index](./README.md)._

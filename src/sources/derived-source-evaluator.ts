@@ -1,15 +1,9 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
-import {
-  type EqualizerSourceConfig,
-  computeEqualizerSourceData,
-} from './eq-source.js';
+import { type EqualizerSourceConfig, computeEqualizerSourceData } from './eq-source.js';
 import type { SourceData } from './source-data.js';
-import {
-  type UnionSourceConfig,
-  computeUnionSourceData,
-} from './union-source.js';
+import { type UnionSourceConfig, computeUnionSourceData } from './union-source.js';
 
 /**
  * Memoized evaluator combining live measurement frames, stored traces, Virtual EQs,
@@ -45,7 +39,7 @@ export class DerivedSourceEvaluator {
     liveSources: readonly SourceData[],
     storedSources: readonly SourceData[],
     eqSources: readonly EqualizerSourceConfig[],
-    unionSources: readonly UnionSourceConfig[]
+    unionSources: readonly UnionSourceConfig[],
   ): SourceData[] {
     if (
       this.lastAllSourcesRef &&
@@ -61,7 +55,7 @@ export class DerivedSourceEvaluator {
 
     for (const eqCfg of eqSources) {
       const target = eqCfg.targetSourceId
-        ? list.find((s) => s.id === eqCfg.targetSourceId) ?? null
+        ? (list.find((s) => s.id === eqCfg.targetSourceId) ?? null)
         : null;
       const cached = this.eqEvalCache.get(eqCfg.id);
       if (cached && cached.cfg === eqCfg && cached.target === target) {

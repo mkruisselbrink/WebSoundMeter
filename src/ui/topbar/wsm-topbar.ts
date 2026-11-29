@@ -227,16 +227,12 @@ export class WsmTopbar extends LitElement {
         if (this.sources?.redo()) this.audio?.persistState('replace');
       },
       onInputSourceSelect: this.audio.selectInputSource,
-      onGlobalReferenceChannelChange: (refCh) =>
-        this.audio?.setGlobalReferenceChannel(refCh),
-      onGeneratorOutputChannelChange: (outCh) =>
-        this.audio?.setGeneratorOutputChannel(outCh),
+      onGlobalReferenceChannelChange: (refCh) => this.audio?.setGlobalReferenceChannel(refCh),
+      onGeneratorOutputChannelChange: (outCh) => this.audio?.setGeneratorOutputChannel(outCh),
       onToggleGenerator: () =>
         this.audio?.updateGenerator({ enabled: !this.audio.genConfig.enabled }),
-      onGeneratorTypeChange: (type: GeneratorSignalType) =>
-        this.audio?.updateGenerator({ type }),
-      onGeneratorLevelChange: (levelDbFs: number) =>
-        this.audio?.updateGenerator({ levelDbFs }),
+      onGeneratorTypeChange: (type: GeneratorSignalType) => this.audio?.updateGenerator({ type }),
+      onGeneratorLevelChange: (levelDbFs: number) => this.audio?.updateGenerator({ levelDbFs }),
       onTogglePause: () => {
         void this.audio?.togglePause();
       },

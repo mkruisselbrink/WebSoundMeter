@@ -27,6 +27,7 @@ annotations:
     label: "Export Predicted .FRD"
     placement: left
 -->
+
 ![Exporting Predicted .FRD from Predicted Level & Arrival in WebSpeakerSim](../images/01-wss-export-predicted-frd.png)
 
 ---
@@ -54,6 +55,7 @@ annotations:
     label: "Live FOH vs. Normalized Target"
     placement: bottom
 -->
+
 ![Overlaying Smoothed Live FOH Measurement Against Imported Predicted .FRD](../images/02-wsm-import-and-compare-frd.png)
 
 <!-- screenshot
@@ -75,6 +77,7 @@ annotations:
     label: "Archive As-Built .FRD"
     placement: bottom
 -->
+
 ![Stored Trace Inspector for Fine Gain & Phase Delay Alignment](./images/t04-02-stored-trace-offset-inspector.png)
 
 ---
@@ -106,9 +109,10 @@ annotations:
     tone: warn
     placement: bottom
 -->
+
 ![Smoothed Measured Minus Predicted dB Difference Curve](./images/t04-01-measured-minus-predicted-diff.png)
 
-*(Note: when practicing in Demo Simulator mode, Demo Preset 2 models generic room modes rather than the exact `Live Club` geometry; on a real rig, `dB Difference (A / B)` isolates real venue boundary loading and rigging errors directly.)*
+_(Note: when practicing in Demo Simulator mode, Demo Preset 2 models generic room modes rather than the exact `Live Club` geometry; on a real rig, `dB Difference (A / B)` isolates real venue boundary loading and rigging errors directly.)_
 
 ---
 
@@ -116,21 +120,22 @@ annotations:
 
 Wherever the **`dB Difference (A / B)`** trace sits near `0 dB`, your rigged PA matches the model. When it deviates, check the frequency band to separate **rigging/wiring mistakes** from **normal room acoustics**:
 
-| Deviation Signature | Likely Physical Cause | Action to Take |
-| :--- | :--- | :--- |
-| **Deep notch (`-10` to `-20 dB`) right at `80–100 Hz`** where prediction was smooth | Subwoofer or Main processor polarity flipped, or wrong delay preset loaded in amp rack | Check processor polarity (`Ø`) & delay—do not boost with EQ. |
-| **`+4` to `+8 dB` broad rise below `160 Hz`** compared to half-space prediction | Side-wall / rear-wall boundary loading ("room gain") and modal buildup not modeled by direct-field + floor bounce | Apply gentle low-shelf / broad subtractive cut in Virtual EQ (`+ EQ`) after checking a multi-seat spatial average. |
-| **Entire shelf `-6 dB` down above `3 kHz`** at a specific seat | Cabinet vertical tilt hung steeper/flatter than the CAD sheet, or HF compression driver muted/damaged | Verify cabinet inclinometer / rigging pin angle first, then solo the cabinet close-up. |
-| **Smooth gentle droop above `8–12 kHz`** (`-2` to `-4 dB`) at `25 m+` FOH | Venue air is drier (`20–30% RH`) or warmer than modeled, or heavy stage drapery absorption | Compensate gently with a broad high-shelf (`Q = 0.7`) if appropriate for FOH without over-brightening front rows. |
+| Deviation Signature                                                                 | Likely Physical Cause                                                                                             | Action to Take                                                                                                     |
+| :---------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| **Deep notch (`-10` to `-20 dB`) right at `80–100 Hz`** where prediction was smooth | Subwoofer or Main processor polarity flipped, or wrong delay preset loaded in amp rack                            | Check processor polarity (`Ø`) & delay—do not boost with EQ.                                                       |
+| **`+4` to `+8 dB` broad rise below `160 Hz`** compared to half-space prediction     | Side-wall / rear-wall boundary loading ("room gain") and modal buildup not modeled by direct-field + floor bounce | Apply gentle low-shelf / broad subtractive cut in Virtual EQ (`+ EQ`) after checking a multi-seat spatial average. |
+| **Entire shelf `-6 dB` down above `3 kHz`** at a specific seat                      | Cabinet vertical tilt hung steeper/flatter than the CAD sheet, or HF compression driver muted/damaged             | Verify cabinet inclinometer / rigging pin angle first, then solo the cabinet close-up.                             |
+| **Smooth gentle droop above `8–12 kHz`** (`-2` to `-4 dB`) at `25 m+` FOH           | Venue air is drier (`20–30% RH`) or warmer than modeled, or heavy stage drapery absorption                        | Compensate gently with a broad high-shelf (`Q = 0.7`) if appropriate for FOH without over-brightening front rows.  |
 
 ---
 
 ## 5. Archiving Post-Tuning As-Built `.FRD` Files
 
 Once your PA is aligned and equalized:
+
 1. Capture final post-EQ traces (`FOH Final`, `Balcony Final`, `Front Fill Final`).
 2. Select each stored trace and click **`Export .FRD`** in the **Stored Trace** inspector to archive standard `.FRD` show files alongside your `.wss-project.json` venue bundle for future tour stops.
 
 ---
 
-*Return to the [FOH Tutorial Index](./README.md).*
+_Return to the [FOH Tutorial Index](./README.md)._

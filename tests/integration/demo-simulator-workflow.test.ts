@@ -103,7 +103,10 @@ describe('End-to-End Demo Simulator & PA Tuning Workflows', () => {
     expect(restoredTrace.kind).toBe('stored');
     expect(restoredTrace.name).toBe('Before EQ');
     expect(restoredTrace.freqData.length).toBe(capturedTrace.freqData.length);
-    expect(restoredTrace.freqData.magnitude[14]).toBeCloseTo(capturedTrace.freqData.magnitude[14], 5);
+    expect(restoredTrace.freqData.magnitude[14]).toBeCloseTo(
+      capturedTrace.freqData.magnitude[14],
+      5,
+    );
 
     // Step 4: Create Virtual Equalizer & auto-compensate room modes (160 Hz peak, 800 Hz dip)
     const bands = createDefaultEqBands();
@@ -129,7 +132,7 @@ describe('End-to-End Demo Simulator & PA Tuning Workflows', () => {
       },
       null,
       restoredTrace.freqData.length,
-      sampleRate
+      sampleRate,
     );
 
     // Step 5: Combine Captured Trace + Virtual EQ in a Union Math Source ('apply' = A * B)
@@ -142,7 +145,7 @@ describe('End-to-End Demo Simulator & PA Tuning Workflows', () => {
         operation: 'apply',
         sourceIds: [restoredTrace.id, eqData.id],
       },
-      [restoredTrace, eqData]
+      [restoredTrace, eqData],
     );
 
     // Verify that the 160 Hz room mode peak (+6.5 dB) is flattened in the predicted response
@@ -179,13 +182,8 @@ describe('End-to-End Demo Simulator & PA Tuning Workflows', () => {
     });
     const rig = new SyntheticAcousticRig(sampleRate, 'flat-delayed');
     const calCurve = parseCalibrationFile(
-      [
-        '# Sample Calibration File',
-        '20 0.0 0.0',
-        '1000 3.0 0.0',
-        '20000 3.0 0.0',
-      ].join('\n'),
-      'TestMic.cal'
+      ['# Sample Calibration File', '20 0.0 0.0', '1000 3.0 0.0', '20000 3.0 0.0'].join('\n'),
+      'TestMic.cal',
     );
 
     const pipeline = new MeasurementPipeline({

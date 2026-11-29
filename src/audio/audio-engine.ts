@@ -21,14 +21,8 @@ import type {
   WorkerInboundMessage,
 } from '../dsp/dsp-worker-protocol.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
-import {
-  DEFAULT_GENERATOR_CONFIG,
-  SignalGeneratorConfig,
-} from '../dsp/signal-generator.js';
-import {
-  SplHistoryCheckpoint,
-  SplHistoryWindowSec,
-} from '../dsp/spl-history.js';
+import { DEFAULT_GENERATOR_CONFIG, SignalGeneratorConfig } from '../dsp/signal-generator.js';
+import { SplHistoryCheckpoint, SplHistoryWindowSec } from '../dsp/spl-history.js';
 import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
 import {
   MixerWatchSessionConfig,
@@ -61,15 +55,10 @@ export interface MixerWatchTelemetry {
 
 export type LiveFramesCallback = (
   liveFrames: SourceData[],
-  mixerTelemetry?: MixerWatchTelemetry
+  mixerTelemetry?: MixerWatchTelemetry,
 ) => void;
-export type SlotConfigUpdateCallback = (
-  slotId: string,
-  config: MeasurementPipelineConfig
-) => void;
-export type SplCheckpointsCallback = (
-  checkpoints: readonly SplHistoryCheckpoint[]
-) => void;
+export type SlotConfigUpdateCallback = (slotId: string, config: MeasurementPipelineConfig) => void;
+export type SplCheckpointsCallback = (checkpoints: readonly SplHistoryCheckpoint[]) => void;
 export type SplCsvExportCallback = (csv: string) => void;
 
 export class AudioEngine {
@@ -85,8 +74,7 @@ export class AudioEngine {
     mixerOnlyFeedbackTracks: [],
   };
   private generatorConfig: SignalGeneratorConfig = { ...DEFAULT_GENERATOR_CONFIG };
-  private mixerWatchConfig: MixerWatchSessionConfig =
-    createDefaultMixerWatchSessionConfig();
+  private mixerWatchConfig: MixerWatchSessionConfig = createDefaultMixerWatchSessionConfig();
 
   private selectedDeviceId = '';
   private isPaused = false;
@@ -153,10 +141,7 @@ export class AudioEngine {
           listener(slotId, updatedConfig);
         }
       } else if (msg.type === 'calibration-loaded' && msg.slotId) {
-        this.slots.setCalibrationLabel(
-          msg.slotId as string,
-          `${msg.name} (${msg.pointCount} pts)`
-        );
+        this.slots.setCalibrationLabel(msg.slotId as string, `${msg.name} (${msg.pointCount} pts)`);
       }
     };
 
@@ -181,15 +166,12 @@ export class AudioEngine {
 
   collectActivePhysicalChannels(): number[] {
     const slotChs = this.slots.collectActivePhysicalChannels();
-    if (
-      !this.mixerWatchConfig.enabled ||
-      this.mixerWatchConfig.deviceMode !== 'follow-main'
-    ) {
+    if (!this.mixerWatchConfig.enabled || this.mixerWatchConfig.deviceMode !== 'follow-main') {
       return slotChs;
     }
     const mixerChs = collectEnabledMixerPhysicalChannels(
       this.mixerWatchConfig,
-      this.slots.getGlobalReferenceChannel()
+      this.slots.getGlobalReferenceChannel(),
     );
     return [...slotChs, ...mixerChs];
   }
@@ -217,7 +199,7 @@ export class AudioEngine {
 
   private syncSlotsToRouterAndWorker(): void {
     const tapMap = this.capture.primaryRouter.setActivePhysicalChannels(
-      this.collectActivePhysicalChannels()
+      this.collectActivePhysicalChannels(),
     );
     this.sendToWorker({
       type: 'sync-live-slots',
@@ -233,12 +215,12 @@ export class AudioEngine {
     const useSeparate = this.capture.isSeparateMixerActive(
       this.inputMode === 'hardware',
       this.selectedDeviceId,
-      this.mixerWatchConfig
+      this.mixerWatchConfig,
     );
 
     const tapMap = useSeparate
       ? this.capture.secondaryMixerRouter.setActivePhysicalChannels(
-          collectEnabledMixerPhysicalChannels(this.mixerWatchConfig, -1)
+          collectEnabledMixerPhysicalChannels(this.mixerWatchConfig, -1),
         )
       : (primaryTapMap ?? this.capture.primaryRouter.getChannelTapMap());
 
@@ -287,11 +269,7 @@ export class AudioEngine {
   getMixerWatchAvailableChannels(): number {
     if (this.inputMode === 'simulator') return 16;
     if (
-      this.capture.isSeparateMixerActive(
-        true,
-        this.selectedDeviceId,
-        this.mixerWatchConfig
-      ) &&
+      this.capture.isSeparateMixerActive(true, this.selectedDeviceId, this.mixerWatchConfig) &&
       this.capture.secondaryMixerRouter.isStreamHealthy()
     ) {
       return this.capture.secondaryMixerRouter.getAvailableChannels();
@@ -328,7 +306,7 @@ export class AudioEngine {
       this.capture.isSeparateMixerActive(
         this.inputMode === 'hardware',
         this.selectedDeviceId,
-        nextConfig
+        nextConfig,
       );
 
     if (!needsSeparateStream) {
@@ -428,17 +406,14 @@ export class AudioEngine {
     return this.capture.hasActiveCapture();
   }
 
-  setSimulatorPreset(
-    presetId: SimulatorPresetId,
-    slotId: string = this.slots.getSlot().id
-  ): void {
+  setSimulatorPreset(presetId: SimulatorPresetId, slotId: string = this.slots.getSlot().id): void {
     this.slots.updateSlot(slotId, { simulatorPreset: presetId });
     this.sendToWorker({ type: 'set-simulator-preset', slotId, preset: presetId });
   }
 
   updateMeasurementConfig(
     partial: Partial<MeasurementPipelineConfig>,
-    slotId: string = this.slots.getSlot().id
+    slotId: string = this.slots.getSlot().id,
   ): void {
     this.slots.applyMeasurementConfigPartial(partial, slotId);
     this.sendToWorker({
@@ -454,11 +429,7 @@ export class AudioEngine {
     this.capture.primaryRouter.updateGeneratorConfig(this.generatorConfig);
   }
 
-  loadCalibrationFile(
-    text: string,
-    name: string,
-    slotId: string = this.slots.getSlot().id
-  ): void {
+  loadCalibrationFile(text: string, name: string, slotId: string = this.slots.getSlot().id): void {
     this.sendToWorker({ type: 'load-calibration', slotId, text, name });
   }
 
@@ -524,7 +495,7 @@ export class AudioEngine {
     deviceId?: string,
     measChannel?: number,
     refChannel?: number,
-    slotId: string = this.slots.getSlot().id
+    slotId: string = this.slots.getSlot().id,
   ): Promise<void> {
     const switchSeq = ++this.inputModeSwitchSeq;
     this.inputMode = mode;

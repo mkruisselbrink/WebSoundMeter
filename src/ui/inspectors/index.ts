@@ -1,11 +1,7 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
-import {
-  type PopoverParentRootLike,
-  downloadTextFile,
-  slugifyFilename,
-} from '@foh/ui';
+import { type PopoverParentRootLike, downloadTextFile, slugifyFilename } from '@foh/ui';
 import type { TemplateResult } from 'lit';
 import { exportSourceDataToFrd, type SourceData } from '../../sources/source-data.js';
 import { isLiveSourceId, type SourceStore } from '../../sources/source-store.js';
@@ -28,9 +24,7 @@ export interface RenderSourceInspectorParams {
   readonly onToggleAdvanced: () => void;
 }
 
-export function renderSourceInspector(
-  params: RenderSourceInspectorParams
-): TemplateResult {
+export function renderSourceInspector(params: RenderSourceInspectorParams): TemplateResult {
   const { allSources, sources, audio, workspace, mixerWatch, popoverRoot } = params;
   const selectedId = sources.getSelectedSourceId();
   const activeLiveId = sources.getActiveLiveSourceId();
@@ -50,9 +44,8 @@ export function renderSourceInspector(
     showAdvanced: params.showAdvanced,
     onToggleAdvanced: params.onToggleAdvanced,
     canDeleteSlot,
-    onUpdateSlotMeta: (
-      partial: Parameters<AudioSessionController['updateLiveSlotMeta']>[1]
-    ) => audio.updateLiveSlotMeta(liveSlot.id, partial),
+    onUpdateSlotMeta: (partial: Parameters<AudioSessionController['updateLiveSlotMeta']>[1]) =>
+      audio.updateLiveSlotMeta(liveSlot.id, partial),
     onDeleteSlot: () => audio.removeLiveSlot(liveSlot.id),
     onFindAndApplyDelay: () => audio.findAndApplyDelay(liveSlot.id),
     onCaptureTrace: () => {
@@ -61,14 +54,11 @@ export function renderSourceInspector(
     },
     savedCalibrations: audio.calibrationMgr.getAll(),
     activeCalibrationId: liveSlot.activeCalibrationId,
-    onSelectCalibration: (calId: string | null) =>
-      audio.selectCalibration(liveSlot.id, calId),
-    onDeleteCalibration: (calId: string) =>
-      audio.deleteCalibration(liveSlot.id, calId),
+    onSelectCalibration: (calId: string | null) => audio.selectCalibration(liveSlot.id, calId),
+    onDeleteCalibration: (calId: string) => audio.deleteCalibration(liveSlot.id, calId),
     onResetAveraging: () => audio.resetAveraging(liveSlot.id, true),
-    onUpdateConfig: (
-      partial: Parameters<AudioSessionController['updateMeasurementConfig']>[0]
-    ) => audio.updateMeasurementConfig(partial, liveSlot.id),
+    onUpdateConfig: (partial: Parameters<AudioSessionController['updateMeasurementConfig']>[0]) =>
+      audio.updateMeasurementConfig(partial, liveSlot.id),
     onCalibrationUpload: (e: Event) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file) audio.uploadCalibrationFile(liveSlot.id, file);
@@ -95,7 +85,7 @@ export function renderSourceInspector(
         downloadTextFile(
           frdText,
           `${slugifyFilename(src.name, 'trace')}.frd`,
-          'text/plain;charset=utf-8'
+          'text/plain;charset=utf-8',
         );
       },
     });
@@ -107,10 +97,8 @@ export function renderSourceInspector(
       onAutoFlatten: (eqId) => sources.autoFlattenRoomModesWithEq(eqId),
       onTargetSourceChange: (eqId, targetSourceId) =>
         sources.setEqTargetSource(eqId, targetSourceId),
-      onUpdateEqBand: (eqId, bandIdx, partial) =>
-        sources.updateEqBand(eqId, bandIdx, partial),
-      onUpdateEqDsp: (eqId, patch, txKey) =>
-        sources.updateEqDsp(eqId, patch, txKey),
+      onUpdateEqBand: (eqId, bandIdx, partial) => sources.updateEqBand(eqId, bandIdx, partial),
+      onUpdateEqDsp: (eqId, patch, txKey) => sources.updateEqDsp(eqId, patch, txKey),
       onDelete: (eqId) => {
         sources.deleteEqSource(eqId);
         audio.persistState('replace');
@@ -121,8 +109,7 @@ export function renderSourceInspector(
   const union = sources.getUnionSources().find((s) => s.id === selectedId);
   if (union) {
     return renderUnionInspector(union, allSources, {
-      onUpdateUnion: (unionId, partial) =>
-        sources.updateUnionSource(unionId, partial),
+      onUpdateUnion: (unionId, partial) => sources.updateUnionSource(unionId, partial),
       onDelete: (unionId) => {
         sources.deleteUnionSource(unionId);
         audio.persistState('replace');

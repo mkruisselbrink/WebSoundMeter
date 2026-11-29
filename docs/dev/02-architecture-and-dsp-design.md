@@ -53,6 +53,7 @@ Web Audio's `AudioWorkletProcessor.process()` runs on a real-time audio thread i
 ## 2. Audio I/O & Routing Layer (`src/audio/`)
 
 ### 2.1 Hardware Audio Router (`src/audio/hardware-audio-router.ts`)
+
 When Hardware Audio mode is active, `HardwareAudioRouter` requests raw, unprocessed multi-channel audio (up to 64 channels) from `navigator.mediaDevices.getUserMedia`:
 
 ```ts
@@ -82,10 +83,13 @@ const stream = await navigator.mediaDevices.getUserMedia({
 - **Pause Behavior**: Pausing measurement (`Space` or **Pause** button) halts both sample capture and hardware Signal Generator output so the room falls silent immediately while inspecting traces.
 
 ### 2.2 Lock-Free Multi-Channel SPSC Ring Buffer (`src/audio/ring-buffer.ts`)
+
 When `SharedArrayBuffer` is available (via `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers configured in `vite.config.ts` and preserved offline by the Service Worker), `CaptureTapProcessor` writes 9 sample-synchronous planar channels (`0..7` hardware taps + slot `8` internal generator loopback) into `MultiChannelRingBuffer` synchronized with a single atomic `[writeIndex, readIndex]` header. When `SharedArrayBuffer` is unavailable, `CaptureTapProcessor` automatically falls back to posting batched multi-channel `Float32Array[]` chunks over its `MessagePort`.
 
 ### 2.3 Built-in Virtual Acoustic Rig (`src/dsp/synthetic-rig.ts`)
+
 In **Built-in Demo Simulator** mode, `dsp.worker.ts` generates sample-accurate `[M, R]` streams using `SyntheticAcousticRig`. It models:
+
 1. **Fractional Propagation Delay Line**: Air flight time (e.g., `11.5 ms` / `3.95 m`) using linear/all-pass interpolation.
 2. **2-Way Loudspeaker Crossover**: Linkwitz-Riley 4th-order (`LR24`) crossover with independent Sub gain, Sub delay, and Sub polarity inversion.
 3. **Room Modes & Air Absorption**: Cascaded RBJ biquad filters (`peaking`, `lowshelf`, `highshelf`).
@@ -97,11 +101,14 @@ In **Built-in Demo Simulator** mode, `dsp.worker.ts` generates sample-accurate `
 ## 3. DSP Pipeline Specification (`src/dsp/`)
 
 ### 3.1 Radix-2 FFT & Window Functions (`src/dsp/fft.ts`, `src/dsp/window-functions.ts`)
+
 - Precomputes bit-reversal permutation tables and complex twiddle factors for any power-of-two size from `1024` to `32768`.
 - Removes DC offset prior to windowing and supports `hann`, `hamming`, `blackman`, `flattop`, and `rectangular` windows with exact coherent-gain normalization.
 
 ### 3.2 Transfer Function Estimators & Averaging (`src/dsp/transfer-function.ts`)
+
 For each frequency bin $k$ at frame $t$, given complex spectra $M_t(k)$ and $R_t(k)$:
+
 - **Auto- and Cross-Power Spectra**:
   $$G_{rr, t}(k) = |R_t(k)|^2, \quad G_{mm, t}(k) = |M_t(k)|^2, \quad G_{rm, t}(k) = R_t^*(k) \cdot M_t(k)$$
 - **$H_1$ Cross-Spectral Estimator (`estimator: 'H1'`)**:
@@ -114,6 +121,7 @@ For each frequency bin $k$ at frame $t$, given complex spectra $M_t(k)$ and $R_t
   $$\gamma^2(k) = \frac{|\overline{G}_{rm}(k)|^2}{\overline{G}_{rr}(k) \cdot \overline{G}_{mm}(k) + \epsilon} \in [0, 1]$$
 
 ### 3.3 Deconvolution & Auto Delay Finder (`src/dsp/deconvolution.ts`)
+
 - **Impulse & Step Response**:
   Computes regularized point-wise frequency deconvolution:
   $$H_{\text{deconv}}(k) = \frac{M(k) \cdot R^*(k)}{|R(k)|^2 + \lambda}$$
@@ -122,18 +130,21 @@ For each frequency bin $k$ at frame $t$, given complex spectra $M_t(k)$ and $R_t
   Locates the peak index $n_{\text{peak}} = \arg\max_n |h[n]|$ and applies 3-point parabolic interpolation over $(|h[n_{\text{peak}}-1]|, |h[n_{\text{peak}}]|, |h[n_{\text{peak}}+1]|)$ to estimate propagation delay with sub-sample accuracy (`delayMs` and `delaySamples`).
 
 ### 3.4 $O(1)$ Prefix-Sum Fractional-Octave Smoothing (`@foh/dsp`)
+
 - Builds a cumulative prefix-sum array $P[i] = \sum_{m=0}^{i} X[m]$ in $O(K)$ time.
 - For each bin $i$ and fractional bandwidth $1/B$ octave (`1/1` through `1/48`), computes lower and upper bin bounds $i_{\text{low}} = \lfloor i \cdot 2^{-1/(2B)} \rfloor$ and $i_{\text{high}} = \lceil i \cdot 2^{+1/(2B)} \rceil$ and evaluates the smoothed value in $O(1)$ time per bin. Phase vectors $(\cos\phi, \sin\phi)$ are smoothed as unit complex vectors and re-normalized so $\pm 180^\circ$ wrap boundaries never average toward $0^\circ$.
 
 ### 3.5 Broadband Weighting & SPL/Leq Metering (`src/dsp/weighting-meters.ts` & `@foh/acoustics`)
+
 - Designs bilinear-transformed IEC 61672-1 Class 1 **A-weighting** and **C-weighting** IIR biquad cascades alongside flat **Z-weighting**.
-- Tracks exponential time-weighted **Fast** ($\tau = 125\text{ ms}$), **Slow** ($\tau = 1000\text{ ms}$), **Impulse** ($\tau_{\text{attack}} = 35\text{ ms}$, $\tau_{\text{decay}} = 1500\text{ ms}$), true energy-equivalent **$L_{\text{eq}}$**, and instantaneous **Peak** across all three weightings simultaneously.
+- Tracks exponential time-weighted **Fast** ($\tau = 125\text{ ms}$), **Slow** ($\tau = 1000\text{ ms}$), **Impulse** ($\tau_{\text{attack}} = 35\text{ ms}$, $\tau_{\text{decay}} = 1500\text{ ms}$), true energy-equivalent **$L\_{\text{eq}}$**, and instantaneous **Peak** across all three weightings simultaneously.
 
 ---
 
 ## 4. Hybrid WebGL2 + 2D Canvas Chart Engine (`src/charts/` & `@foh/charts`)
 
 Each `<wsm-chart-panel>` (`src/charts/chart-panel.ts`) maps `SourceData[]` onto `@foh/charts`'s `<foh-chart-panel>`:
+
 1. **`plot-types.ts` & `wsm-chart-adapter.ts`**: Plot type metadata, `SourceData`-to-NDC trace builders, Group Delay ($-\frac{d\phi}{d\omega}$) and Crest Factor ($\text{Peak}/\text{RMS}$) extractors, SPL history timelines, and RTA peak-hold state.
 2. **`wsm-chart-controls.ts`**: Plot-mode selector, fractional-octave smoothing dropdown, Y-span controls, RTA scale/peak-hold toggles, and SPL compliance span/trace selectors.
 3. **`@foh/charts` (`<foh-chart-panel>`)**: Zero-GC `Float32Array` WebGL2 trace renderer (`gl-trace-renderer.ts`) with per-bin coherence alpha and $\pm 180^\circ$ phase-wrap splitting, `WeakMap`-cached RTA bars, HiDPI 2D Canvas grids/legends/cursor HUD (`canvas-grid-painter.ts`, `canvas-overlays.ts`), and draggable EQ handles (`Shift`+drag / wheel for $Q$).

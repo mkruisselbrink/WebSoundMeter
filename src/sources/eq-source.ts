@@ -68,7 +68,7 @@ export function createRoomModeFlattenEqBands(): BiquadSpec[] {
 }
 
 export function createDefaultEqDspConfig(
-  bands: readonly BiquadSpec[] = createDefaultEqBands()
+  bands: readonly BiquadSpec[] = createDefaultEqBands(),
 ): SourceDspConfig {
   return {
     ...DEFAULT_SOURCE_DSP_CONFIG,
@@ -112,7 +112,7 @@ export function normalizeEqSourceConfig(raw: EqualizerSourceConfig): EqualizerSo
 
 export function syncEqConfigWithBands(
   config: EqualizerSourceConfig,
-  bands: BiquadSpec[]
+  bands: BiquadSpec[],
 ): EqualizerSourceConfig {
   const prevDsp = resolveEqDspConfig(config);
   const eqBands: ParametricEqBand[] = bands.map((spec, idx) => ({
@@ -145,7 +145,7 @@ export interface SourceDspPatch {
 
 export function applyPatchToEqConfig(
   config: EqualizerSourceConfig,
-  patch: SourceDspPatch
+  patch: SourceDspPatch,
 ): EqualizerSourceConfig {
   const prev = resolveEqDspConfig(config);
   const nextDsp: SourceDspConfig = {
@@ -177,7 +177,7 @@ const eqConfigCurveCache = new WeakMap<EqualizerSourceConfig, CachedDspChainCurv
 function getOrComputeEqChainCurve(
   config: EqualizerSourceConfig,
   frequencies: Float32Array,
-  sampleRate: number
+  sampleRate: number,
 ): CachedDspChainCurve {
   const B = frequencies.length;
   const cached = eqConfigCurveCache.get(config);
@@ -231,7 +231,7 @@ export function computeEqualizerSourceData(
   config: EqualizerSourceConfig,
   targetSource?: SourceData | null,
   defaultBinCount: number = 2049,
-  defaultSampleRate: number = 48000
+  defaultSampleRate: number = 48000,
 ): SourceData {
   const sr = targetSource ? targetSource.sampleRate : defaultSampleRate;
   const B = targetSource ? targetSource.freqData.length : defaultBinCount;
@@ -243,11 +243,7 @@ export function computeEqualizerSourceData(
   }
   const timeData = createEmptyTimeDomainData(T, sr);
 
-  const { eqMag, eqPhRe, eqPhIm } = getOrComputeEqChainCurve(
-    config,
-    freqData.frequency,
-    sr
-  );
+  const { eqMag, eqPhRe, eqPhIm } = getOrComputeEqChainCurve(config, freqData.frequency, sr);
 
   if (targetSource) {
     for (let i = 0; i < B; i++) {
@@ -257,10 +253,8 @@ export function computeEqualizerSourceData(
       writeEffectiveBinResponse(targetSource, i, eqScratchBin);
       freqData.module[i] = eqScratchBin.module * mag;
       freqData.magnitude[i] = eqScratchBin.magnitude * mag;
-      freqData.phaseReal[i] =
-        eqScratchBin.phaseRe * phRe - eqScratchBin.phaseIm * phIm;
-      freqData.phaseImag[i] =
-        eqScratchBin.phaseRe * phIm + eqScratchBin.phaseIm * phRe;
+      freqData.phaseReal[i] = eqScratchBin.phaseRe * phRe - eqScratchBin.phaseIm * phIm;
+      freqData.phaseImag[i] = eqScratchBin.phaseRe * phIm + eqScratchBin.phaseIm * phRe;
       freqData.coherence[i] = eqScratchBin.coherence;
     }
   } else {

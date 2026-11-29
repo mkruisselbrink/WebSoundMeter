@@ -44,7 +44,7 @@ describe('spl-meter-group alert evaluation & recovery', () => {
       recentPeakZ: 108.0,
     });
     expect(
-      evaluateMonitoredMetricDb(loudSnap, DEFAULT_SPL_ALERT_THRESHOLDS, 'tuning', 'A', 'Fast')
+      evaluateMonitoredMetricDb(loudSnap, DEFAULT_SPL_ALERT_THRESHOLDS, 'tuning', 'A', 'Fast'),
     ).toBe(103.5);
 
     const loudTpl = renderSplMeterGroup({
@@ -66,13 +66,7 @@ describe('spl-meter-group alert evaluation & recovery', () => {
       recentPeakZ: 82.0,
     });
     expect(
-      evaluateMonitoredMetricDb(
-        recoveredSnap,
-        DEFAULT_SPL_ALERT_THRESHOLDS,
-        'tuning',
-        'A',
-        'Fast'
-      )
+      evaluateMonitoredMetricDb(recoveredSnap, DEFAULT_SPL_ALERT_THRESHOLDS, 'tuning', 'A', 'Fast'),
     ).toBe(74.5);
 
     const recoveredTpl = renderSplMeterGroup({

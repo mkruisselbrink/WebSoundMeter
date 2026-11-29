@@ -24,10 +24,7 @@ import {
   MixerChannelFeedbackObservation,
   MixerChannelTrackDetail,
 } from './feedback-culprit-resolver.js';
-import {
-  FeedbackDetector,
-  computeTrackMatchToleranceHz,
-} from './feedback-detector.js';
+import { FeedbackDetector, computeTrackMatchToleranceHz } from './feedback-detector.js';
 
 const MIXER_FFT_SIZE = 4096;
 const MIXER_BIN_COUNT = (MIXER_FFT_SIZE >>> 1) + 1;
@@ -177,7 +174,7 @@ export class MixerInputWatchScanner {
     tapBuffers: readonly Float32Array[],
     channelTapMap: Readonly<Record<number, number>>,
     sampleCount: number,
-    effectiveMixBusChannel: number
+    effectiveMixBusChannel: number,
   ): void {
     if (!this.config.enabled || sampleCount <= 0) return;
 
@@ -202,7 +199,7 @@ export class MixerInputWatchScanner {
   writeDirectChannelMap(
     channelDataByIndex: ReadonlyMap<number, Float32Array>,
     sampleCount: number,
-    busSamples?: Float32Array
+    busSamples?: Float32Array,
   ): void {
     if (!this.config.enabled || sampleCount <= 0) return;
     for (const rt of this.channels.values()) {
@@ -218,7 +215,7 @@ export class MixerInputWatchScanner {
   private appendChannelSamples(
     rt: WatchedChannelRuntime,
     src: Float32Array | undefined,
-    sampleCount: number
+    sampleCount: number,
   ): void {
     let sumSq = 0;
     let ptr = rt.writePtr;
@@ -238,8 +235,7 @@ export class MixerInputWatchScanner {
     }
     rt.writePtr = ptr;
     rt.samplesSinceTransform += sampleCount;
-    const blockDb =
-      sumSq > 1e-20 ? 10.0 * Math.log10(sumSq / sampleCount) : -120.0;
+    const blockDb = sumSq > 1e-20 ? 10.0 * Math.log10(sumSq / sampleCount) : -120.0;
     rt.rmsDbFs = rt.rmsDbFs <= -119 ? blockDb : 0.65 * rt.rmsDbFs + 0.35 * blockDb;
   }
 
@@ -261,18 +257,12 @@ export class MixerInputWatchScanner {
     }
     this.busWritePtr = ptr;
     this.busSamplesWritten += sampleCount;
-    const blockDb =
-      sumSq > 1e-20 ? 10.0 * Math.log10(sumSq / sampleCount) : -120.0;
-    this.busRmsDbFs =
-      this.busRmsDbFs <= -119 ? blockDb : 0.65 * this.busRmsDbFs + 0.35 * blockDb;
+    const blockDb = sumSq > 1e-20 ? 10.0 * Math.log10(sumSq / sampleCount) : -120.0;
+    this.busRmsDbFs = this.busRmsDbFs <= -119 ? blockDb : 0.65 * this.busRmsDbFs + 0.35 * blockDb;
     this.hasActiveBus = this.busRmsDbFs > -60.0;
   }
 
-  private extractRingWindow(
-    circ: Float32Array,
-    writePtr: number,
-    out: Float32Array
-  ): void {
+  private extractRingWindow(circ: Float32Array, writePtr: number, out: Float32Array): void {
     const start = (writePtr - MIXER_FFT_SIZE) & MIXER_RING_MASK;
     const first = MIXER_FFT_SIZE - start;
     out.set(circ.subarray(start, MIXER_FFT_SIZE), 0);
@@ -308,7 +298,7 @@ export class MixerInputWatchScanner {
   private updateCausalBusCoupling(
     rt: WatchedChannelRuntime,
     chBlock: Float32Array,
-    hasActiveTrack: boolean
+    hasActiveTrack: boolean,
   ): void {
     if (!this.hasActiveBus || this.config.patch.tapMode !== 'pre-fader') {
       rt.busCouplingScore = 1.0;
@@ -392,7 +382,7 @@ export class MixerInputWatchScanner {
         this.busSpecIm,
         this.dummySpecRe,
         this.dummySpecIm,
-        true
+        true,
       );
       this.busSamplesWritten = 0;
     }
@@ -416,7 +406,7 @@ export class MixerInputWatchScanner {
           chA.specIm,
           chB.specRe,
           chB.specIm,
-          true
+          true,
         );
       } else {
         this.fft.transformDualReal(
@@ -426,20 +416,13 @@ export class MixerInputWatchScanner {
           chA.specIm,
           this.dummySpecRe,
           this.dummySpecIm,
-          true
+          true,
         );
       }
 
       this.evaluateSingleChannel(chA, this.blockA, dtMs, df, channelLevelsDbFs, observations);
       if (chB) {
-        this.evaluateSingleChannel(
-          chB,
-          this.blockB,
-          dtMs,
-          df,
-          channelLevelsDbFs,
-          observations
-        );
+        this.evaluateSingleChannel(chB, this.blockB, dtMs, df, channelLevelsDbFs, observations);
       }
     }
 
@@ -457,7 +440,7 @@ export class MixerInputWatchScanner {
     dtMs: number,
     df: number,
     levelsOut: Record<number, number>,
-    obsOut: MixerChannelFeedbackObservation[]
+    obsOut: MixerChannelFeedbackObservation[],
   ): void {
     levelsOut[rt.channelIndex] = Math.round(rt.rmsDbFs * 10) / 10;
     const hop = rt.samplesSinceTransform;

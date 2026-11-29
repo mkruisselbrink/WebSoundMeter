@@ -65,4 +65,3 @@ Renaming any of these constants will wipe existing user calibrations, stored tra
 - **Virtual EQ Dual-Field Sync & Zero-Allocation Hot Loops:**
   - Keep `EqualizerSourceConfig.bands` (`BiquadSpec[]`) and `config.dsp.eqBands` (`ParametricEqBand[]`) synchronized via `normalizeEqSourceConfig`, `syncEqConfigWithBands`, or `applyPatchToEqConfig`.
   - Use `writeEffectiveBinResponse()` with pre-allocated scratch structs in `eq-source.ts` and `union-source.ts`, preserve `WeakMap` caches for EQ curves and RTA octave bars, and debounce IndexedDB writes (`150 ms`) during on-chart EQ handle drags.
-

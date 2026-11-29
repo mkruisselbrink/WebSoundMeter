@@ -142,4 +142,3 @@ export const WSM_DYNAMIC_TEST_IDS = {
   showCalBtn: (slotId: string) => `btn-show-cal-${slotId}` as const,
   ringLogNotchBtn: (trackId: string) => `btn-notch-eq-${trackId}` as const,
 } as const;
-

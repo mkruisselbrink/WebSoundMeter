@@ -31,18 +31,20 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
           title: `Sources (${props.allSources.length})`,
           listTestId: 'source-list',
           headerActions: html`
-            ${props.onAddLiveSource
-              ? html`
-                  <button
-                    class="foh-btn foh-btn-xs"
-                    data-testid="btn-add-meas"
-                    title="Add Simultaneous Live Measurement Source (M)"
-                    @click=${props.onAddLiveSource}
-                  >
-                    + Meas
-                  </button>
-                `
-              : nothing}
+            ${
+              props.onAddLiveSource
+                ? html`
+                    <button
+                      class="foh-btn foh-btn-xs"
+                      data-testid="btn-add-meas"
+                      title="Add Simultaneous Live Measurement Source (M)"
+                      @click=${props.onAddLiveSource}
+                    >
+                      + Meas
+                    </button>
+                  `
+                : nothing
+            }
             <button
               class="foh-btn foh-btn-xs"
               data-testid="btn-add-eq"
@@ -59,38 +61,35 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
             >
               + Math
             </button>
-            ${props.onImportFrdFile
-              ? html`
-                  <label
-                    style="display:inline-flex;align-items:center;cursor:pointer;"
-                    title="Import Predicted or Measured .FRD Curve as Stored Trace"
-                  >
-                    <input
-                      type="file"
-                      id="wsm-input-import-frd"
-                      name="import-frd-file"
-                      aria-label="Import .FRD Trace File"
-                      accept=".frd,.cal,.txt,.csv"
-                      data-testid="input-import-frd"
-                      style="display:none;"
-                      @change=${(e: Event) => {
-                        const input = e.target as HTMLInputElement;
-                        const file = input.files?.[0];
-                        if (file) {
-                          props.onImportFrdFile?.(file);
-                        }
-                        input.value = '';
-                      }}
-                    />
-                    <span
-                      class="foh-btn foh-btn-xs"
-                      data-testid="btn-import-frd"
+            ${
+              props.onImportFrdFile
+                ? html`
+                    <label
+                      style="display:inline-flex;align-items:center;cursor:pointer;"
+                      title="Import Predicted or Measured .FRD Curve as Stored Trace"
                     >
-                      + .FRD
-                    </span>
-                  </label>
-                `
-              : nothing}
+                      <input
+                        type="file"
+                        id="wsm-input-import-frd"
+                        name="import-frd-file"
+                        aria-label="Import .FRD Trace File"
+                        accept=".frd,.cal,.txt,.csv"
+                        data-testid="input-import-frd"
+                        style="display:none;"
+                        @change=${(e: Event) => {
+                          const input = e.target as HTMLInputElement;
+                          const file = input.files?.[0];
+                          if (file) {
+                            props.onImportFrdFile?.(file);
+                          }
+                          input.value = '';
+                        }}
+                      />
+                      <span class="foh-btn foh-btn-xs" data-testid="btn-import-frd"> + .FRD </span>
+                    </label>
+                  `
+                : nothing
+            }
           `,
           items: props.allSources.map((src) => ({
             id: src.id,
@@ -111,16 +110,17 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
       </div>
 
       ${props.inspectorContent}
-
-      ${(props.showTuningRingLog || (props.feedbackRingLog?.length ?? 0) > 0) &&
-      props.onApplyFeedbackNotch &&
-      props.onClearFeedbackRingLog
-        ? renderFeedbackRingLogCard({
-            feedbackRingLog: props.feedbackRingLog ?? [],
-            onApplyFeedbackNotch: props.onApplyFeedbackNotch,
-            onClearFeedbackRingLog: props.onClearFeedbackRingLog,
-          })
-        : nothing}
+      ${
+        (props.showTuningRingLog || (props.feedbackRingLog?.length ?? 0) > 0) &&
+        props.onApplyFeedbackNotch &&
+        props.onClearFeedbackRingLog
+          ? renderFeedbackRingLogCard({
+              feedbackRingLog: props.feedbackRingLog ?? [],
+              onApplyFeedbackNotch: props.onApplyFeedbackNotch,
+              onClearFeedbackRingLog: props.onClearFeedbackRingLog,
+            })
+          : nothing
+      }
     </aside>
   `;
 }

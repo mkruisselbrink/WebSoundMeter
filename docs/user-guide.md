@@ -9,6 +9,7 @@ app: wsm
 scene: wsm-guide-01-tuning-overview
 description: Full WebSoundMeter Tuning workspace showing 3-panel PA Alignment stack (Magnitude, Phase, Impulse), topbar routing/generator/SPL LCD, and Live Measurement inspector with dBFS headroom bars.
 -->
+
 ![WebSoundMeter Tuning Workspace Overview](./images/01-tuning-workspace-overview.png)
 
 ---
@@ -17,12 +18,13 @@ description: Full WebSoundMeter Tuning workspace showing 3-panel PA Alignment st
 
 The segmented switch at the top left toggles between two operational modes:
 
-| Mode | Purpose | Active Panels & Safety Rules |
-| :--- | :--- | :--- |
-| **`Tuning`** | Pre-show PA alignment, spatial averaging, and offline EQ/crossover design | Displays all source types (**Live Measurements**, **Stored Traces**, **Virtual EQ**, **Math Union**), **Signal Generator**, and per-source property inspectors. |
-| **`Show`** | Concert sound-level compliance and narrowband feedback monitoring | Hides `Stored` and `Math Union` traces from charts (preserving their saved visibility flags for Tuning mode), switches the right dock to **Live Mics & SPL Watch**, **Feedback Ring Log**, and **Show Limits & Log**, and **forcibly mutes and hides the Signal Generator** whenever a hardware audio interface is active. |
+| Mode         | Purpose                                                                   | Active Panels & Safety Rules                                                                                                                                                                                                                                                                                               |
+| :----------- | :------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`Tuning`** | Pre-show PA alignment, spatial averaging, and offline EQ/crossover design | Displays all source types (**Live Measurements**, **Stored Traces**, **Virtual EQ**, **Math Union**), **Signal Generator**, and per-source property inspectors.                                                                                                                                                            |
+| **`Show`**   | Concert sound-level compliance and narrowband feedback monitoring         | Hides `Stored` and `Math Union` traces from charts (preserving their saved visibility flags for Tuning mode), switches the right dock to **Live Mics & SPL Watch**, **Feedback Ring Log**, and **Show Limits & Log**, and **forcibly mutes and hides the Signal Generator** whenever a hardware audio interface is active. |
 
 ### URL State, Autosave & Offline Desktop PWA
+
 - **URL Sharing & History:** Mode, layout preset, active chart plot types, simulator preset, SPL weighting/time constants, and selected source sync to URL query parameters (`?mode=...&layout=...&plots=...`) with full Browser Back/Forward support.
 - **Session Recovery:** Routing, live measurement slots, generator configuration, and SPL alert thresholds autosave to `localStorage`. Captured/imported traces, Virtual EQs, Math Unions, calibration curves, and rolling `1 Hz` SPL compliance checkpoints persist in `IndexedDB`.
 - **Window Controls Overlay (Installed PWA):** When installed as a standalone desktop PWA, the locked `40 px` studio bar merges directly into the native OS window titlebar (`window-controls-overlay`) with draggable grip regions and container-aware compaction.
@@ -33,11 +35,14 @@ The segmented switch at the top left toggles between two operational modes:
 ## 2. Top Control Bar Reference
 
 ### Chart Layout Presets (`1x` / `2x` / `3x` + `▾`)
+
 Each mode maintains its own active chart stack (`1` to `3` panels), selectable via 1-click `1x`/`2x`/`3x` buttons or the `▾` preset popover:
+
 - **Tuning Layouts:** `PA Alignment 3x (Mag + Phase + Impulse)`, `Transfer Function 2x (Mag + Phase)`, `Live Mixing 2x (RTA + Magnitude)`, `Single Chart 1x`.
 - **Show Layouts:** `Live Show 2x (RTA + SPL History)`, `Live Show 3x (RTA + Mag + SPL History)`, `Single Chart 1x`.
 
 ### Input, Reference & Hardware Channel Limit (`Audio Input & Reference ▾`)
+
 - **Input Selector:** Clicking the audio interface pill opens the **Audio Input & Reference** popover to switch between **`Built-in Demo Simulator`** and any detected multi-channel **`Hardware`** audio interface (`getUserMedia` with echo cancellation, noise suppression, and auto-gain disabled at the device's native sample rate).
 - **Hardware Generator Auto-Mute:** Switching from `Built-in Demo Simulator` to any physical hardware device automatically sets **`Gen`** to **`OFF`** so pink noise never fires unexpectedly into an unmuted PA.
 - **Global Reference Channel (`Ref`):** Shown in Hardware mode. Selects **`Internal Signal Generator`** (internal digital reference) or any physical input **`In Ch 1..N`** (physical analog/digital loopback or console mix feed) as the dual-FFT reference for transfer-function magnitude, phase, coherence, impulse deconvolution, and delay estimation.
@@ -48,6 +53,7 @@ Each mode maintains its own active chart stack (`1` to `3` panels), selectable v
   - **`Auto-Release Mic When Paused`:** Configurable inside `Audio Input & Reference ▾` (`Never`, `2`, `5` [default], `10`, or `30` minutes); automatically transitions a warm `Paused` session into `Disconnected` standby if left idle so the OS mic is not held open indefinitely.
 
 ### Signal Generator (`Gen` Split-Pill)
+
 - **`Gen` / `Gen ON` Toggle:** 1-click button enables or mutes the internal test signal; the adjacent `▾` chevron opens waveform, level, and output routing controls.
 - **Signal Types:**
   - `Pink Noise (-3 dB/oct)` — Equal energy per octave for broadband transfer function and RTA work.
@@ -60,6 +66,7 @@ Each mode maintains its own active chart stack (`1` to `3` panels), selectable v
 - **Hardware Output Routing (`Out`):** Routes generator audio to **`Out Ch 1+2`**, an individual physical output **`Out Ch 1..N`**, or **`Mute Out`**.
 
 ### Broadband SPL Meter (`IEC 61672`) & Acoustic Calibration
+
 - **Weighting Curve:** **`dBA`**, **`dBC`**, or **`dBZ`** (flat unweighted).
 - **Integration Time:** **`Fast`** (`125 ms`), **`Slow`** (`1,000 ms`), **`Impulse`** (`35 ms` rise / `1,500 ms` fall), or **`Leq`** (continuous energy-equivalent level since last reset).
 - **Per-Mic `Input Gain` vs. `SPL Offset / Calibrate…`:**
@@ -75,17 +82,17 @@ Each mode maintains its own active chart stack (`1` to `3` panels), selectable v
 
 Every chart panel header stays locked to a single `32 px` row; hovering inside any plot displays exact domain coordinates (`Hz`, period `ms`, wavelength `m`, `dB`, phase `°`, coherence `%`) inside a floating canvas HUD pill. All panels include **`Y+`**, **`Y−`**, and **`Reset`** vertical zoom controls.
 
-| Plot Type | Domain & Scale | Header Controls & Behavior |
-| :--- | :--- | :--- |
-| **`Magnitude (TF)`** | `20 Hz – 20 kHz` (log), `dB` | Relative transfer-function gain (`\|H(f)\|`). Supports coherence blanking (`Coh: Alpha Fade`, `Coh: Hard Cutoff`, `Coh: Off`), threshold (`γ² ≥ 20%..95%`), **`FB Watch`** callouts, and interactive **Virtual EQ** handles. |
-| **`Phase`** | `20 Hz – 20 kHz` (log), `-180° .. +180°` | Wrapped transfer-function phase with clean wrap-break suppression and coherence blanking (`Alpha Fade` / `Hard Cutoff` / `Off`). |
-| **`Group Delay`** | `20 Hz – 20 kHz` (log), `ms` | Rate of phase change ($-\frac{1}{2\pi}\frac{d\phi}{df}$) with coherence blanking. |
-| **`Coherence`** | `20 Hz – 20 kHz` (log), `0% .. 100%` | Magnitude-squared coherence `γ²(f)` measuring causal linearity between Reference and Measurement. |
-| **`Impulse (Linear)`** | `-10 ms .. +30 ms`, normalized amplitude | Regularized inverse-FFT impulse response showing arrival timing and polarity (`+` upward vs. `-` downward spike). |
-| **`Impulse (ETC dB)`** | `-10 ms .. +30 ms`, `-60 .. 0 dB` | Logarithmic Energy-Time Curve ($20 \log_{10} \lvert h(t) \rvert$) revealing early boundary reflections `-10` to `-40 dB` below the direct arrival. |
-| **`Step Response`** | `-10 ms .. +30 ms`, cumulative amplitude | Running integral of the impulse response showing low-frequency decay and driver polarity transitions. |
-| **`Spectrum (RTA)`** | `20 Hz – 20 kHz` (log), `dBFS` | Live spectrum selectable between **`1/3 Oct Bars`**, **`1/6 Oct Bars`**, **`1/12 Oct Bars`**, or **`Narrowband Line`**, with **`Peak Hold`** and **`FB Watch`** toggles. |
-| **`SPL / Leq History`** | `-1m .. 0s` up to `-4h .. 0s`, `dB` | Rolling level timeline across **`1 min`**, **`5 min`** (`4 Hz` resolution), **`15 min`**, **`60 min`**, or **`4 hours`** (`1 Hz` resolution), with trace modes (`Compliance (LAeq15m + LAeq1m + Pk)`, `dBA (Fast + LAeq1m)`, `dBA vs dBC (Leq1m)`, `Multi-Mic (LAeq1m per Mic)`) and **`Limits`** guide toggle. |
+| Plot Type               | Domain & Scale                           | Header Controls & Behavior                                                                                                                                                                                                                                                                                      |
+| :---------------------- | :--------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`Magnitude (TF)`**    | `20 Hz – 20 kHz` (log), `dB`             | Relative transfer-function gain (`\|H(f)\|`). Supports coherence blanking (`Coh: Alpha Fade`, `Coh: Hard Cutoff`, `Coh: Off`), threshold (`γ² ≥ 20%..95%`), **`FB Watch`** callouts, and interactive **Virtual EQ** handles.                                                                                    |
+| **`Phase`**             | `20 Hz – 20 kHz` (log), `-180° .. +180°` | Wrapped transfer-function phase with clean wrap-break suppression and coherence blanking (`Alpha Fade` / `Hard Cutoff` / `Off`).                                                                                                                                                                                |
+| **`Group Delay`**       | `20 Hz – 20 kHz` (log), `ms`             | Rate of phase change ($-\frac{1}{2\pi}\frac{d\phi}{df}$) with coherence blanking.                                                                                                                                                                                                                               |
+| **`Coherence`**         | `20 Hz – 20 kHz` (log), `0% .. 100%`     | Magnitude-squared coherence `γ²(f)` measuring causal linearity between Reference and Measurement.                                                                                                                                                                                                               |
+| **`Impulse (Linear)`**  | `-10 ms .. +30 ms`, normalized amplitude | Regularized inverse-FFT impulse response showing arrival timing and polarity (`+` upward vs. `-` downward spike).                                                                                                                                                                                               |
+| **`Impulse (ETC dB)`**  | `-10 ms .. +30 ms`, `-60 .. 0 dB`        | Logarithmic Energy-Time Curve ($20 \log_{10} \lvert h(t) \rvert$) revealing early boundary reflections `-10` to `-40 dB` below the direct arrival.                                                                                                                                                              |
+| **`Step Response`**     | `-10 ms .. +30 ms`, cumulative amplitude | Running integral of the impulse response showing low-frequency decay and driver polarity transitions.                                                                                                                                                                                                           |
+| **`Spectrum (RTA)`**    | `20 Hz – 20 kHz` (log), `dBFS`           | Live spectrum selectable between **`1/3 Oct Bars`**, **`1/6 Oct Bars`**, **`1/12 Oct Bars`**, or **`Narrowband Line`**, with **`Peak Hold`** and **`FB Watch`** toggles.                                                                                                                                        |
+| **`SPL / Leq History`** | `-1m .. 0s` up to `-4h .. 0s`, `dB`      | Rolling level timeline across **`1 min`**, **`5 min`** (`4 Hz` resolution), **`15 min`**, **`60 min`**, or **`4 hours`** (`1 Hz` resolution), with trace modes (`Compliance (LAeq15m + LAeq1m + Pk)`, `dBA (Fast + LAeq1m)`, `dBA vs dBC (Leq1m)`, `Multi-Mic (LAeq1m per Mic)`) and **`Limits`** guide toggle. |
 
 ---
 
@@ -94,11 +101,13 @@ Every chart panel header stays locked to a single `32 px` row; hovering inside a
 The **Sources (N)** card lists all active sources with visibility checkboxes, color dots, type badges (`MEASUREMENT`, `STORED`, `EQ`, `UNION`), and creation buttons (**`+ Meas`**, **`+ EQ`**, **`+ Math`**, **`+ .FRD`**).
 
 ### Live Measurement Inspector
+
 <!-- screenshot
 app: wsm
 scene: wsm-guide-02-delay-and-capture
 description: Locked propagation delay unwrapping transfer-function phase and centering the impulse peak at 0.0 ms alongside a captured FOH Center Baseline stored trace.
 -->
+
 ![Locked Reference Delay & Captured Stored Trace](./images/02-delay-alignment-and-capture.png)
 
 - **`Capture` (`C`) / `Reset Avg` (`R`) / `Delete`:** Snapshots the current live curve into a persistent **Stored Trace**, clears FFT/meter accumulators, or deletes secondary measurement slots.
@@ -113,38 +122,43 @@ description: Locked propagation delay unwrapping transfer-function phase and cen
 - **`Mic Calibration Curve`:** Selects a saved `.cal` / `.txt` / `.frd` capsule correction curve. Calibration curves correct frequency-domain **Transfer Function** and **RTA** traces; broadband `IEC 61672` SPL meters measure raw time-domain pressure directly from `Input Gain` calibration.
 
 #### Advanced Measurement Settings
+
 <!-- screenshot
 app: wsm
 scene: wsm-guide-06-advanced-meas-settings
 regions: [tuning-sidebar]
 description: Expanded Advanced Measurement Settings inspector showing shared FFT size, window function, FIFO averaging, fractional-octave smoothing, H1 estimator, pre-filter, and mic calibration upload.
 -->
+
 ![Advanced Measurement Settings Inspector](./images/06-advanced-measurement-settings.png)
 
 Transform and smoothing settings are synchronized across all live slots so multi-mic `Math Union` combinations always share aligned frequency bins:
 
-| Control | Options | Practical Guidance |
-| :--- | :--- | :--- |
-| **`Reference Override`** | `Follow Global Ref`, `Internal Generator Loopback`, `In Ch 1..N` | Overrides the topbar Global Reference for a specific slot (e.g., comparing sub processor drive vs. main matrix). |
-| **`Input Filter`** | `None (Flat / Z)`, `A-Weighting`, `C-Weighting`, `1 kHz Notch` | Pre-filters FFT capture (`1 kHz Notch` aids THD+N residual inspection; never double-weights broadband SPL). |
-| **`FFT Size`** | `1024`, `2048`, `4096` (default), `8192`, `16384`, `32768` | Larger FFTs give finer low-frequency bin spacing ($\Delta f = f_s / N$) at the cost of longer time windows (`4096 @ 48 kHz` $\approx 85\text{ ms}$, `11.7 Hz` bins). |
-| **`Window Function`** | `Hann` (default), `Blackman-Harris`, `Flattop`, `Hamming`, `Rectangular` | `Hann` balances sidelobe leakage and frequency resolution; `Flattop` maximizes single-tone amplitude accuracy; `Blackman-Harris` minimizes spectral leakage. |
-| **`Averaging Mode`** | `FIFO Window` (`4..64` frames), `LPF / Exponential` (`0.2..5 Hz`), `Off` | `FIFO` averages a fixed sliding window of recent frames; `LPF` applies smooth exponential decay. |
-| **`Octave Smoothing`** | `None`, `1/48`, `1/24`, `1/12` (default), `1/6`, `1/3`, `1 Octave` | Smooths visual comb ripple across fractional octaves in both Magnitude and complex Phase. |
-| **`TF Estimator`** | `H1 Cross-Spectrum` (default), `\|M\| / \|R\| Ratio` | `H1` ($G_{RM}/G_{RR}$) rejects uncorrelated crowd/room noise on the mic; `Ratio` divides magnitudes directly. |
-| **`Upload Calibration`** | `.cal`, `.txt`, `.frd` | Parses 2- or 3-column calibration files and stores them in `IndexedDB` for reuse across sessions. |
+| Control                  | Options                                                                  | Practical Guidance                                                                                                                                                   |
+| :----------------------- | :----------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`Reference Override`** | `Follow Global Ref`, `Internal Generator Loopback`, `In Ch 1..N`         | Overrides the topbar Global Reference for a specific slot (e.g., comparing sub processor drive vs. main matrix).                                                     |
+| **`Input Filter`**       | `None (Flat / Z)`, `A-Weighting`, `C-Weighting`, `1 kHz Notch`           | Pre-filters FFT capture (`1 kHz Notch` aids THD+N residual inspection; never double-weights broadband SPL).                                                          |
+| **`FFT Size`**           | `1024`, `2048`, `4096` (default), `8192`, `16384`, `32768`               | Larger FFTs give finer low-frequency bin spacing ($\Delta f = f_s / N$) at the cost of longer time windows (`4096 @ 48 kHz` $\approx 85\text{ ms}$, `11.7 Hz` bins). |
+| **`Window Function`**    | `Hann` (default), `Blackman-Harris`, `Flattop`, `Hamming`, `Rectangular` | `Hann` balances sidelobe leakage and frequency resolution; `Flattop` maximizes single-tone amplitude accuracy; `Blackman-Harris` minimizes spectral leakage.         |
+| **`Averaging Mode`**     | `FIFO Window` (`4..64` frames), `LPF / Exponential` (`0.2..5 Hz`), `Off` | `FIFO` averages a fixed sliding window of recent frames; `LPF` applies smooth exponential decay.                                                                     |
+| **`Octave Smoothing`**   | `None`, `1/48`, `1/24`, `1/12` (default), `1/6`, `1/3`, `1 Octave`       | Smooths visual comb ripple across fractional octaves in both Magnitude and complex Phase.                                                                            |
+| **`TF Estimator`**       | `H1 Cross-Spectrum` (default), `\|M\| / \|R\| Ratio`                     | `H1` ($G_{RM}/G_{RR}$) rejects uncorrelated crowd/room noise on the mic; `Ratio` divides magnitudes directly.                                                        |
+| **`Upload Calibration`** | `.cal`, `.txt`, `.frd`                                                   | Parses 2- or 3-column calibration files and stores them in `IndexedDB` for reuse across sessions.                                                                    |
 
 ### Stored Trace Inspector
+
 - Displays capture timestamp and notes, editable **`Trace Name`**, **`Gain Offset (dB)`**, and **`Delay Offset (ms)`**, plus **`Export .FRD`** and **`Delete`**.
 - Importing an external `.FRD` file (`+ .FRD`) whose `200 Hz – 2 kHz` passband mean exceeds `35 dB` (such as an absolute `~105 dB SPL` prediction from `WebSpeakerSim`) automatically subtracts that passband mean so the target curve overlays cleanly at `0 dB` relative gain.
-- *(Note: Stored Traces intentionally omit a direct Polarity toggle; attach a **Virtual EQ** source to preview polarity inversion `Ø` or crossover filters on a stored trace.)*
+- _(Note: Stored Traces intentionally omit a direct Polarity toggle; attach a **Virtual EQ** source to preview polarity inversion `Ø` or crossover filters on a stored trace.)_
 
 ### Virtual Equalizer Inspector (`+ EQ`)
+
 <!-- screenshot
 app: wsm
 scene: wsm-guide-03-virtual-eq-crossovers
 description: Virtual Parametric EQ source with Auto-Match Room bands, Linkwitz-Riley crossovers, and interactive EQ1..EQn handles on the Magnitude plot.
 -->
+
 ![Virtual Parametric EQ, Crossovers & On-Chart Handles](./images/03-virtual-eq-and-crossovers.png)
 
 - **`Apply Virtual EQ To Source`:** Targets any live measurement or stored trace, or `None (Show Filter Curve Only)`.
@@ -155,22 +169,24 @@ description: Virtual Parametric EQ source with Auto-Match Room bands, Linkwitz-R
 - **On-Chart Handle Gestures:** Drag any numbered **`EQ1..EQn`** handle horizontally for **Frequency**, vertically for **Gain (`dB`)**, or hold **`Shift` while dragging vertically or scrolling the mouse wheel** to narrow or widen **`Q`** (`0.25` to `36`).
 
 ### Math / Union Inspector (`+ Math`)
+
 <!-- screenshot
 app: wsm
 scene: wsm-guide-04-multi-mic-spatial-avg
 description: Simultaneous 3-microphone live measurements combined into a phase-blind Power Average (RMS) spatial response via the Math Union checklist.
 -->
+
 ![Multi-Mic Live Measurements & N-Input Power Spatial Average](./images/04-multi-mic-spatial-average.png)
 
-| Math Operation | Input Selection UI | Acoustic Use Case |
-| :--- | :--- | :--- |
-| **`Vector Average`** | Multi-source checkboxes (`2..N`) | Complex phase-aware average for closely spaced mics or coherent low-frequency zones. |
-| **`Power Average (RMS)`** | Multi-source checkboxes (`2..N`) | Phase-blind energy average ($10\log_{10}(\frac{1}{N}\sum 10^{L_i/10})$) across wide audience seating for room EQ. |
-| **`Vector Sum (A + B)`** | Multi-source checkboxes (`2..N`) | Predicts combined acoustic summation of separately measured Sub + Top + Fill passes. |
-| **`Minimum Envelope`** / **`Maximum Envelope`** | Multi-source checkboxes (`2..N`) | Per-bin minimum or maximum magnitude envelope across multiple seat captures. |
-| **`Vector Subtract (A - B)`** | `Source A` & `Source B` dropdowns | Complex phasor difference (`A − B`). |
-| **`dB Difference (A / B)`** | `Source A` & `Source B` dropdowns | Magnitude ratio in dB ($L_A - L_B$) and phase difference ($\phi_A - \phi_B$) for Predict-to-Measure verification. |
-| **`Apply Filter (A × B)`** | `Source A` & `Source B` dropdowns | Multiplies transfer functions ($A \cdot B$, summing dB and phase). |
+| Math Operation                                  | Input Selection UI                | Acoustic Use Case                                                                                                 |
+| :---------------------------------------------- | :-------------------------------- | :---------------------------------------------------------------------------------------------------------------- |
+| **`Vector Average`**                            | Multi-source checkboxes (`2..N`)  | Complex phase-aware average for closely spaced mics or coherent low-frequency zones.                              |
+| **`Power Average (RMS)`**                       | Multi-source checkboxes (`2..N`)  | Phase-blind energy average ($10\log_{10}(\frac{1}{N}\sum 10^{L_i/10})$) across wide audience seating for room EQ. |
+| **`Vector Sum (A + B)`**                        | Multi-source checkboxes (`2..N`)  | Predicts combined acoustic summation of separately measured Sub + Top + Fill passes.                              |
+| **`Minimum Envelope`** / **`Maximum Envelope`** | Multi-source checkboxes (`2..N`)  | Per-bin minimum or maximum magnitude envelope across multiple seat captures.                                      |
+| **`Vector Subtract (A - B)`**                   | `Source A` & `Source B` dropdowns | Complex phasor difference (`A − B`).                                                                              |
+| **`dB Difference (A / B)`**                     | `Source A` & `Source B` dropdowns | Magnitude ratio in dB ($L_A - L_B$) and phase difference ($\phi_A - \phi_B$) for Predict-to-Measure verification. |
+| **`Apply Filter (A × B)`**                      | `Source A` & `Source B` dropdowns | Multiplies transfer functions ($A \cdot B$, summing dB and phase).                                                |
 
 ---
 
@@ -181,21 +197,25 @@ app: wsm
 scene: wsm-guide-05-live-show-spl-feedback
 description: Live Show mode connected to a USB hardware interface with Signal Generator locked out, RTA narrowband feedback callouts, seeded 15-minute LAeq compliance history, and Show sidebar cards.
 -->
+
 ![Live Show Mode Hardware Safety Lockout, Seeded 15m SPL History & Feedback Callouts](./images/05-live-show-spl-and-feedback.png)
 
 ### Live Mics, SPL Watch & Mixer Input Culprit Attribution
+
 - **`+ Mic`:** Adds concurrent show monitoring microphones (`LAeq15` and `LAF` badges shown per row), with per-slot hardware channel/reference routing and **`FB Watch`** mode (`FOH Concert Strict`, `Soundcheck / Wedge Ring-Out`, `Custom`, `Off`).
 - **`Mixer Watch` (`Mixer Input Watch & Patch Presets`):**
-  - **Same or Separate USB Device:** Monitor up to **`32` console USB inputs** on your main multi-channel interface *or* select a **Separate USB Mixer** interface while keeping your calibrated FOH mic on a dedicated 2-channel measurement interface.
+  - **Same or Separate USB Device:** Monitor up to **`32` console USB inputs** on your main multi-channel interface _or_ select a **Separate USB Mixer** interface while keeping your calibrated FOH mic on a dedicated 2-channel measurement interface.
   - **Saved Input Patch Presets:** Save, update, and switch named channel label patches (e.g., `Festival Headliner Vox`, `Sunday Lavs`) with automatic recall whenever that USB mixer is reconnected, plus manual preset switching across acts.
   - **Pre-Fader vs. Post-Fader + Mix Bus Guard:** Supports default **Pre-Fader Direct Outs** (tracking causal electrical Mix-Bus coupling so muted spare mics near loud wedges are ignored) and **Post-Fader / Post-Mute Outs**.
 
 ### Feedback Ring Log & Callout Flags
+
 - **RTA Callout Flags:** Active rings display center frequency, nearest **ISO 31-band GEQ** center, and—when **Mixer Input Watch** is active—the **#1 culprit channel + confidence `%`** (`◆ 2.48 kHz (ISO 2.5 kHz) • Stage Vox 2 (86%)`), plus prominence `+dB`, estimated `Q`, musical pitch `D#7`, and loop location (`In Mix` vs. `Stage Only`).
 - **Feedback Ring Log Card:** Deduplicates simultaneous acoustic bleed across mics into one unified alert with severity badges (`◆` critical runaway feedback, `▲` persistent/overhang ring, `●` held history), culprit & runner-up breakdown, exact musical pitch + cents offset (`D#7 (-6c)`), and **`Notch EQ`**.
 - **`Notch EQ` Action:** Creates (or updates) a per-culprit Virtual EQ cheat-sheet (`Notch — Stage Vox 2 (Ch 2)`, or `Feedback Notch (<Mic Name>)` in single-mic mode) with a narrowband peaking cut (`Q = 8..24`) at the ring frequency. Clicking **`Notch EQ`** repeatedly on the same frequency deepens the cut by **`-3.0 dB`** per click (down to `-18 dB`).
 
 ### Show Limits & Log Card
+
 - **Compliance Alert Metric:** `LAeq,15m` (default), `LAeq,60m`, `LAeq,5m`, `LAeq,1m`, `LCeq,1m`, `LAF`, or `LZpeak`.
 - **Thresholds:** Default **`Warn = 98 dB`**, **`Limit = 102 dB`**.
 - **30-Minute Checkpoint Window:** `1 Hz` SPL history checkpoints save to `IndexedDB` every `10 s` and automatically restore on browser reload if the checkpoint is **less than `30 minutes` old** (older show logs expire automatically so yesterday's gig never contaminates today's averages; click **`Reset Log`** anytime to start fresh).
@@ -218,8 +238,8 @@ viewport: { width: 820, height: 1180, touch: true }
 description: Tablet portrait Show mode (820x1180) stacking full-width RTA and 15-minute SPL compliance charts over a 2-column control deck.
 -->
 
-| Phone Handheld Show Deck (`< 680 px`) | Tablet Portrait Split-Deck (`680–959 px`) |
-| :---: | :---: |
+|                                              Phone Handheld Show Deck (`< 680 px`)                                              |                                               Tablet Portrait Split-Deck (`680–959 px`)                                                |
+| :-----------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------: |
 | ![Handheld Phone Live Show Deck with Hero SPL Scoreboard, Ring Banner and 4-Tab Bar](./images/07-mobile-show-handheld-deck.png) | ![Tablet Portrait Live Show Split-Deck with Full-Width Charts Over 2-Column Controls](./images/08-tablet-portrait-show-split-deck.png) |
 
 - **Screen Wake Lock (`☀ Awake`):** Entering **Show** mode while running automatically requests a browser Screen Wake Lock (`navigator.wakeLock`) so propped tablets and handheld phones do not dim or lock mid-set, re-acquiring automatically when returning to the tab.
@@ -231,19 +251,19 @@ description: Tablet portrait Show mode (820x1180) stacking full-width RTA and 15
 
 ## 6. Keyboard Shortcuts & Undo Scope
 
-| Key | Action |
-| :--- | :--- |
-| `Cmd / Ctrl + Z` | Undo last authored Stored Trace, Virtual EQ, or Math Union change *(live hardware routing, `Ref Delay`, and live `Input Gain` are immediate hardware/worker controls and are not part of the undo stack)* |
-| `Cmd / Ctrl + Shift + Z` / `Ctrl + Y` | Redo authored change |
-| `Space` | Pause / Resume measurement and generator (keeps hardware stream warm when paused; reconnects when stopped) |
-| `Shift + Space` | Stop & disconnect hardware audio capture (releases OS microphone while keeping device routing) |
-| `C` | Capture active live trace to Stored Traces |
-| `D` | Find & Apply propagation delay on active Live Measurement |
-| `M` | Add a new Live Measurement slot (`+ Meas`) |
-| `E` | Add a new Virtual EQ source (`+ EQ`, Tuning mode) |
-| `U` | Add a new Math Union source (`+ Math`, Tuning mode) |
-| `R` | Reset averaging and peak hold on active Live Measurement |
-| `1` / `2` / `3` | Switch between 1-chart, 2-chart, and 3-chart layout presets |
-| `?` | Open or close Help, Keyboard Shortcuts & GitHub dialog |
-| `Escape` | Close dialog, collapse Advanced Settings, or return selection to active Live Measurement |
-| `Shift + Drag` / `Shift + Wheel` (on EQ handle) | Adjust parametric EQ band `Q` (`0.25 .. 36`) |
+| Key                                             | Action                                                                                                                                                                                                    |
+| :---------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Cmd / Ctrl + Z`                                | Undo last authored Stored Trace, Virtual EQ, or Math Union change _(live hardware routing, `Ref Delay`, and live `Input Gain` are immediate hardware/worker controls and are not part of the undo stack)_ |
+| `Cmd / Ctrl + Shift + Z` / `Ctrl + Y`           | Redo authored change                                                                                                                                                                                      |
+| `Space`                                         | Pause / Resume measurement and generator (keeps hardware stream warm when paused; reconnects when stopped)                                                                                                |
+| `Shift + Space`                                 | Stop & disconnect hardware audio capture (releases OS microphone while keeping device routing)                                                                                                            |
+| `C`                                             | Capture active live trace to Stored Traces                                                                                                                                                                |
+| `D`                                             | Find & Apply propagation delay on active Live Measurement                                                                                                                                                 |
+| `M`                                             | Add a new Live Measurement slot (`+ Meas`)                                                                                                                                                                |
+| `E`                                             | Add a new Virtual EQ source (`+ EQ`, Tuning mode)                                                                                                                                                         |
+| `U`                                             | Add a new Math Union source (`+ Math`, Tuning mode)                                                                                                                                                       |
+| `R`                                             | Reset averaging and peak hold on active Live Measurement                                                                                                                                                  |
+| `1` / `2` / `3`                                 | Switch between 1-chart, 2-chart, and 3-chart layout presets                                                                                                                                               |
+| `?`                                             | Open or close Help, Keyboard Shortcuts & GitHub dialog                                                                                                                                                    |
+| `Escape`                                        | Close dialog, collapse Advanced Settings, or return selection to active Live Measurement                                                                                                                  |
+| `Shift + Drag` / `Shift + Wheel` (on EQ handle) | Adjust parametric EQ band `Q` (`0.25 .. 36`)                                                                                                                                                              |

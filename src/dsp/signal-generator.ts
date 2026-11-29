@@ -95,19 +95,12 @@ export class SignalGenerator {
     const white = this.nextWhite();
     this.b0 = 0.99886 * this.b0 + white * 0.0555179;
     this.b1 = 0.99332 * this.b1 + white * 0.0750759;
-    this.b2 = 0.96900 * this.b2 + white * 0.1538520;
-    this.b3 = 0.86650 * this.b3 + white * 0.3104856;
-    this.b4 = 0.55000 * this.b4 + white * 0.5329522;
-    this.b5 = -0.7616 * this.b5 - white * 0.0168980;
+    this.b2 = 0.969 * this.b2 + white * 0.153852;
+    this.b3 = 0.8665 * this.b3 + white * 0.3104856;
+    this.b4 = 0.55 * this.b4 + white * 0.5329522;
+    this.b5 = -0.7616 * this.b5 - white * 0.016898;
     const pink =
-      this.b0 +
-      this.b1 +
-      this.b2 +
-      this.b3 +
-      this.b4 +
-      this.b5 +
-      this.b6 +
-      white * 0.5362;
+      this.b0 + this.b1 + this.b2 + this.b3 + this.b4 + this.b5 + this.b6 + white * 0.5362;
     this.b6 = white * 0.115926;
     return pink * 0.18;
   }
@@ -169,7 +162,7 @@ export class SignalGenerator {
       }
     } else if (type === 'burst') {
       const periodSamples = Math.round(0.5 * sr); // 500 ms period
-      const onSamples = Math.round(0.25 * sr);    // 250 ms ON, 250 ms low (-30 dB)
+      const onSamples = Math.round(0.25 * sr); // 250 ms ON, 250 ms low (-30 dB)
       for (let i = 0; i < length; i++) {
         const env = this.burstSamplePos < onSamples ? 1.0 : 0.0316;
         output[i] = this.nextPink() * gain * env;
@@ -178,4 +171,3 @@ export class SignalGenerator {
     }
   }
 }
-

@@ -61,7 +61,7 @@ describe('IEC 61672-1 Weighting Filters & Broadband SPL / Leq Meters', () => {
 
     const snap = meters.getSnapshot();
     const expectedRmsSpl = 100.0 - 3.0103; // 96.99 dB SPL
-    const expectedPeakSpl = 100.0;         // 100.0 dB SPL
+    const expectedPeakSpl = 100.0; // 100.0 dB SPL
 
     // At 1 kHz, Z, A, and C weightings all have 0 dB attenuation
     expect(snap.levelsDb.Z.Fast).toBeCloseTo(expectedRmsSpl, 1);
@@ -107,4 +107,3 @@ describe('IEC 61672-1 Weighting Filters & Broadband SPL / Leq Meters', () => {
     expect(computeCalibratedSplOffsetDb(afterCal, 94.0, 'A')).toBeCloseTo(114.0, 1);
   });
 });
-

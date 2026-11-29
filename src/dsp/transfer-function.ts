@@ -34,14 +34,14 @@ export class TransferFunctionAnalyzer {
 
   // Output arrays (length = binCount = fftSize / 2 + 1)
   readonly frequency: Float32Array;
-  readonly module: Float32Array;        // RTA linear RMS magnitude of Measurement channel
-  readonly refModule: Float32Array;     // Linear RMS magnitude of Reference channel
-  readonly magnitude: Float32Array;     // Linear transfer function |H(f)|
-  readonly phaseReal: Float32Array;     // cos(phi)
-  readonly phaseImag: Float32Array;     // sin(phi)
-  readonly coherence: Float32Array;     // gamma^2(f) in [0, 1]
-  readonly peakSquared: Float32Array;   // Peak hold |M(f)|^2
-  readonly meanSquared: Float32Array;   // Smoothed |M(f)|^2 for Crest Factor
+  readonly module: Float32Array; // RTA linear RMS magnitude of Measurement channel
+  readonly refModule: Float32Array; // Linear RMS magnitude of Reference channel
+  readonly magnitude: Float32Array; // Linear transfer function |H(f)|
+  readonly phaseReal: Float32Array; // cos(phi)
+  readonly phaseImag: Float32Array; // sin(phi)
+  readonly coherence: Float32Array; // gamma^2(f) in [0, 1]
+  readonly peakSquared: Float32Array; // Peak hold |M(f)|^2
+  readonly meanSquared: Float32Array; // Smoothed |M(f)|^2 for Crest Factor
 
   // FIFO ring buffers (size = maxFifoDepth * binCount)
   private maxFifoCapacity: number;
@@ -141,7 +141,8 @@ export class TransferFunctionAnalyzer {
 
   updateConfig(partial: Partial<TransferFunctionConfig>): void {
     const needReset =
-      (partial.averagingType !== undefined && partial.averagingType !== this.config.averagingType) ||
+      (partial.averagingType !== undefined &&
+        partial.averagingType !== this.config.averagingType) ||
       (partial.fifoDepth !== undefined && partial.fifoDepth !== this.config.fifoDepth) ||
       (partial.coherenceDepth !== undefined &&
         partial.coherenceDepth !== this.config.coherenceDepth) ||
@@ -233,7 +234,7 @@ export class TransferFunctionAnalyzer {
     rIm: Float32Array,
     dtSeconds: number = 0.04,
     calibrationGain?: Float32Array,
-    calibrationPhaseRad?: Float32Array
+    calibrationPhaseRad?: Float32Array,
   ): void {
     const B = this.binCount;
     const avgType = this.config.averagingType;
@@ -311,8 +312,7 @@ export class TransferFunctionAnalyzer {
       if (gmm > this.peakSquared[k]) {
         this.peakSquared[k] = gmm;
       }
-      this.meanSquared[k] =
-        this.fifoCount === 0 ? gmm : 0.9 * this.meanSquared[k] + 0.1 * gmm;
+      this.meanSquared[k] = this.fifoCount === 0 ? gmm : 0.9 * this.meanSquared[k] + 0.1 * gmm;
 
       // 3. Update Main Averaging (Off / FIFO / LPF)
       let avgGrmRe = grmRe;
@@ -465,4 +465,3 @@ export class TransferFunctionAnalyzer {
     }
   }
 }
-

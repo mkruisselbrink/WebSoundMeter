@@ -9,11 +9,7 @@
  * enabling any chart to plot any source interchangeably.
  */
 
-import {
-  interpolateFrdCurveLogFreq,
-  parseFrdCurveText,
-  serializeFrdText,
-} from '@foh/acoustics';
+import { interpolateFrdCurveLogFreq, parseFrdCurveText, serializeFrdText } from '@foh/acoustics';
 import { DelayEstimate } from '../dsp/deconvolution.js';
 import { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import { SplHistoryData } from '../dsp/spl-history.js';
@@ -23,20 +19,20 @@ export type SourceKind = 'measurement' | 'stored' | 'union' | 'eq' | 'target';
 
 export interface FrequencyDomainData {
   readonly length: number;
-  readonly frequency: Float32Array;    // Hz
-  readonly module: Float32Array;       // RTA linear RMS magnitude |M(f)|
-  readonly magnitude: Float32Array;    // Linear transfer function |H(f)|
-  readonly phaseReal: Float32Array;    // cos(phi)
-  readonly phaseImag: Float32Array;    // sin(phi)
-  readonly coherence: Float32Array;    // gamma^2(f) in [0, 1]
-  readonly peakSquared: Float32Array;  // Peak hold |M(f)|^2
-  readonly meanSquared: Float32Array;  // Smoothed |M(f)|^2 for Crest Factor
+  readonly frequency: Float32Array; // Hz
+  readonly module: Float32Array; // RTA linear RMS magnitude |M(f)|
+  readonly magnitude: Float32Array; // Linear transfer function |H(f)|
+  readonly phaseReal: Float32Array; // cos(phi)
+  readonly phaseImag: Float32Array; // sin(phi)
+  readonly coherence: Float32Array; // gamma^2(f) in [0, 1]
+  readonly peakSquared: Float32Array; // Peak hold |M(f)|^2
+  readonly meanSquared: Float32Array; // Smoothed |M(f)|^2 for Crest Factor
 }
 
 export interface TimeDomainData {
   readonly length: number;
-  readonly timeMs: Float32Array;       // Centered time axis in ms
-  readonly impulse: Float32Array;      // Deconvolved impulse h(t)
+  readonly timeMs: Float32Array; // Centered time axis in ms
+  readonly impulse: Float32Array; // Deconvolved impulse h(t)
   readonly stepResponse: Float32Array; // Cumulative step response
 }
 
@@ -75,7 +71,10 @@ export const DEFAULT_SOURCE_PALETTE: readonly string[] = [
   '#06b6d4', // Cyan
 ];
 
-export function createEmptyFrequencyDomainData(binCount: number, sampleRate: number = 48000): FrequencyDomainData {
+export function createEmptyFrequencyDomainData(
+  binCount: number,
+  sampleRate: number = 48000,
+): FrequencyDomainData {
   const frequency = new Float32Array(binCount);
   const fftSize = (binCount - 1) * 2;
   const df = fftSize > 0 ? sampleRate / fftSize : 1;
@@ -96,7 +95,10 @@ export function createEmptyFrequencyDomainData(binCount: number, sampleRate: num
   };
 }
 
-export function createEmptyTimeDomainData(timeSize: number, sampleRate: number = 48000): TimeDomainData {
+export function createEmptyTimeDomainData(
+  timeSize: number,
+  sampleRate: number = 48000,
+): TimeDomainData {
   const timeMs = new Float32Array(timeSize);
   const half = timeSize >>> 1;
   const dtMs = 1000.0 / sampleRate;
@@ -117,7 +119,7 @@ export function createEmptyTimeDomainData(timeSize: number, sampleRate: number =
 export function cloneSourceDataAsStored(
   source: SourceData,
   customName?: string,
-  customColor?: string
+  customColor?: string,
 ): SourceData {
   const id = `stored-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const timestamp = new Date().toLocaleTimeString();
@@ -174,12 +176,11 @@ export interface EffectiveBinResponse {
 export function writeEffectiveBinResponse(
   source: SourceData,
   binIndex: number,
-  out: EffectiveBinResponse
+  out: EffectiveBinResponse,
 ): void {
   const fd = source.freqData;
   const f = fd.frequency[binIndex];
-  const gainLinear =
-    source.gainOffsetDb !== 0 ? Math.pow(10.0, source.gainOffsetDb / 20.0) : 1.0;
+  const gainLinear = source.gainOffsetDb !== 0 ? Math.pow(10.0, source.gainOffsetDb / 20.0) : 1.0;
   const polSign = source.invertPolarity ? -1.0 : 1.0;
 
   let phRe = fd.phaseReal[binIndex] * polSign;
@@ -210,7 +211,7 @@ export function writeEffectiveBinResponse(
  */
 export function getEffectiveBinResponse(
   source: SourceData,
-  binIndex: number
+  binIndex: number,
 ): EffectiveBinResponse {
   const out: EffectiveBinResponse = {
     frequency: 0,
@@ -343,7 +344,7 @@ export interface FrdStoredImportOptions {
  */
 export function importFrdAsStoredSource(
   frdText: string,
-  options: FrdStoredImportOptions = {}
+  options: FrdStoredImportOptions = {},
 ): SourceData {
   const curve = parseFrdCurveText(frdText);
   const sampleRate = options.sampleRate ?? 48000;
@@ -365,7 +366,7 @@ export function importFrdAsStoredSource(
   const pbMeanDb =
     pbCount > 0
       ? pbSum / pbCount
-      : curve.magnitudeDb[Math.floor(curve.magnitudeDb.length / 2)] ?? 0;
+      : (curve.magnitudeDb[Math.floor(curve.magnitudeDb.length / 2)] ?? 0);
   const shouldNormalize =
     options.normalizeToZeroDb !== undefined ? options.normalizeToZeroDb : pbMeanDb > 35;
   const normOffsetDb = shouldNormalize ? pbMeanDb : 0;
@@ -436,7 +437,6 @@ export function exportSourceDataToFrd(source: SourceData): string {
     freqs,
     magsDb,
     phasesDeg,
-    `WebSoundMeter Trace — ${source.name} (${source.notes || source.kind})`
+    `WebSoundMeter Trace — ${source.name} (${source.notes || source.kind})`,
   );
 }
-

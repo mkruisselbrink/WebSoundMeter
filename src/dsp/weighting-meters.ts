@@ -56,7 +56,7 @@ export interface BroadbandLevelsSnapshot {
 export function computeCalibratedSplOffsetDb(
   levels: BroadbandLevelsSnapshot | undefined,
   referenceSplDb: number,
-  curve: WeightingCurve = 'Z'
+  curve: WeightingCurve = 'Z',
 ): number | null {
   if (!levels || !Number.isFinite(referenceSplDb)) {
     return null;
@@ -232,7 +232,7 @@ export class BroadbandMeterBank {
   processBlock(
     samplesM: Float32Array,
     samplesR: Float32Array,
-    length: number = samplesM.length
+    length: number = samplesM.length,
   ): void {
     for (let i = 0; i < length; i++) {
       this.processSample(samplesM[i], samplesR[i], samplesM[i]);

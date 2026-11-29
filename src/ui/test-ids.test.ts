@@ -34,4 +34,3 @@ describe('WSM_TEST_IDS sync with UI templates', () => {
     expect(missing).toEqual([]);
   });
 });
-

@@ -65,9 +65,7 @@ const DEFAULT_STAGE_LABELS: Readonly<Record<number, string>> = {
   3: 'Spare Mic',
 };
 
-export function createDefaultMixerWatchChannels(
-  count: number = 16
-): MixerWatchChannelConfig[] {
+export function createDefaultMixerWatchChannels(count: number = 16): MixerWatchChannelConfig[] {
   const total = Math.max(4, Math.min(MAX_MIXER_HARDWARE_CHANNELS, count));
   return Array.from({ length: total }, (_, idx) => ({
     channelIndex: idx,
@@ -98,7 +96,7 @@ export function createDefaultMixerWatchSessionConfig(): MixerWatchSessionConfig 
 
 export function sanitizeMixerChannels(
   rawChannels: readonly Partial<MixerWatchChannelConfig>[] | undefined,
-  minCount: number = 16
+  minCount: number = 16,
 ): MixerWatchChannelConfig[] {
   const byIdx = new Map<number, MixerWatchChannelConfig>();
   let maxIdx = minCount - 1;
@@ -119,7 +117,7 @@ export function sanitizeMixerChannels(
       const cleanName =
         typeof item.name === 'string' && item.name.trim().length > 0
           ? item.name.trim().slice(0, 32)
-          : DEFAULT_STAGE_LABELS[item.channelIndex] ?? `Ch ${item.channelIndex + 1}`;
+          : (DEFAULT_STAGE_LABELS[item.channelIndex] ?? `Ch ${item.channelIndex + 1}`);
       byIdx.set(item.channelIndex, {
         channelIndex: item.channelIndex,
         name: cleanName,
@@ -151,7 +149,7 @@ export function sanitizeMixerChannels(
 
 export function hydrateMixerPatchData(
   raw: Partial<MixerPatchData> | undefined,
-  minChannels: number = 16
+  minChannels: number = 16,
 ): MixerPatchData {
   if (!raw) {
     return createDefaultMixerPatchData(minChannels);
@@ -170,7 +168,7 @@ export function hydrateMixerPatchData(
 }
 
 export function hydrateMixerWatchSessionConfig(
-  raw: Partial<MixerWatchSessionConfig> | undefined
+  raw: Partial<MixerWatchSessionConfig> | undefined,
 ): MixerWatchSessionConfig {
   const defaults = createDefaultMixerWatchSessionConfig();
   if (!raw) {
@@ -178,18 +176,14 @@ export function hydrateMixerWatchSessionConfig(
   }
   return {
     enabled: typeof raw.enabled === 'boolean' ? raw.enabled : defaults.enabled,
-    deviceMode:
-      raw.deviceMode === 'separate-device' ? 'separate-device' : 'follow-main',
-    separateDeviceId:
-      typeof raw.separateDeviceId === 'string' ? raw.separateDeviceId : '',
-    separateDeviceLabel:
-      typeof raw.separateDeviceLabel === 'string' ? raw.separateDeviceLabel : '',
+    deviceMode: raw.deviceMode === 'separate-device' ? 'separate-device' : 'follow-main',
+    separateDeviceId: typeof raw.separateDeviceId === 'string' ? raw.separateDeviceId : '',
+    separateDeviceLabel: typeof raw.separateDeviceLabel === 'string' ? raw.separateDeviceLabel : '',
     activeProfileId:
       typeof raw.activeProfileId === 'string' && raw.activeProfileId.length > 0
         ? raw.activeProfileId
         : null,
-    sensitivity:
-      raw.sensitivity === 'monitor-sensitive' ? 'monitor-sensitive' : 'foh-normal',
+    sensitivity: raw.sensitivity === 'monitor-sensitive' ? 'monitor-sensitive' : 'foh-normal',
     patch: hydrateMixerPatchData(raw.patch, 16),
   };
 }
@@ -203,12 +197,9 @@ export function normalizeDeviceAffinityLabel(label: string): string {
 }
 
 export function loadMixerPatchLibrary(
-  storage?: Pick<StorageLike, 'getItem'> | null
+  storage?: Pick<StorageLike, 'getItem'> | null,
 ): MixerPatchLibraryState {
-  const parsed = readStorageJson<Partial<MixerPatchLibraryState>>(
-    MIXER_PATCH_STORAGE_KEY,
-    storage
-  );
+  const parsed = readStorageJson<Partial<MixerPatchLibraryState>>(MIXER_PATCH_STORAGE_KEY, storage);
   if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.profiles)) {
     return { version: 1, profiles: [], deviceAffinity: {} };
   }
@@ -237,7 +228,7 @@ export function loadMixerPatchLibrary(
 
 export function saveMixerPatchLibrary(
   library: MixerPatchLibraryState,
-  storage?: Pick<StorageLike, 'setItem'> | null
+  storage?: Pick<StorageLike, 'setItem'> | null,
 ): void {
   writeStorageJson(MIXER_PATCH_STORAGE_KEY, library, storage);
 }
@@ -245,7 +236,7 @@ export function saveMixerPatchLibrary(
 export function findAffinityProfileForDevice(
   library: MixerPatchLibraryState,
   deviceId: string,
-  deviceLabel: string
+  deviceLabel: string,
 ): MixerPatchProfile | null {
   if (deviceId) {
     const byId = library.deviceAffinity[`id:${deviceId}`];
@@ -269,7 +260,7 @@ export function bindProfileToDevice(
   library: MixerPatchLibraryState,
   profileId: string,
   deviceId: string,
-  deviceLabel: string
+  deviceLabel: string,
 ): MixerPatchLibraryState {
   if (!library.profiles.some((p) => p.id === profileId)) {
     return library;
@@ -289,7 +280,7 @@ export function bindProfileToDevice(
           ...(deviceId ? { lastDeviceId: deviceId } : {}),
           ...(deviceLabel ? { lastDeviceLabel: deviceLabel } : {}),
         }
-      : p
+      : p,
   );
   return { version: 1, profiles, deviceAffinity: nextAffinity };
 }
@@ -302,7 +293,7 @@ export function upsertMixerPatchProfile(
     readonly patch: MixerPatchData;
     readonly deviceId?: string;
     readonly deviceLabel?: string;
-  }
+  },
 ): { readonly library: MixerPatchLibraryState; readonly profile: MixerPatchProfile } {
   const id =
     params.id ??
@@ -312,7 +303,7 @@ export function upsertMixerPatchProfile(
   const cleanName = params.name.trim().slice(0, 48) || 'Mixer Patch';
   const cleanPatch = hydrateMixerPatchData(
     params.patch,
-    Math.max(16, params.patch.channels.length)
+    Math.max(16, params.patch.channels.length),
   );
   const profile: MixerPatchProfile = {
     id,
@@ -334,19 +325,14 @@ export function upsertMixerPatchProfile(
     deviceAffinity: library.deviceAffinity,
   };
   if (params.deviceId || params.deviceLabel) {
-    nextLib = bindProfileToDevice(
-      nextLib,
-      id,
-      params.deviceId ?? '',
-      params.deviceLabel ?? ''
-    );
+    nextLib = bindProfileToDevice(nextLib, id, params.deviceId ?? '', params.deviceLabel ?? '');
   }
   return { library: nextLib, profile };
 }
 
 export function deleteMixerPatchProfile(
   library: MixerPatchLibraryState,
-  profileId: string
+  profileId: string,
 ): MixerPatchLibraryState {
   const profiles = library.profiles.filter((p) => p.id !== profileId);
   const deviceAffinity: Record<string, string> = {};
@@ -360,7 +346,7 @@ export function deleteMixerPatchProfile(
 
 export function collectEnabledMixerPhysicalChannels(
   config: MixerWatchSessionConfig,
-  globalRefChannel: number
+  globalRefChannel: number,
 ): number[] {
   if (!config.enabled) return [];
   const chs: number[] = [];

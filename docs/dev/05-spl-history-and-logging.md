@@ -7,6 +7,7 @@
 ## 1. Overview: Tuning Mode vs. Live Show Mode
 
 Acoustic analyzers are used in two distinct phases of a live production:
+
 1. **System Tuning (Setup)**: Before doors open, the engineer uses pink noise/sweeps, aligns subwoofers and delay fills (`Find & Apply Delay`), captures reference traces (`StoredSource`), averages spatial microphone positions (`Math Union`), and shapes corrective filters (`Virtual Parametric EQ`).
 2. **Live Show Monitoring**: Once the audience is in the venue and the performance begins, priorities shift to:
    - **Preventing accidental Signal Generator activation** over the live PA.
@@ -43,9 +44,10 @@ Acoustic analyzers are used in two distinct phases of a live production:
 ```
 
 Switching to **`Show` mode** applies four coordinated UI changes while keeping the same underlying `SourceStore` and multi-slot DSP pipelines running continuously:
+
 1. **Signal Generator Safety Interlock**: Hides the Signal Generator toolbar group from the Topbar and immediately forces `generatorConfig.enabled = false` if it was active, eliminating any risk of accidental noise injection during a performance. Switching back to **`Tuning` mode** keeps `generatorConfig.enabled = false` (never auto-resuming generator output on mode switch).
 2. **Expanded Topbar SPL Compliance Bar**: Uses the reclaimed Topbar width to display simultaneous **`Fast/Slow`**, **`LAeq,1m`**, **`LAeq,15m` (or `LAeq,60m` with limit headroom)**, **`LCeq,1m − LAeq,1m` (sub-to-mid balance)**, and **`Peak`** readouts with threshold styling (`● OK` green, `▲ WARN` amber, `◆ LIMIT` red).
-3. **Show-Oriented Default Chart Stack**: Defaults the chart stack to **Spectrum (RTA) with Feedback Watch** on top and **SPL / $L_{\text{eq}}$ History** on the bottom (while preserving each chart's separate `Tuning` vs. `Show` plot-type memory in `WorkspaceSessionSnapshot`).
+3. **Show-Oriented Default Chart Stack**: Defaults the chart stack to **Spectrum (RTA) with Feedback Watch** on top and **SPL / $L\_{\text{eq}}$ History** on the bottom (while preserving each chart's separate `Tuning` vs. `Show` plot-type memory in `WorkspaceSessionSnapshot`).
 4. **Zero-Scroll Show Monitor Sidebar & State Isolation**: Replaces the setup-focused source list and alignment controls with three live-show cards while preserving all `Tuning` mode state (Virtual EQ bands, source visibility, reference delays, and inspector selection) untouched in `SourceStore`:
    - **Live Mics & SPL Watch**: Per-slot live SPL / $L_{\text{Aeq,15m}}$ badge and Feedback Watch mode selector (`Off`, `FOH Normal`, `Monitor Sensitive`, `Custom`).
    - **Feedback Ring Log**: Chronological feed of active and latched rings across all live slots with one-click `[Notch EQ]` and `[Clear]` actions.
@@ -71,10 +73,10 @@ where $E_w[k] = \frac{1}{F_s} \sum_{n \in \text{sec } k} y_w^2[n]$ is the mean-s
 
 To provide both **high-resolution short-term strip charts** (`1 min` / `5 min` views) and **4-hour full-show logging** (`15 min` / `60 min` / `240 min` views) with bounded memory overhead, `SplHistoryTracker` maintains two fixed-size ring buffers per Live Measurement slot (capped at `MAX_LIVE_SLOTS = 8` matching `TOTAL_RING_BUFFER_SLOTS`):
 
-| Tier | Sample Rate | Capacity | Horizon | Stored Channels | Memory per Slot |
-| :--- | :---: | :---: | :---: | :--- | :---: |
-| **Tier A (Short-Term High-Res)** | **4 Hz** (`250 ms` epochs) | `1,200` samples | **5 minutes** (`300 s`) | `fastDbA`, `fastDbC`, `slowDbA`, `leq1mDbA`, `peakDbZ` (`5 × Float32Array(1200)`) | `24.0 KB` |
-| **Tier B (Long-Horizon Show Log)** | **1 Hz** (`1,000 ms` epochs) | `14,400` samples | **4 hours** (`240 min`) | Linear energy `energyA`, `energyC`, `energyZ` (`3 × Float64Array(14400)`) + dB traces `shortTermDbA`, `shortTermDbC`, `leq1mDbA`, `leq15mDbA`, `leq60mDbA`, `peakDb` (`6 × Float32Array(14400)`) | `691.2 KB` |
+| Tier                               |         Sample Rate          |     Capacity     |         Horizon         | Stored Channels                                                                                                                                                                                  | Memory per Slot |
+| :--------------------------------- | :--------------------------: | :--------------: | :---------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------: |
+| **Tier A (Short-Term High-Res)**   |  **4 Hz** (`250 ms` epochs)  | `1,200` samples  | **5 minutes** (`300 s`) | `fastDbA`, `fastDbC`, `slowDbA`, `leq1mDbA`, `peakDbZ` (`5 × Float32Array(1200)`)                                                                                                                |    `24.0 KB`    |
+| **Tier B (Long-Horizon Show Log)** | **1 Hz** (`1,000 ms` epochs) | `14,400` samples | **4 hours** (`240 min`) | Linear energy `energyA`, `energyC`, `energyZ` (`3 × Float64Array(14400)`) + dB traces `shortTermDbA`, `shortTermDbC`, `leq1mDbA`, `leq15mDbA`, `leq60mDbA`, `peakDb` (`6 × Float32Array(14400)`) |   `691.2 KB`    |
 
 - **Tier Selection & Seamless Boundary Behavior**:
   - **Both tiers are populated in parallel from $t = 0$**: Tier A commits every `250 ms` (`4 Hz`) and Tier B commits every `1,000 ms` (`1 Hz`).
@@ -86,7 +88,7 @@ To provide both **high-resolution short-term strip charts** (`1 min` / `5 min` v
     $$\text{sum}_{K} \leftarrow \text{sum}_{K} + E_w[\text{head}] - E_w[(\text{head} - K) \bmod 14400]$$
   - During the initial warm-up before $K$ seconds have elapsed ($N_{\text{elapsed}} < K$), the denominator uses $\max(1, N_{\text{elapsed}})$ so rolling $L_{\text{eq}}$ reflects the true equivalent level since show start without a $-100\text{ dB}$ ramp-up artifact.
   - Every `1,024` seconds, the running sums are recomputed from the `Float64Array` ring buffer to eliminate floating-point accumulation drift.
-- **Low-Frequency Spectral Balance ($L_{\text{Ceq}} - L_{\text{Aeq}}$)**:
+- **Low-Frequency Spectral Balance ($L\_{\text{Ceq}} - L\_{\text{Aeq}}$)**:
   - Computed directly from the 1-minute sliding windows:
     $$\Delta_{C-A} = L_{\text{Ceq,1m}} - L_{\text{Aeq,1m}}$$
   - Gives the FOH engineer an immediate numerical indicator of subwoofer/low-end energy relative to midrange vocal energy.
@@ -99,10 +101,10 @@ To provide both **high-resolution short-term strip charts** (`1 min` / `5 min` v
 export type SplHistoryWindowSec = 60 | 300 | 900 | 3600 | 14400;
 
 export type SplHistoryTraceMode =
-  | 'dba-fast-leq1m'    // LAF (translucent) + LAeq,1m (solid)
-  | 'dba-dbc-leq1m'     // LAeq,1m (cyan) + LCeq,1m (amber)
-  | 'compliance-15m'    // LAeq,15m (solid) + LAeq,60m (dotted) + LAeq,1m (dashed) + Peak (dots)
-  | 'multi-slot';       // Compares the selected metric across all visible Live Measurement slots
+  | 'dba-fast-leq1m' // LAF (translucent) + LAeq,1m (solid)
+  | 'dba-dbc-leq1m' // LAeq,1m (cyan) + LCeq,1m (amber)
+  | 'compliance-15m' // LAeq,15m (solid) + LAeq,60m (dotted) + LAeq,1m (dashed) + Peak (dots)
+  | 'multi-slot'; // Compares the selected metric across all visible Live Measurement slots
 
 export interface RollingLeqSnapshot {
   readonly leq1m: Record<WeightingCurve, number>;
@@ -116,7 +118,7 @@ export interface SplAlertThresholds {
   readonly enabled: boolean;
   readonly metric: 'LAeq15m' | 'LAeq60m' | 'LAeq5m' | 'LAeq1m' | 'LAF' | 'LCeq1m' | 'LZpeak';
   readonly warningDb: number; // default 98.0 dB
-  readonly limitDb: number;   // default 102.0 dB
+  readonly limitDb: number; // default 102.0 dB
 }
 
 export interface SplHistoryData {
@@ -146,6 +148,7 @@ export interface SplHistoryData {
 ```
 
 ### 3.1 Lifecycle & Worker → UI Transport Throttling
+
 1. **`BroadbandMeterBank` & `BroadbandLevelsSnapshot` (`src/dsp/weighting-meters.ts`)**:
    - `SingleCurveMeter` exposes `consumeEpochEnergy(): { sumSq: number; sampleCount: number; maxPeakSq: number }` so `SplHistoryTracker` harvests exact linear squared energy every `250 ms` (`4 Hz`) without duplicating IEC 61672-1 biquad filtering.
    - `BroadbandLevelsSnapshot` includes `readonly rollingLeq?: RollingLeqSnapshot`.
@@ -163,7 +166,9 @@ export interface SplHistoryData {
 ## 4. Charting, Accessibility & Persistence Specification
 
 ### 4.1 `'spl-history'` Plot Type in `<wsm-chart-panel>`
+
 `'spl-history'` in `PlotType` (`src/charts/plot-types.ts`) renders the time-series level chart via `<foh-chart-panel>`:
+
 - **Coordinate Mapping**:
   - Linear X-axis in relative time (`xUnit: 's'`, formatted as `-15m`, `-10m`, `-5m`, `0s` on major gridlines).
   - Linear Y-axis in `dB` (`defaultYMin: 50`, `defaultYMax: 115`, `yStep: 10`).
@@ -184,6 +189,7 @@ export interface SplHistoryData {
     - Exact `LAF`, `LAeq,1m`, `LAeq,15m`, `LAeq,60m`, `LCeq,1m`, and `Peak` values at that second (or per-microphone values in `Multi-Mic Comparison` mode).
 
 ### 4.2 Crash-Resilient Show Log Persistence & CSV Export
+
 1. **Batched IndexedDB Checkpointing (`src/sources/session-storage.ts`)**:
    - Persists show logs in the `spl-show-logs` object store of `web-sound-meter-db` (`v3`).
    - Every **10 seconds** during unpaused measurement, all active slots' 1 Hz energy ring buffers (`up to MAX_LIVE_SLOTS = 8`, `~2.7 MB` total linear energy data) are written in a **single batched IndexedDB `readwrite` transaction**.

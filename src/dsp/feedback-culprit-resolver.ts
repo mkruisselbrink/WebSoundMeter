@@ -81,7 +81,7 @@ function computeMemberCulpritWeight(
   earliestOnsetSeq: number,
   tapMode: MixerTapMode,
   hasActiveMixBus: boolean,
-  maxInPhaseShare: number
+  maxInPhaseShare: number,
 ): number {
   const { track, onsetSeq, inPhaseBusShare } = member.detail;
   // Latched-only remnants yield to actively ringing channels
@@ -119,7 +119,7 @@ function buildMixerClusters(
   observations: readonly MixerChannelFeedbackObservation[],
   tapMode: MixerTapMode,
   hasActiveMixBus: boolean,
-  enabledWatchChannelCount: number
+  enabledWatchChannelCount: number,
 ): MixerFrequencyCluster[] {
   const rawMembers: ClusterMember[] = [];
   for (const obs of observations) {
@@ -180,7 +180,7 @@ function buildMixerClusters(
         earliestOnset,
         tapMode,
         hasActiveMixBus,
-        maxInPhase
+        maxInPhase,
       ),
     }));
     scored.sort((a, b) => b.weight - a.weight);
@@ -195,8 +195,8 @@ function buildMixerClusters(
         96,
         Math.max(
           50,
-          Math.round(base + Math.min(24, (winner.member.detail.track.prominenceDb - 10) * 1.5))
-        )
+          Math.round(base + Math.min(24, (winner.member.detail.track.prominenceDb - 10) * 1.5)),
+        ),
       );
     } else {
       const rawShare = sumW > 1e-12 ? (100.0 * winner.weight) / sumW : 50;
@@ -221,8 +221,7 @@ function buildMixerClusters(
 
     // Upgrade representative severity if any active member reached 'feedback'
     let bestState: FeedbackTrackState = winner.member.detail.track.state;
-    let loopLocation: FeedbackLoopLocation | undefined =
-      winner.member.detail.track.loopLocation;
+    let loopLocation: FeedbackLoopLocation | undefined = winner.member.detail.track.loopLocation;
     for (const s of scored) {
       if (stateSeverityRank(s.member.detail.track.state) > stateSeverityRank(bestState)) {
         bestState = s.member.detail.track.state;
@@ -253,14 +252,12 @@ function buildMixerClusters(
   });
 }
 
-export function resolveFeedbackEvents(
-  params: ResolveFeedbackEventsParams
-): ResolvedFeedbackEvents {
+export function resolveFeedbackEvents(params: ResolveFeedbackEventsParams): ResolvedFeedbackEvents {
   const clusters = buildMixerClusters(
     params.mixerObservations,
     params.tapMode,
     params.hasActiveMixBus,
-    params.enabledWatchChannelCount
+    params.enabledWatchChannelCount,
   );
 
   const enrichedSlotTracksBySlotId = new Map<string, DetectedFeedbackTrack[]>();
@@ -289,13 +286,11 @@ export function resolveFeedbackEvents(
 
       bestCluster.matchedToMeasurementSlot = true;
       const mergedState =
-        stateSeverityRank(bestCluster.representativeTrack.state) >
-        stateSeverityRank(track.state)
+        stateSeverityRank(bestCluster.representativeTrack.state) > stateSeverityRank(track.state)
           ? bestCluster.representativeTrack.state
           : track.state;
       const mergedLoopLoc: FeedbackLoopLocation | undefined =
-        track.loopLocation === 'in-mix' ||
-        bestCluster.representativeTrack.loopLocation === 'in-mix'
+        track.loopLocation === 'in-mix' || bestCluster.representativeTrack.loopLocation === 'in-mix'
           ? 'in-mix'
           : (track.loopLocation ?? bestCluster.representativeTrack.loopLocation);
 

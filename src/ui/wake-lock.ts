@@ -52,8 +52,7 @@ export class ScreenWakeLockController {
   private listeningVisibility = false;
 
   constructor(options: ScreenWakeLockOptions = {}) {
-    this.wakeLock =
-      options.wakeLock !== undefined ? options.wakeLock : defaultWakeLockApi();
+    this.wakeLock = options.wakeLock !== undefined ? options.wakeLock : defaultWakeLockApi();
     this.doc = options.doc !== undefined ? options.doc : defaultVisibilityDoc();
     this.onChange = options.onChange;
   }

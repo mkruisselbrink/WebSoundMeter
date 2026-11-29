@@ -2,10 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it, vi } from 'vitest';
-import {
-  dispatchAppKeydown,
-  shouldIgnoreShortcutEvent,
-} from './keyboard-shortcuts.js';
+import { dispatchAppKeydown, shouldIgnoreShortcutEvent } from './keyboard-shortcuts.js';
 
 describe('keyboard-shortcuts', () => {
   it('ignores keystrokes originating inside Shadow DOM inputs via composedPath', () => {
@@ -23,9 +20,7 @@ describe('keyboard-shortcuts', () => {
 
     const onCaptureTrace = vi.fn();
     const onFindAndApplyDelay = vi.fn();
-    expect(
-      dispatchAppKeydown(eventInInput, { onCaptureTrace, onFindAndApplyDelay })
-    ).toBe(false);
+    expect(dispatchAppKeydown(eventInInput, { onCaptureTrace, onFindAndApplyDelay })).toBe(false);
     expect(onCaptureTrace).not.toHaveBeenCalled();
   });
 
@@ -36,8 +31,8 @@ describe('keyboard-shortcuts', () => {
     expect(
       dispatchAppKeydown(
         { key: 'c', metaKey: true, target: { tagName: 'DIV' } },
-        { onCaptureTrace, onFindAndApplyDelay }
-      )
+        { onCaptureTrace, onFindAndApplyDelay },
+      ),
     ).toBe(false);
     expect(onCaptureTrace).not.toHaveBeenCalled();
   });
@@ -52,8 +47,8 @@ describe('keyboard-shortcuts', () => {
     expect(
       dispatchAppKeydown(
         { code: 'Space', key: ' ', target: { tagName: 'DIV' }, preventDefault },
-        { onCaptureTrace, onFindAndApplyDelay, onTogglePause, onAddLiveSource }
-      )
+        { onCaptureTrace, onFindAndApplyDelay, onTogglePause, onAddLiveSource },
+      ),
     ).toBe(true);
     expect(onTogglePause).toHaveBeenCalledTimes(1);
     expect(preventDefault).toHaveBeenCalledTimes(1);
@@ -61,24 +56,24 @@ describe('keyboard-shortcuts', () => {
     expect(
       dispatchAppKeydown(
         { key: 'c', target: { tagName: 'DIV' }, preventDefault },
-        { onCaptureTrace, onFindAndApplyDelay, onTogglePause, onAddLiveSource }
-      )
+        { onCaptureTrace, onFindAndApplyDelay, onTogglePause, onAddLiveSource },
+      ),
     ).toBe(true);
     expect(onCaptureTrace).toHaveBeenCalledTimes(1);
 
     expect(
       dispatchAppKeydown(
         { key: 'd', target: { tagName: 'DIV' }, preventDefault },
-        { onCaptureTrace, onFindAndApplyDelay, onTogglePause, onAddLiveSource }
-      )
+        { onCaptureTrace, onFindAndApplyDelay, onTogglePause, onAddLiveSource },
+      ),
     ).toBe(true);
     expect(onFindAndApplyDelay).toHaveBeenCalledTimes(1);
 
     expect(
       dispatchAppKeydown(
         { key: 'm', target: { tagName: 'DIV' }, preventDefault },
-        { onCaptureTrace, onFindAndApplyDelay, onTogglePause, onAddLiveSource }
-      )
+        { onCaptureTrace, onFindAndApplyDelay, onTogglePause, onAddLiveSource },
+      ),
     ).toBe(true);
     expect(onAddLiveSource).toHaveBeenCalledTimes(1);
 
@@ -87,8 +82,8 @@ describe('keyboard-shortcuts', () => {
     expect(
       dispatchAppKeydown(
         { key: 'z', metaKey: true, target: { tagName: 'DIV' }, preventDefault },
-        { onCaptureTrace, onFindAndApplyDelay, onUndo, onRedo }
-      )
+        { onCaptureTrace, onFindAndApplyDelay, onUndo, onRedo },
+      ),
     ).toBe(true);
     expect(onUndo).toHaveBeenCalledTimes(1);
 
@@ -101,8 +96,8 @@ describe('keyboard-shortcuts', () => {
           target: { tagName: 'DIV' },
           preventDefault,
         },
-        { onCaptureTrace, onFindAndApplyDelay, onUndo, onRedo }
-      )
+        { onCaptureTrace, onFindAndApplyDelay, onUndo, onRedo },
+      ),
     ).toBe(true);
     expect(onRedo).toHaveBeenCalledTimes(1);
 
@@ -126,8 +121,8 @@ describe('keyboard-shortcuts', () => {
             onSelectLayoutCount,
             onOpenHelp,
             onEscape,
-          }
-        )
+          },
+        ),
       ).toBe(true);
     }
     expect(onAddEqSource).toHaveBeenCalledTimes(1);
@@ -140,4 +135,3 @@ describe('keyboard-shortcuts', () => {
     expect(onEscape).toHaveBeenCalledTimes(1);
   });
 });
-

@@ -33,7 +33,7 @@ describe('DeconvolutionAnalyzer & Auto Delay Finder', () => {
     const testCases: Array<{ delay: number; polarity: 1 | -1 }> = [
       { delay: 0, polarity: 1 },
       { delay: 1, polarity: 1 },
-      { delay: 48, polarity: 1 },   // +1.0 ms at 48 kHz
+      { delay: 48, polarity: 1 }, // +1.0 ms at 48 kHz
       { delay: 480, polarity: -1 }, // +10.0 ms, inverted polarity
       { delay: -120, polarity: 1 }, // -2.5 ms (Reference delayed relative to Measurement)
     ];
@@ -95,4 +95,3 @@ describe('DeconvolutionAnalyzer & Auto Delay Finder', () => {
     expect(est.delayMs).toBeCloseTo(10.0, 1);
   });
 });
-

@@ -28,7 +28,7 @@ function createTestSource(
   id: string,
   name: string,
   magLinear: number,
-  phaseDeg: number
+  phaseDeg: number,
 ): SourceData {
   const B = 513;
   const sr = 48000;
@@ -98,7 +98,7 @@ describe('SourceData, UnionSource & EqualizerSource', () => {
         operation: 'vector-avg',
         sourceIds: ['a', 'b'],
       },
-      [srcA, srcB]
+      [srcA, srcB],
     );
     expect(cancelled.freqData.magnitude[50]).toBeLessThan(1e-5);
 
@@ -112,7 +112,7 @@ describe('SourceData, UnionSource & EqualizerSource', () => {
         operation: 'power-avg',
         sourceIds: ['a', 'b'],
       },
-      [srcA, srcB]
+      [srcA, srcB],
     );
     expect(powerAvg.freqData.magnitude[50]).toBeCloseTo(1.0, 4);
 
@@ -129,7 +129,7 @@ describe('SourceData, UnionSource & EqualizerSource', () => {
         operation: 'sum',
         sourceIds: ['a', 'c'],
       },
-      [srcA, srcC]
+      [srcA, srcC],
     );
     expect(summed.freqData.magnitude[50]).toBeCloseTo(2.0, 4);
     expect(summed.timeData.impulse[10]).toBeCloseTo(1.0, 4);
@@ -144,7 +144,7 @@ describe('SourceData, UnionSource & EqualizerSource', () => {
         operation: 'apply',
         sourceIds: ['a', 'c'],
       },
-      [srcA, srcC]
+      [srcA, srcC],
     );
     expect(applied.timeData.impulse[10]).toBe(0);
   });
@@ -169,7 +169,7 @@ describe('SourceData, UnionSource & EqualizerSource', () => {
         bands: [{ type: 'peaking', frequency: 160, q: 2.2, gainDb: -6.5, enabled: true }],
         targetSourceId: 'speaker',
       },
-      speakerBump
+      speakerBump,
     );
 
     // Verify that across all frequency bins > 0, the corrected response is flat (0.00 dB, 0.0 deg phase)
@@ -213,7 +213,7 @@ describe('SourceData, UnionSource & EqualizerSource', () => {
         operation: 'sum',
         sourceIds: ['eq-lr24', 'eq-lr24-lp'],
       },
-      [hpData, { ...lpData, id: 'eq-lr24-lp' }]
+      [hpData, { ...lpData, id: 'eq-lr24-lp' }],
     );
     expect(20 * Math.log10(lrSum.freqData.magnitude[8])).toBeCloseTo(0.0, 2);
     expect(20 * Math.log10(lrSum.freqData.magnitude[64])).toBeCloseTo(0.0, 2);
@@ -233,9 +233,12 @@ describe('SourceData, UnionSource & EqualizerSource', () => {
     expect(20 * Math.log10(reimported.freqData.magnitude[50])).toBeCloseTo(-3.0, 2);
 
     // Simulate a WebSpeakerSim absolute SPL .frd around 96 dB SPL
-    const wssFrd = ['50\t93.0\t20.0', '500\t96.0\t0.0', '2000\t96.0\t-15.0', '10000\t92.0\t-60.0'].join(
-      '\n'
-    );
+    const wssFrd = [
+      '50\t93.0\t20.0',
+      '500\t96.0\t0.0',
+      '2000\t96.0\t-15.0',
+      '10000\t92.0\t-60.0',
+    ].join('\n');
     const predictedOverlay = importFrdAsStoredSource(wssFrd, {
       name: 'FOH Predicted',
       binCount: 513,
@@ -262,22 +265,20 @@ describe('SourceData, UnionSource & EqualizerSource', () => {
       },
       null,
       2049,
-      48000
+      48000,
     );
 
     const matchedBands = synthesizeRoomMatchEqBands(roomTrace);
     const peakingCuts = matchedBands.filter(
-      (b) => b.type === 'peaking' && b.enabled !== false && (b.gainDb ?? 0) < -1
+      (b) => b.type === 'peaking' && b.enabled !== false && (b.gainDb ?? 0) < -1,
     );
     expect(peakingCuts.length).toBeGreaterThanOrEqual(1);
     expect(
-      peakingCuts.some((b) => b.frequency >= 140 && b.frequency <= 230 && (b.gainDb ?? 0) <= -3)
+      peakingCuts.some((b) => b.frequency >= 140 && b.frequency <= 230 && (b.gainDb ?? 0) <= -3),
     ).toBe(true);
 
     // Must never attempt to boost narrow acoustic comb dips
-    expect(
-      matchedBands.some((b) => b.type === 'peaking' && (b.gainDb ?? 0) > 0)
-    ).toBe(false);
+    expect(matchedBands.some((b) => b.type === 'peaking' && (b.gainDb ?? 0) > 0)).toBe(false);
   });
 
   it('produces a deep 100 Hz destructive crossover null in Preset 3 (sub-top-misaligned)', () => {
@@ -312,4 +313,3 @@ describe('SourceData, UnionSource & EqualizerSource', () => {
     expect(mag100Db).toBeLessThan(-15);
   });
 });
-

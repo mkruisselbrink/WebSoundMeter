@@ -1,12 +1,7 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
-import {
-  StoreSubscriptionController,
-  fohControlsCss,
-  fohPanelsCss,
-  fohTokensCss,
-} from '@foh/ui';
+import { StoreSubscriptionController, fohControlsCss, fohPanelsCss, fohTokensCss } from '@foh/ui';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { SourceStore } from '../sources/source-store.js';
@@ -266,10 +261,7 @@ export class WsmMixerWatchModal extends LitElement {
       onDeleteActivePreset: () => this.mixerWatch?.deleteActivePreset(),
       onSelectPreset: (profileId) => {
         if (!this.audio || !this.mixerWatch) return;
-        this.mixerWatch.selectPreset(
-          profileId,
-          this.audio.getEffectiveMixerDeviceIdentity()
-        );
+        this.mixerWatch.selectPreset(profileId, this.audio.getEffectiveMixerDeviceIdentity());
       },
       onSelectMixerDevice: (mode, deviceId, deviceLabel) =>
         this.mixerWatch?.selectMixerDevice(mode, deviceId, deviceLabel),

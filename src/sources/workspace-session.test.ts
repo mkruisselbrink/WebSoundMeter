@@ -77,9 +77,7 @@ describe('workspace-session', () => {
     expect(loaded.liveSlots[1].name).toBe('Sub Nearfield (Ch 28)');
     expect(loaded.liveSlots[1].measurementChannel).toBe(27);
     expect(loaded.liveSlots[1].simulatorPreset).toBe('sub-top-misaligned');
-    expect(loaded.hardwareRouting.selectedDeviceLabel).toBe(
-      'Dante Virtual Soundcard (32ch)'
-    );
+    expect(loaded.hardwareRouting.selectedDeviceLabel).toBe('Dante Virtual Soundcard (32ch)');
     expect(loaded.hardwareRouting.globalReferenceChannel).toBe(7);
     expect(loaded.hardwareRouting.generatorOutputChannel).toBe(2);
   });

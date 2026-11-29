@@ -28,7 +28,7 @@ export interface RingBufferStorage {
 export function createRingBufferStorage(
   capacity: number,
   useSharedMemory: boolean = typeof SharedArrayBuffer !== 'undefined',
-  channelCount: number = TOTAL_RING_BUFFER_SLOTS
+  channelCount: number = TOTAL_RING_BUFFER_SLOTS,
 ): RingBufferStorage {
   if ((capacity & (capacity - 1)) !== 0 || capacity <= 0) {
     throw new Error(`RingBuffer capacity must be a positive power of 2, got ${capacity}`);
@@ -59,9 +59,7 @@ export class MultiChannelRingBuffer {
 
   constructor(storage: RingBufferStorage) {
     if ((storage.capacity & (storage.capacity - 1)) !== 0 || storage.capacity <= 0) {
-      throw new Error(
-        `RingBuffer capacity must be a positive power of 2, got ${storage.capacity}`
-      );
+      throw new Error(`RingBuffer capacity must be a positive power of 2, got ${storage.capacity}`);
     }
     this.capacity = storage.capacity;
     this.channelCount = storage.channelBuffers.length;
@@ -69,8 +67,7 @@ export class MultiChannelRingBuffer {
     this.indices = new Uint32Array(storage.headerBuffer);
     this.channels = storage.channelBuffers.map((buf) => new Float32Array(buf));
     this.isShared =
-      typeof SharedArrayBuffer !== 'undefined' &&
-      storage.headerBuffer instanceof SharedArrayBuffer;
+      typeof SharedArrayBuffer !== 'undefined' && storage.headerBuffer instanceof SharedArrayBuffer;
   }
 
   private loadIndex(offset: number): number {

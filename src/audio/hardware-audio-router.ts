@@ -217,7 +217,7 @@ export class HardwareAudioRouter {
         return navigator.mediaDevices.getUserMedia(
           deviceId && this.inputOnly
             ? { audio: { deviceId: { exact: deviceId } } }
-            : { audio: true }
+            : { audio: true },
         );
       }
       throw err;
@@ -276,7 +276,7 @@ export class HardwareAudioRouter {
     const trackSettings = this.mediaStream.getAudioTracks()[0]?.getSettings?.();
     this.availableChannels = Math.max(
       2,
-      trackSettings?.channelCount || this.sourceNode.channelCount || 2
+      trackSettings?.channelCount || this.sourceNode.channelCount || 2,
     );
     this.splitterNode = this.audioContext.createChannelSplitter(this.availableChannels);
     if (!this.inputOnly) {
@@ -285,15 +285,11 @@ export class HardwareAudioRouter {
     }
 
     if (useWorklet) {
-      this.captureWorkletNode = new AudioWorkletNode(
-        this.audioContext,
-        'capture-tap-processor',
-        {
-          numberOfInputs: this.maxTapSlots,
-          numberOfOutputs: 1,
-          outputChannelCount: [1],
-        }
-      );
+      this.captureWorkletNode = new AudioWorkletNode(this.audioContext, 'capture-tap-processor', {
+        numberOfInputs: this.maxTapSlots,
+        numberOfOutputs: 1,
+        outputChannelCount: [1],
+      });
 
       this.captureWorkletNode.port.postMessage({
         type: 'configure-taps',
@@ -407,7 +403,7 @@ export class HardwareAudioRouter {
       } else {
         const outCh = Math.max(
           0,
-          Math.min(this.generatorOutputChannel, this.availableOutputChannels - 1)
+          Math.min(this.generatorOutputChannel, this.availableOutputChannels - 1),
         );
         this.captureWorkletNode.connect(this.outputMergerNode, 0, outCh);
       }

@@ -36,11 +36,11 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     await expect(wsm.app.getByTestId('help-modal')).toBeVisible();
     await expect(wsm.app.getByTestId('help-link-source')).toHaveAttribute(
       'href',
-      'https://github.com/mkruisselbrink/WebSoundTools'
+      'https://github.com/mkruisselbrink/WebSoundTools',
     );
     await expect(wsm.app.getByTestId('help-link-issues')).toHaveAttribute(
       'href',
-      'https://github.com/mkruisselbrink/WebSoundTools/issues'
+      'https://github.com/mkruisselbrink/WebSoundTools/issues',
     );
     const cardBoxes = await wsm.app
       .locator('foh-help-modal .resource-card')
@@ -55,7 +55,7 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     });
     await expect(wsm.app.getByTestId('help-link-commit')).toHaveAttribute(
       'href',
-      'https://github.com/mkruisselbrink/WebSoundTools/commit/df48c8b1a2b3c4d5e6f708192a3b4c5d6e7f8091'
+      'https://github.com/mkruisselbrink/WebSoundTools/commit/df48c8b1a2b3c4d5e6f708192a3b4c5d6e7f8091',
     );
     await expect(wsm.app.getByTestId('help-link-commit')).toContainText('df48c8b1');
     await page.keyboard.press('Escape');
@@ -96,9 +96,7 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     await expect(storedItems).toHaveCount(1);
 
     // Toggle Live Measurement visibility off and ensure it stays off across incoming frames
-    const liveVisibilityCheckbox = wsm.app.getByLabel(
-      'Toggle visibility for Live Measurement'
-    );
+    const liveVisibilityCheckbox = wsm.app.getByLabel('Toggle visibility for Live Measurement');
     await expect(liveVisibilityCheckbox).toBeChecked();
     await liveVisibilityCheckbox.uncheck();
     await page.waitForTimeout(150);
@@ -134,9 +132,7 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     await expect(wsm.app.locator('[data-testid^="source-item-stored-"]')).toHaveCount(1);
     await expect(wsm.app.locator('[data-testid^="source-item-eq-"]')).toHaveCount(1);
     await expect(wsm.app.locator('[data-testid^="source-item-union-"]')).toHaveCount(1);
-    await expect(
-      wsm.app.getByLabel('Toggle visibility for Live Measurement')
-    ).not.toBeChecked();
+    await expect(wsm.app.getByLabel('Toggle visibility for Live Measurement')).not.toBeChecked();
 
     // Verify offline reload works via Service Worker
     await context.setOffline(true);
@@ -162,22 +158,17 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     await expect(wsm.app.getByTestId('spl-status-badge')).toBeVisible();
 
     // Spectrum tab mounts exactly 1 <chart-panel> (RTA)
-    await expect(wsm.app.getByTestId('mobile-tab-rta')).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
+    await expect(wsm.app.getByTestId('mobile-tab-rta')).toHaveAttribute('aria-selected', 'true');
     await expect(wsm.app.locator('chart-panel')).toHaveCount(1);
 
     // Switch to SPL Trend tab -> still mounts only 1 <chart-panel> (SPL History)
     await wsm.app.getByTestId('mobile-tab-history').click();
     await expect(wsm.app.getByTestId('mobile-tab-history')).toHaveAttribute(
       'aria-selected',
-      'true'
+      'true',
     );
     await expect(wsm.app.locator('chart-panel')).toHaveCount(1);
-    await expect(
-      wsm.chartPanel(0).getByTestId('select-spl-window')
-    ).toBeVisible();
+    await expect(wsm.chartPanel(0).getByTestId('select-spl-window')).toBeVisible();
 
     // Switch to Rings tab -> unmounts WebGL chart panels and shows Feedback Ring Log card
     await wsm.app.getByTestId('mobile-tab-rings').click();
@@ -204,9 +195,7 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     const chartsBox = await wsm.app.locator('.charts-column').boundingBox();
     const sidebarBox = await wsm.app.getByTestId('show-sidebar').boundingBox();
     const micsCardBox = await wsm.app.getByTestId('card-live-mics-watch').boundingBox();
-    const ringsCardBox = await wsm.app
-      .getByTestId('card-feedback-ring-log')
-      .boundingBox();
+    const ringsCardBox = await wsm.app.getByTestId('card-feedback-ring-log').boundingBox();
 
     expect(chartsBox).not.toBeNull();
     expect(sidebarBox).not.toBeNull();
@@ -239,81 +228,70 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
           expect(helpBox!.x + helpBox!.width).toBeLessThanOrEqual(width);
         }
       }
-      } finally {
-        await ipadCtx.close();
-      }
+    } finally {
+      await ipadCtx.close();
+    }
 
-      // 4. Desktop PWA Window Controls Overlay (macOS traffic lights = 76px left, Chrome WCO icons = 118px right):
-      // Verify zero clipping/overflow in Show & Tuning modes with a long Hardware Standby device name
-      const wcoCtx = await browser.newContext({
-        viewport: { width: 1512, height: 900 },
-      });
-      try {
-        const wcoPage = await wcoCtx.newPage();
-        await wcoPage.addInitScript(() => {
-          const listeners = new Set<() => void>();
-          Object.defineProperty(navigator, 'windowControlsOverlay', {
-            configurable: true,
-            value: {
-              visible: true,
-              getTitlebarAreaRect: () => ({
-                x: 76,
-                y: 0,
-                width: Math.max(200, window.innerWidth - 76 - 118),
-                height: 38,
-              }),
-              addEventListener: (_t: string, fn: () => void) => listeners.add(fn),
-              removeEventListener: (_t: string, fn: () => void) => listeners.delete(fn),
-            },
-          });
-          window.addEventListener('resize', () => {
-            for (const fn of listeners) fn();
-          });
-        });
-
-        const wcoWsm = new WsmPageDriver(wcoPage);
-        await wcoWsm.installMockUsbHardwareInterface(
-          'macbook-mic',
-          'MacBook Air Microphone'
-        );
-        await wcoWsm.goto('/');
-        await wcoWsm.selectInputSource('hardware:macbook-mic');
-        await wcoWsm.byTestId('btn-stop-hardware').click();
-
-        for (const width of [1512, 1440, 1320, 1180, 960, 820]) {
-          await wcoPage.setViewportSize({ width, height: 900 });
-          for (const mode of ['show', 'tuning'] as const) {
-            await wcoWsm.setMode(mode);
-            await wcoWsm.waitForUiSettled();
-
-            const helpBox = await wcoWsm.byTestId('btn-help').boundingBox();
-            const layoutMenuBox = await wcoWsm
-              .byTestId('btn-layout-popover')
-              .boundingBox();
-            expect(helpBox).not.toBeNull();
-            expect(layoutMenuBox).not.toBeNull();
-            // Right edge of Help & Layout controls must stay completely clear of the 118px right WCO caption box
-            expect(helpBox!.x + helpBox!.width).toBeLessThanOrEqual(width - 118);
-            expect(layoutMenuBox!.x + layoutMenuBox!.width).toBeLessThanOrEqual(
-              width - 118
-            );
-
-            // Track must not horizontally overflow/clip any child control
-            const overflowPx = await wcoWsm.app
-              .locator('wsm-topbar')
-              .evaluate((el) => {
-                const track = el.shadowRoot?.querySelector(
-                  '.foh-topbar-track'
-                ) as HTMLElement | null;
-                return track ? track.scrollWidth - track.clientWidth : 999;
-              });
-            expect(overflowPx).toBeLessThanOrEqual(1);
-          }
-        }
-      } finally {
-        await wcoCtx.close();
-      }
+    // 4. Desktop PWA Window Controls Overlay (macOS traffic lights = 76px left, Chrome WCO icons = 118px right):
+    // Verify zero clipping/overflow in Show & Tuning modes with a long Hardware Standby device name
+    const wcoCtx = await browser.newContext({
+      viewport: { width: 1512, height: 900 },
     });
+    try {
+      const wcoPage = await wcoCtx.newPage();
+      await wcoPage.addInitScript(() => {
+        const listeners = new Set<() => void>();
+        Object.defineProperty(navigator, 'windowControlsOverlay', {
+          configurable: true,
+          value: {
+            visible: true,
+            getTitlebarAreaRect: () => ({
+              x: 76,
+              y: 0,
+              width: Math.max(200, window.innerWidth - 76 - 118),
+              height: 38,
+            }),
+            addEventListener: (_t: string, fn: () => void) => listeners.add(fn),
+            removeEventListener: (_t: string, fn: () => void) => listeners.delete(fn),
+          },
+        });
+        window.addEventListener('resize', () => {
+          for (const fn of listeners) fn();
+        });
+      });
+
+      const wcoWsm = new WsmPageDriver(wcoPage);
+      await wcoWsm.installMockUsbHardwareInterface('macbook-mic', 'MacBook Air Microphone');
+      await wcoWsm.goto('/');
+      await wcoWsm.selectInputSource('hardware:macbook-mic');
+      await wcoWsm.byTestId('btn-stop-hardware').click();
+
+      for (const width of [1512, 1440, 1320, 1180, 960, 820]) {
+        await wcoPage.setViewportSize({ width, height: 900 });
+        for (const mode of ['show', 'tuning'] as const) {
+          await wcoWsm.setMode(mode);
+          await wcoWsm.waitForUiSettled();
+
+          const helpBox = await wcoWsm.byTestId('btn-help').boundingBox();
+          const layoutMenuBox = await wcoWsm.byTestId('btn-layout-popover').boundingBox();
+          expect(helpBox).not.toBeNull();
+          expect(layoutMenuBox).not.toBeNull();
+          // Right edge of Help & Layout controls must stay completely clear of the 118px right WCO caption box
+          expect(helpBox!.x + helpBox!.width).toBeLessThanOrEqual(width - 118);
+          expect(layoutMenuBox!.x + layoutMenuBox!.width).toBeLessThanOrEqual(width - 118);
+
+          // Track must not horizontally overflow/clip any child control
+          const overflowPx = await wcoWsm.app.locator('wsm-topbar').evaluate((el) => {
+            const track = el.shadowRoot?.querySelector('.foh-topbar-track') as HTMLElement | null;
+            return track ? track.scrollWidth - track.clientWidth : 999;
+          });
+          expect(overflowPx).toBeLessThanOrEqual(1);
+        }
+      }
+    } finally {
+      await wcoCtx.close();
+    }
+  });
 
   test('recovers cleanly on standalone PWA relaunch when Hardware mode was saved in localStorage', async ({
     page,
@@ -339,9 +317,8 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
 
     const readMockTrackState = () =>
       page.evaluate(() => {
-        const stream = (
-          window as unknown as { __wstLastMockStream?: MediaStream }
-        ).__wstLastMockStream;
+        const stream = (window as unknown as { __wstLastMockStream?: MediaStream })
+          .__wstLastMockStream;
         return stream?.getAudioTracks()[0]?.readyState ?? 'none';
       });
 
@@ -356,9 +333,7 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     await stopBtn.click();
     expect(await readMockTrackState()).toBe('ended');
     await expect(stopBtn).toBeDisabled();
-    await expect(wsm.app.getByTestId('btn-io-popover')).toContainText(
-      'iPad USB Mic · Off'
-    );
+    await expect(wsm.app.getByTestId('btn-io-popover')).toContainText('iPad USB Mic · Off');
     await expect(banner).toBeVisible();
     await expect(banner).toContainText('OS mic released');
     await expect(banner).toContainText('Resume Mic');
@@ -424,22 +399,20 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     });
 
     // 4. Click Notch EQ on the Stage Vox 2 ring -> creates dedicated 'Notch — Stage Vox 2 (Ch 2)' Virtual EQ
-    const voxRow = ringList
-      .locator('.ring-log-row', { hasText: 'Stage Vox 2' })
-      .first();
+    const voxRow = ringList.locator('.ring-log-row', { hasText: 'Stage Vox 2' }).first();
     await voxRow.locator('.btn-notch-eq').click();
 
     await wsm.setMode('tuning');
-    await expect(
-      wsm.app.locator('#source-list, [data-testid="source-list"]')
-    ).toContainText('Notch — Stage Vox 2 (Ch 2)');
+    await expect(wsm.app.locator('#source-list, [data-testid="source-list"]')).toContainText(
+      'Notch — Stage Vox 2 (Ch 2)',
+    );
 
     // 5. Reload and verify both Mixer Watch enabled state and saved 'Festival Headliner Vox' preset persist
     await page.reload();
     await expect(wsm.app.getByTestId('btn-tuning-mixer-watch')).toContainText('ON · 4 ch');
     const reopenedModal = await wsm.openMixerWatchModal('tuning');
     await expect(reopenedModal.getByTestId('select-mixer-watch-preset')).toContainText(
-      'Festival Headliner Vox'
+      'Festival Headliner Vox',
     );
   });
 });

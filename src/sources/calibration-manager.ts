@@ -45,7 +45,7 @@ export class CalibrationManager {
   async uploadFileForSlot(
     slotId: string,
     file: File,
-    engine: AudioEngine | null
+    engine: AudioEngine | null,
   ): Promise<StoredCalibrationFile> {
     const text = await file.text();
     const parsed = parseCalibrationFile(text, file.name);
@@ -57,21 +57,14 @@ export class CalibrationManager {
       pointCount: parsed.points.length,
       createdAt: new Date().toISOString(),
     };
-    this.calibrations = [
-      ...this.calibrations.filter((c) => c.id !== id),
-      record,
-    ];
+    this.calibrations = [...this.calibrations.filter((c) => c.id !== id), record];
     void saveCalibrationFileToDb(record);
     engine?.updateLiveSlot(slotId, { activeCalibrationId: id });
     engine?.loadCalibrationFile(text, file.name, slotId);
     return record;
   }
 
-  selectForSlot(
-    slotId: string,
-    calibrationId: string | null,
-    engine: AudioEngine | null
-  ): void {
+  selectForSlot(slotId: string, calibrationId: string | null, engine: AudioEngine | null): void {
     engine?.updateLiveSlot(slotId, { activeCalibrationId: calibrationId });
     if (!calibrationId) {
       engine?.clearCalibration(slotId);

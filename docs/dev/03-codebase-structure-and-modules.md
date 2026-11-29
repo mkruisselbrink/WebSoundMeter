@@ -2,15 +2,15 @@
 
 ## 1. Technology Stack
 
-| Layer | Technology | Role |
-| :--- | :--- | :--- |
-| **Build & Dev Server** | **Vite** + `@foh/pwa/vite` + TypeScript (`strict: true`) | Native `AudioWorklet` & `Web Worker` bundling, fast HMR, `COOP`/`COEP` headers for `SharedArrayBuffer`, and hashed `sw.js` build precaching. |
-| **UI Components** | **Lit 3** + `@foh/ui` | `<wsm-app-shell>`, shared FOH console CSS tokens, `<foh-modal>`, `<foh-toast>`, grouped `renderEntityTree` (Tuning Mode), dedicated `show-sidebar-view.ts` (Show Mode), and shared `renderDspChainEditor`. |
-| **Audio I/O & Worklets** | **Web Audio API + `AudioWorklet`** | Raw multi-channel `getUserMedia` routing (`HardwareAudioRouter`), worklet signal generator & dual-channel tap (`CaptureTapProcessor`), and lock-free `SPSC` `MultiChannelRingBuffer`. |
-| **DSP Engine** | **Dedicated Web Worker + `@foh/dsp` & `@foh/acoustics`** | Runs off the main UI thread and off the 2.67 ms audio thread (`src/dsp/dsp.worker.ts`) over contiguous `Float32Array` buffers. |
-| **Chart Rendering** | **`@foh/charts` (`<foh-chart-panel>`)** | WebGL2 + HiDPI Canvas2D acoustic plotter driven by zero-GC `Float32Array` `ChartScene` adapters (`wsm-chart-adapter.ts`), `WeakMap` RTA bar caching, floating canvas cursor HUD, and on-chart EQ handles. |
-| **Persistence & Undo** | **`@foh/state`** | 3-tier persistence (`url-state.ts`, `workspace-session.ts`, `session-storage.ts`) + `ReactiveUndoStore` (`Cmd/Ctrl + Z`) around authored user state. See [`../../../../docs/architecture/02-persistence-and-pwa.md`](../../../../docs/architecture/02-persistence-and-pwa.md). |
-| **Automated Testing** | **Vitest** + **Playwright** | Co-located unit tests (`src/**/*.test.ts`), multi-module `tests/integration/*.test.ts`, and Playwright E2E specs (`tests/e2e/demo-simulator.spec.ts` on port `5173`). |
+| Layer                    | Technology                                               | Role                                                                                                                                                                                                                                                                           |
+| :----------------------- | :------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Build & Dev Server**   | **Vite** + `@foh/pwa/vite` + TypeScript (`strict: true`) | Native `AudioWorklet` & `Web Worker` bundling, fast HMR, `COOP`/`COEP` headers for `SharedArrayBuffer`, and hashed `sw.js` build precaching.                                                                                                                                   |
+| **UI Components**        | **Lit 3** + `@foh/ui`                                    | `<wsm-app-shell>`, shared FOH console CSS tokens, `<foh-modal>`, `<foh-toast>`, grouped `renderEntityTree` (Tuning Mode), dedicated `show-sidebar-view.ts` (Show Mode), and shared `renderDspChainEditor`.                                                                     |
+| **Audio I/O & Worklets** | **Web Audio API + `AudioWorklet`**                       | Raw multi-channel `getUserMedia` routing (`HardwareAudioRouter`), worklet signal generator & dual-channel tap (`CaptureTapProcessor`), and lock-free `SPSC` `MultiChannelRingBuffer`.                                                                                          |
+| **DSP Engine**           | **Dedicated Web Worker + `@foh/dsp` & `@foh/acoustics`** | Runs off the main UI thread and off the 2.67 ms audio thread (`src/dsp/dsp.worker.ts`) over contiguous `Float32Array` buffers.                                                                                                                                                 |
+| **Chart Rendering**      | **`@foh/charts` (`<foh-chart-panel>`)**                  | WebGL2 + HiDPI Canvas2D acoustic plotter driven by zero-GC `Float32Array` `ChartScene` adapters (`wsm-chart-adapter.ts`), `WeakMap` RTA bar caching, floating canvas cursor HUD, and on-chart EQ handles.                                                                      |
+| **Persistence & Undo**   | **`@foh/state`**                                         | 3-tier persistence (`url-state.ts`, `workspace-session.ts`, `session-storage.ts`) + `ReactiveUndoStore` (`Cmd/Ctrl + Z`) around authored user state. See [`../../../../docs/architecture/02-persistence-and-pwa.md`](../../../../docs/architecture/02-persistence-and-pwa.md). |
+| **Automated Testing**    | **Vitest** + **Playwright**                              | Co-located unit tests (`src/**/*.test.ts`), multi-module `tests/integration/*.test.ts`, and Playwright E2E specs (`tests/e2e/demo-simulator.spec.ts` on port `5173`).                                                                                                          |
 
 ---
 
@@ -113,16 +113,16 @@ apps/WebSoundMeter/
 
 Routed via `@foh/ui`'s Shadow-DOM-aware `isEditableShortcutTarget` guard so typing in `<input>`, `<textarea>`, or `<select>` elements never triggers global commands:
 
-| Key | Action |
-| :--- | :--- |
-| `Cmd / Ctrl + Z` | **Undo** last authored source, EQ, or slot configuration edit |
-| `Cmd / Ctrl + Shift + Z` / `Ctrl + Y` | **Redo** source, EQ, or slot edit |
-| `Space` | **Pause / Resume** live measurement and hardware signal generator |
-| `C` | **Capture** current active trace into a new `StoredSource` snapshot |
-| `D` | **Apply** the Auto Delay Finder's estimated propagation delay to the active Live Measurement |
-| `M` | Add a new simultaneous **Live Measurement** source (`+ Meas`) |
-| `R` | **Reset** averaging buffers and peak hold accumulators |
-| `E` | Create a new **Virtual Parametric EQ** source targeting the active trace |
-| `U` | Create a new **Math Union** source |
-| `1` / `2` / `3` / `4` | Switch viewport between **1**, **2**, **3**, or **4** stacked charts |
-| `Escape` | Close open modal or inspector selection |
+| Key                                   | Action                                                                                       |
+| :------------------------------------ | :------------------------------------------------------------------------------------------- |
+| `Cmd / Ctrl + Z`                      | **Undo** last authored source, EQ, or slot configuration edit                                |
+| `Cmd / Ctrl + Shift + Z` / `Ctrl + Y` | **Redo** source, EQ, or slot edit                                                            |
+| `Space`                               | **Pause / Resume** live measurement and hardware signal generator                            |
+| `C`                                   | **Capture** current active trace into a new `StoredSource` snapshot                          |
+| `D`                                   | **Apply** the Auto Delay Finder's estimated propagation delay to the active Live Measurement |
+| `M`                                   | Add a new simultaneous **Live Measurement** source (`+ Meas`)                                |
+| `R`                                   | **Reset** averaging buffers and peak hold accumulators                                       |
+| `E`                                   | Create a new **Virtual Parametric EQ** source targeting the active trace                     |
+| `U`                                   | Create a new **Math Union** source                                                           |
+| `1` / `2` / `3` / `4`                 | Switch viewport between **1**, **2**, **3**, or **4** stacked charts                         |
+| `Escape`                              | Close open modal or inspector selection                                                      |

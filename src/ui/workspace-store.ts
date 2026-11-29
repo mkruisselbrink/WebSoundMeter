@@ -8,20 +8,11 @@
 
 import { downloadTextFile } from '@foh/ui';
 import { PlotType } from '../charts/plot-types.js';
-import type {
-  InputSourceMode,
-  LiveMeasurementSlotConfig,
-} from '../dsp/dsp-worker-protocol.js';
+import type { InputSourceMode, LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
 import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';
-import {
-  DEFAULT_SPL_ALERT_THRESHOLDS,
-  SplAlertThresholds,
-} from '../dsp/spl-history.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS, SplAlertThresholds } from '../dsp/spl-history.js';
 import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
-import {
-  MeterIntegrationTime,
-  WeightingCurve,
-} from '../dsp/weighting-meters.js';
+import { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
 import type { MixerWatchSessionConfig } from '../sources/mixer-patch-storage.js';
 import {
   HardwareDeviceRoutingSnapshot,
@@ -39,12 +30,7 @@ import {
 export { downloadTextFile };
 
 export type LayoutPreset =
-  | 'tf-dual'
-  | 'pa-triple'
-  | 'rta-mix'
-  | 'show-dual'
-  | 'show-triple'
-  | 'single';
+  'tf-dual' | 'pa-triple' | 'rta-mix' | 'show-dual' | 'show-triple' | 'single';
 
 export class WorkspaceLayoutController {
   workspaceMode: WorkspaceMode = 'tuning';
@@ -74,10 +60,7 @@ export class WorkspaceLayoutController {
     }
   }
 
-  hydrateFromSessionAndUrl(
-    session: WorkspaceSessionSnapshot,
-    searchStr: string
-  ): UrlViewState {
+  hydrateFromSessionAndUrl(session: WorkspaceSessionSnapshot, searchStr: string): UrlViewState {
     const initialUrl = parseUrlViewState(searchStr, {
       workspaceMode: session.workspaceMode,
       layoutPreset: session.layoutPreset,
@@ -102,8 +85,7 @@ export class WorkspaceLayoutController {
       ...session.splAlertThresholds,
     };
 
-    const hasExplicitUrlPlots =
-      searchStr.includes('plots=') || searchStr.includes('layout=');
+    const hasExplicitUrlPlots = searchStr.includes('plots=') || searchStr.includes('layout=');
     if (this.workspaceMode === 'show' && !hasExplicitUrlPlots) {
       this.layoutPreset = this.showLayoutPreset;
       this.chartPlotTypes = [...this.showChartPlotTypes];

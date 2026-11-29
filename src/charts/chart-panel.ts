@@ -143,7 +143,7 @@ export class ChartPanelElement extends FohChartPanelBase {
         detail: { plotType: nextType },
         bubbles: true,
         composed: true,
-      })
+      }),
     );
   };
 
@@ -227,7 +227,7 @@ export class ChartPanelElement extends FohChartPanelBase {
             detail: { windowSec },
             bubbles: true,
             composed: true,
-          })
+          }),
         );
         this.requestChartRepaint();
       },

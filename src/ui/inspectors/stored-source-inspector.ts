@@ -8,14 +8,16 @@ export interface StoredInspectorHandlers {
   readonly onDelete: (id: string) => void;
   readonly onUpdateStored: (
     id: string,
-    partial: Partial<Pick<SourceData, 'name' | 'gainOffsetDb' | 'delayOffsetMs' | 'invertPolarity'>>
+    partial: Partial<
+      Pick<SourceData, 'name' | 'gainOffsetDb' | 'delayOffsetMs' | 'invertPolarity'>
+    >,
   ) => void;
   readonly onExportFrd?: (stored: SourceData) => void;
 }
 
 export function renderStoredInspector(
   stored: SourceData,
-  handlers: StoredInspectorHandlers
+  handlers: StoredInspectorHandlers,
 ): TemplateResult {
   return html`
     <div
@@ -26,19 +28,21 @@ export function renderStoredInspector(
       <div class="foh-form-section-title">
         <span>Stored Trace</span>
         <div style="display:flex;gap:4px;">
-          ${handlers.onExportFrd
-            ? html`
-                <button
-                  type="button"
-                  class="foh-btn foh-btn-xs"
-                  data-testid="btn-export-stored-frd"
-                  title="Export Magnitude + Phase trace as .frd file"
-                  @click=${() => handlers.onExportFrd?.(stored)}
-                >
-                  Export .FRD
-                </button>
-              `
-            : nothing}
+          ${
+            handlers.onExportFrd
+              ? html`
+                  <button
+                    type="button"
+                    class="foh-btn foh-btn-xs"
+                    data-testid="btn-export-stored-frd"
+                    title="Export Magnitude + Phase trace as .frd file"
+                    @click=${() => handlers.onExportFrd?.(stored)}
+                  >
+                    Export .FRD
+                  </button>
+                `
+              : nothing
+          }
           <button
             type="button"
             class="foh-btn foh-btn-xs foh-btn-danger"
@@ -97,9 +101,7 @@ export function renderStoredInspector(
           />
         </div>
       </div>
-      ${stored.notes
-        ? html`<div class="foh-insp-subtitle">${stored.notes}</div>`
-        : nothing}
+      ${stored.notes ? html`<div class="foh-insp-subtitle">${stored.notes}</div>` : nothing}
     </div>
   `;
 }

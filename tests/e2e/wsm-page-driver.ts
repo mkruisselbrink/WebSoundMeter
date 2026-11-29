@@ -12,11 +12,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import type { PlotType } from '../../src/charts/plot-types.js';
 import type { SimulatorPresetId } from '../../src/dsp/synthetic-rig.js';
 import type { UnionOperation } from '../../src/sources/union-source.js';
-import {
-  WSM_DYNAMIC_TEST_IDS,
-  WSM_TEST_IDS,
-  type WsmTestId,
-} from '../../src/ui/test-ids.ts';
+import { WSM_DYNAMIC_TEST_IDS, WSM_TEST_IDS, type WsmTestId } from '../../src/ui/test-ids.ts';
 import type { WorkspaceMode } from '../../src/ui/url-state.js';
 import type { LayoutPreset } from '../../src/ui/workspace-store.js';
 
@@ -66,7 +62,7 @@ export class WsmPageDriver {
       await flushLit(document);
       await flushLit(document);
       await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       );
     });
   }
@@ -105,7 +101,7 @@ export class WsmPageDriver {
             });
             const timer = setTimeout(finish, maxWaitMs);
           }),
-        { targetCount: count, maxWaitMs: timeoutMs }
+        { targetCount: count, maxWaitMs: timeoutMs },
       );
     }
     await this.waitForUiSettled();
@@ -116,11 +112,9 @@ export class WsmPageDriver {
       .poll(
         async () =>
           this.app
-            .locator(
-              '[data-testid^="ring-log-item-"], [data-testid="mobile-ring-alert-banner"]'
-            )
+            .locator('[data-testid^="ring-log-item-"], [data-testid="mobile-ring-alert-banner"]')
             .count(),
-        { timeout: timeoutMs }
+        { timeout: timeoutMs },
       )
       .toBeGreaterThanOrEqual(minCount);
     await this.waitForFrames(4);
@@ -129,7 +123,7 @@ export class WsmPageDriver {
   async installMockUsbHardwareInterface(
     deviceId: string = 'usb-4ch-interface',
     label: string = 'Focusrite Scarlett 4i4 USB (4ch)',
-    options?: { readonly withFeedbackRings?: boolean }
+    options?: { readonly withFeedbackRings?: boolean },
   ): Promise<void> {
     const withRings = Boolean(options?.withFeedbackRings);
     await this.page.addInitScript(
@@ -176,8 +170,8 @@ export class WsmPageDriver {
               seed ^= seed << 5;
               const white = (seed >>> 0) / 2147483648.0 - 1.0;
               b0 = 0.99765 * b0 + white * 0.099046;
-              b1 = 0.96300 * b1 + white * 0.2965164;
-              b2 = 0.57000 * b2 + white * 1.0526913;
+              b1 = 0.963 * b1 + white * 0.2965164;
+              b2 = 0.57 * b2 + white * 1.0526913;
               data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.065;
             }
 
@@ -220,14 +214,13 @@ export class WsmPageDriver {
 
             merger.connect(dest);
             noiseSrc.start();
-            (
-              window as unknown as { __wstLastMockStream?: MediaStream }
-            ).__wstLastMockStream = dest.stream;
+            (window as unknown as { __wstLastMockStream?: MediaStream }).__wstLastMockStream =
+              dest.stream;
             return dest.stream;
           };
         }
       },
-      { id: deviceId, name: label, injectRings: withRings }
+      { id: deviceId, name: label, injectRings: withRings },
     );
   }
 
@@ -314,13 +307,13 @@ export class WsmPageDriver {
           });
         };
       },
-      { ids: [...slotIds], centerDb: baseSpl }
+      { ids: [...slotIds], centerDb: baseSpl },
     );
   }
 
   async setMode(mode: WorkspaceMode): Promise<void> {
     await this.byTestId(
-      mode === 'show' ? WSM_TEST_IDS.modeShowBtn : WSM_TEST_IDS.modeTuningBtn
+      mode === 'show' ? WSM_TEST_IDS.modeShowBtn : WSM_TEST_IDS.modeTuningBtn,
     ).click();
   }
 
@@ -364,7 +357,7 @@ export class WsmPageDriver {
   async setChartCoherence(
     panelIndex: number,
     mode: CoherenceBlankingMode,
-    threshold?: number
+    threshold?: number,
   ): Promise<void> {
     const panel = this.chartPanel(panelIndex);
     await panel.getByTestId(WSM_TEST_IDS.coherenceModeSelect).selectOption(mode);
@@ -485,13 +478,13 @@ export class WsmPageDriver {
       if (options?.sourceAPattern) {
         await this.selectOptionMatching(
           unionCard.getByLabel('Union Source A'),
-          options.sourceAPattern
+          options.sourceAPattern,
         );
       }
       if (options?.sourceBPattern) {
         await this.selectOptionMatching(
           unionCard.getByLabel('Union Source B'),
-          options.sourceBPattern
+          options.sourceBPattern,
         );
       }
     } else if (options?.sourcePatterns && options.sourcePatterns.length > 0) {
@@ -547,9 +540,7 @@ export class WsmPageDriver {
 
   async openMixerWatchModal(fromMode: WorkspaceMode = 'tuning'): Promise<Locator> {
     const btnId =
-      fromMode === 'show'
-        ? WSM_TEST_IDS.openMixerWatchBtn
-        : WSM_TEST_IDS.tuningMixerWatchBtn;
+      fromMode === 'show' ? WSM_TEST_IDS.openMixerWatchBtn : WSM_TEST_IDS.tuningMixerWatchBtn;
     await this.byTestId(btnId).click();
     await expect(this.byTestId(WSM_TEST_IDS.mixerWatchModal)).toBeVisible();
     return this.app.locator('foh-modal.mixer-watch-modal-host');
@@ -560,7 +551,7 @@ export class WsmPageDriver {
       els.map((el) => ({
         value: (el as HTMLOptionElement).value,
         text: el.textContent?.trim() ?? '',
-      }))
+      })),
     );
     const match = options.find((o) => pattern.test(o.text));
     if (match) {
@@ -568,4 +559,3 @@ export class WsmPageDriver {
     }
   }
 }
-

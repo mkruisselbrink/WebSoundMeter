@@ -23,14 +23,7 @@ import {
 } from './source-data.js';
 
 export type UnionOperation =
-  | 'vector-avg'
-  | 'power-avg'
-  | 'sum'
-  | 'subtract'
-  | 'diff-db'
-  | 'apply'
-  | 'min'
-  | 'max';
+  'vector-avg' | 'power-avg' | 'sum' | 'subtract' | 'diff-db' | 'apply' | 'min' | 'max';
 
 export const UNION_OPERATION_LABELS: Record<UnionOperation, string> = {
   'vector-avg': 'Vector Average',
@@ -73,7 +66,7 @@ const unionOtherBin: EffectiveBinResponse = {
 
 export function computeUnionSourceData(
   config: UnionSourceConfig,
-  inputs: readonly SourceData[]
+  inputs: readonly SourceData[],
 ): SourceData {
   const validInputs = inputs.filter((s) => s && s.active && s.freqData.length > 0);
   if (validInputs.length === 0) {
@@ -282,4 +275,3 @@ export function computeUnionSourceData(
     timeData,
   };
 }
-

@@ -211,4 +211,3 @@ describe('TransferFunctionAnalyzer & Coherence', () => {
     expect(tf.coherence[4]).toBeCloseTo(1.0, 5);
   });
 });
-

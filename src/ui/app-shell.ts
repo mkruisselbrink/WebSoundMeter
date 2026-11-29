@@ -7,16 +7,9 @@
  * `SourceStore`, and coarse-grained region custom elements.
  */
 
-import {
-  observeServiceWorkerUpdate,
-  observeWindowControlsOverlay,
-} from '@foh/pwa/client';
+import { observeServiceWorkerUpdate, observeWindowControlsOverlay } from '@foh/pwa/client';
 import '@foh/ui';
-import {
-  ShellWindowController,
-  StoreSubscriptionController,
-  hasOpenPopover,
-} from '@foh/ui';
+import { ShellWindowController, StoreSubscriptionController, hasOpenPopover } from '@foh/ui';
 import { LitElement, html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import '../charts/chart-panel.js';
@@ -62,7 +55,7 @@ export class WebSoundMeterApp extends LitElement {
   public readonly audio = new AudioSessionController(
     this.workspace,
     this.sourceStore,
-    this.mixerWatch
+    this.mixerWatch,
   );
 
   @state()
@@ -101,9 +94,7 @@ export class WebSoundMeterApp extends LitElement {
   }
 
   private getUrlViewState(): UrlViewState {
-    const activeSlot = this.audio.engine?.getLiveSlot(
-      this.sourceStore.getActiveLiveSourceId()
-    );
+    const activeSlot = this.audio.engine?.getLiveSlot(this.sourceStore.getActiveLiveSourceId());
     return this.workspace.buildUrlViewState({
       simulatorPreset: activeSlot?.simulatorPreset ?? 'pa-room-modes',
       selectedSourceId: this.sourceStore.getSelectedSourceId(),
@@ -193,7 +184,7 @@ export class WebSoundMeterApp extends LitElement {
           return;
         }
         const tuningSidebar = this.renderRoot.querySelector(
-          'wsm-tuning-sidebar'
+          'wsm-tuning-sidebar',
         ) as WsmTuningSidebar | null;
         if (tuningSidebar?.collapseAdvancedIfOpen()) {
           return;
@@ -224,19 +215,12 @@ export class WebSoundMeterApp extends LitElement {
               type="button"
               class="foh-btn foh-btn-primary"
               @click=${() => {
-                void this.audio.selectInputSource(
-                  'hardware',
-                  this.audio.selectedDeviceId
-                );
+                void this.audio.selectInputSource('hardware', this.audio.selectedDeviceId);
               }}
             >
               Retry Mic
             </button>
-            <button
-              type="button"
-              class="foh-btn"
-              @click=${() => this.audio.dismissAudioError()}
-            >
+            <button type="button" class="foh-btn" @click=${() => this.audio.dismissAudioError()}>
               Dismiss
             </button>
           </div>
@@ -256,16 +240,17 @@ export class WebSoundMeterApp extends LitElement {
           data-doc-region="status-banner"
         >
           <span>
-            ${this.audio.hardwareDisconnectReason === 'manual'
-              ? html`Hardware audio capture is disconnected (OS mic released) — tap
-                  <strong>Resume Mic</strong> or press <strong>Space</strong> to
-                  reconnect.`
-              : this.audio.hardwareDisconnectReason === 'auto-idle'
-                ? html`Hardware audio capture was auto-released after
-                    ${this.audio.autoReleaseMinutes} min paused — tap
-                    <strong>Resume Mic</strong> to reconnect.`
-                : html`Microphone input is paused after launch — tap
-                    <strong>Resume Mic</strong> to start live capture.`}
+            ${
+              this.audio.hardwareDisconnectReason === 'manual'
+                ? html`Hardware audio capture is disconnected (OS mic released) — tap
+                    <strong>Resume Mic</strong> or press <strong>Space</strong> to reconnect.`
+                : this.audio.hardwareDisconnectReason === 'auto-idle'
+                  ? html`Hardware audio capture was auto-released after
+                      ${this.audio.autoReleaseMinutes} min paused — tap
+                      <strong>Resume Mic</strong> to reconnect.`
+                  : html`Microphone input is paused after launch — tap
+                      <strong>Resume Mic</strong> to start live capture.`
+            }
           </span>
           <div class="audio-status-actions">
             <button
@@ -301,8 +286,7 @@ export class WebSoundMeterApp extends LitElement {
         ? allSources.filter((s) => s.kind !== 'stored' && s.kind !== 'union')
         : allSources;
     const activeEq = this.sourceStore.getActiveEq();
-    const isMobileShow =
-      this.workspace.workspaceMode === 'show' && this.shellWindow.mediaMatches;
+    const isMobileShow = this.workspace.workspaceMode === 'show' && this.shellWindow.mediaMatches;
     const extraFeedbackTracks = this.sourceStore.getMixerOnlyFeedbackTracks();
 
     return html`
@@ -322,79 +306,77 @@ export class WebSoundMeterApp extends LitElement {
       ></wsm-topbar>
 
       ${this.renderStatusBanner()}
+      ${
+        isMobileShow
+          ? html`
+              <wsm-mobile-show-deck
+                .audio=${this.audio}
+                .workspace=${this.workspace}
+                .sources=${this.sourceStore}
+                .mixerWatch=${this.mixerWatch}
+              ></wsm-mobile-show-deck>
+            `
+          : html`
+              <div class="workspace" data-mode=${this.workspace.workspaceMode}>
+                <main class="charts-column" data-doc-region="charts-column">
+                  ${this.workspace.chartPlotTypes.map(
+                    (pt, idx) => html`
+                      <chart-panel
+                        data-testid="chart-panel-${idx}"
+                        data-doc-region="chart-${idx}"
+                        .plotType=${pt}
+                        .sources=${chartSources}
+                        .extraFeedbackTracks=${extraFeedbackTracks}
+                        .eqBands=${activeEq ? activeEq.bands : null}
+                        .splAlertThresholds=${this.workspace.splAlertThresholds}
+                        @plot-type-change=${(e: CustomEvent<{ plotType: PlotType }>) => {
+                          this.workspace.updateChartPlotTypeAt(idx, e.detail.plotType);
+                          this.audio.persistState('replace');
+                        }}
+                        @spl-window-change=${(
+                          e: CustomEvent<{ windowSec: SplHistoryWindowSec }>,
+                        ) => {
+                          this.audio.setSplHistoryWindow(e.detail.windowSec);
+                        }}
+                        @eq-band-drag=${(
+                          e: CustomEvent<{
+                            bandIndex: number;
+                            frequency: number;
+                            gainDb: number;
+                            q?: number;
+                          }>,
+                        ) => {
+                          const { bandIndex, frequency, gainDb, q } = e.detail;
+                          this.sourceStore.dragActiveEqBand(bandIndex, frequency, gainDb, q);
+                        }}
+                        @eq-band-drag-end=${() => this.sourceStore.endEqBandDrag()}
+                      ></chart-panel>
+                    `,
+                  )}
+                </main>
 
-      ${isMobileShow
-        ? html`
-            <wsm-mobile-show-deck
-              .audio=${this.audio}
-              .workspace=${this.workspace}
-              .sources=${this.sourceStore}
-              .mixerWatch=${this.mixerWatch}
-            ></wsm-mobile-show-deck>
-          `
-        : html`
-            <div class="workspace" data-mode=${this.workspace.workspaceMode}>
-              <main class="charts-column" data-doc-region="charts-column">
-                ${this.workspace.chartPlotTypes.map(
-                  (pt, idx) => html`
-                    <chart-panel
-                      data-testid="chart-panel-${idx}"
-                      data-doc-region="chart-${idx}"
-                      .plotType=${pt}
-                      .sources=${chartSources}
-                      .extraFeedbackTracks=${extraFeedbackTracks}
-                      .eqBands=${activeEq ? activeEq.bands : null}
-                      .splAlertThresholds=${this.workspace.splAlertThresholds}
-                      @plot-type-change=${(e: CustomEvent<{ plotType: PlotType }>) => {
-                        this.workspace.updateChartPlotTypeAt(idx, e.detail.plotType);
-                        this.audio.persistState('replace');
-                      }}
-                      @spl-window-change=${(
-                        e: CustomEvent<{ windowSec: SplHistoryWindowSec }>
-                      ) => {
-                        this.audio.setSplHistoryWindow(e.detail.windowSec);
-                      }}
-                      @eq-band-drag=${(
-                        e: CustomEvent<{
-                          bandIndex: number;
-                          frequency: number;
-                          gainDb: number;
-                          q?: number;
-                        }>
-                      ) => {
-                        const { bandIndex, frequency, gainDb, q } = e.detail;
-                        this.sourceStore.dragActiveEqBand(
-                          bandIndex,
-                          frequency,
-                          gainDb,
-                          q
-                        );
-                      }}
-                      @eq-band-drag-end=${() => this.sourceStore.endEqBandDrag()}
-                    ></chart-panel>
-                  `
-                )}
-              </main>
-
-              ${this.workspace.workspaceMode === 'show'
-                ? html`
-                    <wsm-show-sidebar
-                      .audio=${this.audio}
-                      .workspace=${this.workspace}
-                      .sources=${this.sourceStore}
-                      .mixerWatch=${this.mixerWatch}
-                    ></wsm-show-sidebar>
-                  `
-                : html`
-                    <wsm-tuning-sidebar
-                      .audio=${this.audio}
-                      .workspace=${this.workspace}
-                      .sources=${this.sourceStore}
-                      .mixerWatch=${this.mixerWatch}
-                    ></wsm-tuning-sidebar>
-                  `}
-            </div>
-          `}
+                ${
+                  this.workspace.workspaceMode === 'show'
+                    ? html`
+                        <wsm-show-sidebar
+                          .audio=${this.audio}
+                          .workspace=${this.workspace}
+                          .sources=${this.sourceStore}
+                          .mixerWatch=${this.mixerWatch}
+                        ></wsm-show-sidebar>
+                      `
+                    : html`
+                        <wsm-tuning-sidebar
+                          .audio=${this.audio}
+                          .workspace=${this.workspace}
+                          .sources=${this.sourceStore}
+                          .mixerWatch=${this.mixerWatch}
+                        ></wsm-tuning-sidebar>
+                      `
+                }
+              </div>
+            `
+      }
 
       <wsm-mixer-watch-modal
         .audio=${this.audio}

@@ -84,9 +84,7 @@ export async function loadAllUnionSourcesFromDb(): Promise<UnionSourceConfig[]> 
   return wsmIdbRepo.getAll<UnionSourceConfig>(STORE_UNION_SOURCES);
 }
 
-export async function saveCalibrationFileToDb(
-  calibration: StoredCalibrationFile
-): Promise<void> {
+export async function saveCalibrationFileToDb(calibration: StoredCalibrationFile): Promise<void> {
   await wsmIdbRepo.put(STORE_CALIBRATIONS, calibration);
 }
 
@@ -99,7 +97,7 @@ export async function loadAllCalibrationFilesFromDb(): Promise<StoredCalibration
 }
 
 export async function saveSplShowCheckpointsToDb(
-  checkpoints: readonly SplHistoryCheckpoint[]
+  checkpoints: readonly SplHistoryCheckpoint[],
 ): Promise<void> {
   await wsmIdbRepo.putMany(STORE_SPL_SHOW_LOGS, checkpoints);
 }

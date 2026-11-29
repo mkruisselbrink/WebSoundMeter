@@ -7,10 +7,7 @@
  * sample-synchronously into a lock-free MultiChannelRingBuffer (or posts batched chunks).
  */
 
-import {
-  SignalGenerator,
-  SignalGeneratorConfig,
-} from '../../dsp/signal-generator.js';
+import { SignalGenerator, SignalGeneratorConfig } from '../../dsp/signal-generator.js';
 import {
   MAX_CAPTURE_TAP_SLOTS,
   MultiChannelRingBuffer,
@@ -39,7 +36,7 @@ class CaptureTapProcessor extends AudioWorkletProcessor {
     this.generator = new SignalGenerator(sr);
     this.batchChannels = Array.from(
       { length: TOTAL_RING_BUFFER_SLOTS },
-      () => new Float32Array(this.batchSize)
+      () => new Float32Array(this.batchSize),
     );
 
     this.port.onmessage = (event: MessageEvent) => {
@@ -52,7 +49,7 @@ class CaptureTapProcessor extends AudioWorkletProcessor {
       } else if (msg.type === 'configure-taps') {
         this.setChannelCount(
           typeof msg.channelCount === 'number' ? msg.channelCount : TOTAL_RING_BUFFER_SLOTS,
-          Boolean(msg.inputOnly)
+          Boolean(msg.inputOnly),
         );
       } else if (msg.type === 'update-generator-config' && msg.config) {
         this.generator.updateConfig(msg.config as Partial<SignalGeneratorConfig>);
@@ -69,10 +66,7 @@ class CaptureTapProcessor extends AudioWorkletProcessor {
     if (clamped !== this.activeChannelCount) {
       this.activeChannelCount = clamped;
       this.tapInputs = new Array(clamped);
-      this.batchChannels = Array.from(
-        { length: clamped },
-        () => new Float32Array(this.batchSize)
-      );
+      this.batchChannels = Array.from({ length: clamped }, () => new Float32Array(this.batchSize));
       this.batchOffset = 0;
     }
   }
@@ -121,8 +115,7 @@ class CaptureTapProcessor extends AudioWorkletProcessor {
 
     for (let tap = 0; tap < hwTapLimit; tap++) {
       const chData = inputs[tap]?.[0];
-      this.tapInputs[tap] =
-        chData && chData.length === frameLen ? chData : zeroSlice;
+      this.tapInputs[tap] = chData && chData.length === frameLen ? chData : zeroSlice;
     }
     if (!this.inputOnly && this.activeChannelCount > hwTapLimit) {
       this.tapInputs[this.activeChannelCount - 1] = genBuf;

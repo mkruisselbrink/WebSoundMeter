@@ -6,26 +6,15 @@
  * inspector sections for Live Measurement slots.
  */
 
-import {
-  OctaveSmoothingType,
-  WINDOW_FUNCTION_LABELS,
-  WindowFunctionType,
-} from '@foh/dsp';
-import {
-  type PopoverParentRootLike,
-  closePopoverById,
-  syncAnchoredPopoverToggle,
-} from '@foh/ui';
+import { OctaveSmoothingType, WINDOW_FUNCTION_LABELS, WindowFunctionType } from '@foh/dsp';
+import { type PopoverParentRootLike, closePopoverById, syncAnchoredPopoverToggle } from '@foh/ui';
 import { html, nothing, TemplateResult } from 'lit';
 import {
   InputPreFilterType,
   MeasurementPipelineConfig,
   REFERENCE_CHANNEL_GLOBAL,
 } from '../../dsp/analyzer-pipeline.js';
-import type {
-  InputSourceMode,
-  LiveMeasurementSlotConfig,
-} from '../../dsp/dsp-worker-protocol.js';
+import type { InputSourceMode, LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
 import { AveragingType, TransferEstimatorType } from '../../dsp/transfer-function.js';
 import {
   type BroadbandLevelsSnapshot,
@@ -76,9 +65,11 @@ export function renderSplCalibratorPopover(params: {
         >
           <span style="color:#94a3b8;">Live (${curve}·Fast)</span>
           <strong style="color:${hasSignal ? '#38bdf8' : '#64748b'};">
-            ${hasSignal
-              ? `${currentFastDb.toFixed(1)} dB${curve} (${uncalDb.toFixed(1)} dBFS)`
-              : 'No live signal'}
+            ${
+              hasSignal
+                ? `${currentFastDb.toFixed(1)} dB${curve} (${uncalDb.toFixed(1)} dBFS)`
+                : 'No live signal'
+            }
           </strong>
         </div>
 
@@ -101,9 +92,7 @@ export function renderSplCalibratorPopover(params: {
         </div>
 
         <div class="foh-popover-row">
-          <label for=${refInputId}>
-            Match Calibrator / Reference Meter (dB${curve})
-          </label>
+          <label for=${refInputId}> Match Calibrator / Reference Meter (dB${curve}) </label>
           <div style="display:flex;gap:5px;">
             <input
               type="number"
@@ -173,12 +162,8 @@ export function renderCalibrationSelectorSection(params: {
   readonly onSelectCalibration?: (calibrationId: string | null) => void;
   readonly onDeleteCalibration?: (calibrationId: string) => void;
 }): TemplateResult {
-  const {
-    savedCalibrations,
-    activeCalibrationId,
-    onSelectCalibration,
-    onDeleteCalibration,
-  } = params;
+  const { savedCalibrations, activeCalibrationId, onSelectCalibration, onDeleteCalibration } =
+    params;
 
   return html`
     <div class="foh-mini-field full-width">
@@ -201,21 +186,23 @@ export function renderCalibrationSelectorSection(params: {
             (cal) =>
               html`<option value=${cal.id} ?selected=${cal.id === activeCalibrationId}>
                 ${cal.name} (${cal.pointCount} pts)
-              </option>`
+              </option>`,
           )}
         </select>
-        ${activeCalibrationId
-          ? html`
-              <button
-                type="button"
-                class="foh-btn foh-btn-xs foh-btn-danger"
-                title="Delete selected calibration curve"
-                @click=${() => onDeleteCalibration?.(activeCalibrationId)}
-              >
-                Remove
-              </button>
-            `
-          : nothing}
+        ${
+          activeCalibrationId
+            ? html`
+                <button
+                  type="button"
+                  class="foh-btn foh-btn-xs foh-btn-danger"
+                  title="Delete selected calibration curve"
+                  @click=${() => onDeleteCalibration?.(activeCalibrationId)}
+                >
+                  Remove
+                </button>
+              `
+            : nothing
+        }
       </div>
     </div>
   `;
@@ -233,7 +220,7 @@ export function renderAdvancedMeasurementSettings(params: {
         LiveMeasurementSlotConfig,
         'name' | 'simulatorPreset' | 'measurementChannel' | 'referenceChannel'
       >
-    >
+    >,
   ) => void;
   readonly onUpdateConfig: (partial: Partial<MeasurementPipelineConfig>) => void;
   readonly onCalibrationUpload: (e: Event) => void;
@@ -250,43 +237,42 @@ export function renderAdvancedMeasurementSettings(params: {
   } = params;
 
   return html`
-    ${slot && inputMode === 'hardware'
-      ? html`
-          <div class="foh-mini-field full-width">
-            <label for="wsm-live-slot-ref-ch">Ref Channel (R) Override</label>
-            <select
-              id="wsm-live-slot-ref-ch"
-              name="slot-reference-channel"
-              aria-label="Slot Reference Channel"
-              data-testid="select-live-slot-ref-channel"
-              .value=${String(slot.referenceChannel)}
-              @change=${(e: Event) =>
-                onUpdateSlotMeta?.({
-                  referenceChannel: Number((e.target as HTMLSelectElement).value),
-                })}
-            >
-              <option
-                value=${String(REFERENCE_CHANNEL_GLOBAL)}
-                ?selected=${slot.referenceChannel === REFERENCE_CHANNEL_GLOBAL}
+    ${
+      slot && inputMode === 'hardware'
+        ? html`
+            <div class="foh-mini-field full-width">
+              <label for="wsm-live-slot-ref-ch">Ref Channel (R) Override</label>
+              <select
+                id="wsm-live-slot-ref-ch"
+                name="slot-reference-channel"
+                aria-label="Slot Reference Channel"
+                data-testid="select-live-slot-ref-channel"
+                .value=${String(slot.referenceChannel)}
+                @change=${(e: Event) =>
+                  onUpdateSlotMeta?.({
+                    referenceChannel: Number((e.target as HTMLSelectElement).value),
+                  })}
               >
-                Follow Global Ref (${globalRefLabel})
-              </option>
-              <option value="-1" ?selected=${slot.referenceChannel === -1}>
-                Internal Gen Loopback
-              </option>
-              ${channelOptions.map(
-                (ch) =>
-                  html`<option
-                    value=${String(ch)}
-                    ?selected=${ch === slot.referenceChannel}
-                  >
-                    Ch ${ch + 1}
-                  </option>`
-              )}
-            </select>
-          </div>
-        `
-      : nothing}
+                <option
+                  value=${String(REFERENCE_CHANNEL_GLOBAL)}
+                  ?selected=${slot.referenceChannel === REFERENCE_CHANNEL_GLOBAL}
+                >
+                  Follow Global Ref (${globalRefLabel})
+                </option>
+                <option value="-1" ?selected=${slot.referenceChannel === -1}>
+                  Internal Gen Loopback
+                </option>
+                ${channelOptions.map(
+                  (ch) =>
+                    html`<option value=${String(ch)} ?selected=${ch === slot.referenceChannel}>
+                      Ch ${ch + 1}
+                    </option>`,
+                )}
+              </select>
+            </div>
+          `
+        : nothing
+    }
 
     <div
       class="foh-mini-field full-width"
@@ -332,7 +318,7 @@ export function renderAdvancedMeasurementSettings(params: {
           })}
       >
         ${Object.entries(WINDOW_FUNCTION_LABELS).map(
-          ([k, label]) => html`<option value=${k}>${label}</option>`
+          ([k, label]) => html`<option value=${k}>${label}</option>`,
         )}
       </select>
     </div>

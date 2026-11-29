@@ -15,7 +15,7 @@ function makeSyntheticEpoch(
   meanSqA: number,
   meanSqC: number = meanSqA,
   meanSqZ: number = meanSqA,
-  maxPeakSq: number = meanSqZ * 2.0
+  maxPeakSq: number = meanSqZ * 2.0,
 ): EpochEnergySnapshot {
   return {
     A: {
@@ -182,11 +182,11 @@ describe('SplHistoryTracker (Dual-Resolution 4-Hour Ring Buffer & Sliding Leq)',
     // CSV formatting check
     const csv = formatSplHistoryCsv(
       [{ slotId: 'live-measurement', slotName: 'FOH Mic', tracker: restored }],
-      nowMs
+      nowMs,
     );
     const lines = csv.trim().split('\n');
     expect(lines[0]).toBe(
-      'timestamp_iso,elapsed_sec,slot_id,slot_name,laf_db,lcf_db,laeq_1m_db,lceq_1m_db,laeq_5m_db,laeq_15m_db,laeq_60m_db,lpeak_db'
+      'timestamp_iso,elapsed_sec,slot_id,slot_name,laf_db,lcf_db,laeq_1m_db,lceq_1m_db,laeq_5m_db,laeq_15m_db,laeq_60m_db,lpeak_db',
     );
     expect(lines.length).toBe(11); // 1 header + 10 rows
     expect(lines[1]).toContain('live-measurement,FOH Mic,80.0,90.0,80.0,90.0,80.0,80.0,80.0,100.0');
@@ -211,4 +211,3 @@ describe('SplHistoryTracker (Dual-Resolution 4-Hour Ring Buffer & Sliding Leq)',
     expect(tracker.getRollingLeq().recentPeakDbZ).toBeLessThan(0);
   });
 });
-

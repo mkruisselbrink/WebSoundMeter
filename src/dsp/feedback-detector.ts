@@ -129,10 +129,7 @@ export class FeedbackDetector {
   private nextTrackSeq = 1;
   private frameSeq = 0;
 
-  constructor(
-    mode: FeedbackSensitivityMode = 'foh-normal',
-    refMode?: FeedbackReferenceMode
-  ) {
+  constructor(mode: FeedbackSensitivityMode = 'foh-normal', refMode?: FeedbackReferenceMode) {
     this.mode = mode;
     this.refMode = refMode;
   }
@@ -327,18 +324,12 @@ export class FeedbackDetector {
         matchedTrack.latchElapsedMs = 0;
 
         matchedTrack.powerWindow[matchedTrack.powerIndex] = cand.powerLinear;
-        matchedTrack.powerIndex =
-          (matchedTrack.powerIndex + 1) % matchedTrack.powerWindow.length;
+        matchedTrack.powerIndex = (matchedTrack.powerIndex + 1) % matchedTrack.powerWindow.length;
         if (matchedTrack.powerCount < matchedTrack.powerWindow.length) {
           matchedTrack.powerCount++;
         }
 
-        pushTrackPitchSample(
-          matchedTrack.pitchStats,
-          instFreqHz,
-          phaseStepCos,
-          hasPhaseLockSample
-        );
+        pushTrackPitchSample(matchedTrack.pitchStats, instFreqHz, phaseStepCos, hasPhaseLockSample);
 
         this.evaluateTrackStatePromotion(matchedTrack, cand, profile, hasComplexM);
       } else {
@@ -431,15 +422,12 @@ export class FeedbackDetector {
       readonly bgLevelDbFs: number;
     },
     profile: FeedbackThresholdProfile,
-    hasComplexPhase: boolean
+    hasComplexPhase: boolean,
   ): void {
     const { pitchStdCents, phaseCoherence } = evaluateTrackPitchStability(track.pitchStats);
 
     if (hasComplexPhase && track.pitchStats.phaseSampleCount >= 2) {
-      if (
-        pitchStdCents > profile.maxPitchStdCents ||
-        phaseCoherence < profile.minPhaseCoherence
-      ) {
+      if (pitchStdCents > profile.maxPitchStdCents || phaseCoherence < profile.minPhaseCoherence) {
         return;
       }
     }
@@ -447,11 +435,9 @@ export class FeedbackDetector {
     const crestDb = this.computeTrackCrestFactorDb(track);
     const levelGrowthDb = cand.peakLevelDbFs - track.initialLevelDbFs;
     const isMonotonicGrowth =
-      track.risingFrames >= Math.max(3, track.consecutiveFrames - 1) &&
-      levelGrowthDb >= 1.5;
+      track.risingFrames >= Math.max(3, track.consecutiveFrames - 1) && levelGrowthDb >= 1.5;
     const isSteadyOrGrowing =
-      (crestDb <= profile.maxCrestFactorDb && levelGrowthDb >= -3.0) ||
-      isMonotonicGrowth;
+      (crestDb <= profile.maxCrestFactorDb && levelGrowthDb >= -3.0) || isMonotonicGrowth;
 
     // Post-transient overhang: surrounding 1/3-octave background dropped >= 4.5 dB while narrowband ring hangs
     const bgDropDb = track.maxBgLevelDbFs - cand.bgLevelDbFs;
@@ -490,7 +476,7 @@ export class FeedbackDetector {
     slotId: string,
     slotName: string,
     slotColor: string,
-    profile: FeedbackThresholdProfile
+    profile: FeedbackThresholdProfile,
   ): DetectedFeedbackTrack[] {
     const output: DetectedFeedbackTrack[] = [];
     for (const track of this.tracks) {

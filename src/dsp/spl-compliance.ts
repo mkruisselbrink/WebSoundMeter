@@ -12,19 +12,10 @@ export const SPL_CHECKPOINT_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes
 export type SplHistoryWindowSec = 60 | 300 | 900 | 3600 | 14400;
 
 export type SplHistoryTraceMode =
-  | 'dba-fast-leq1m'
-  | 'dba-dbc-leq1m'
-  | 'compliance-15m'
-  | 'multi-slot';
+  'dba-fast-leq1m' | 'dba-dbc-leq1m' | 'compliance-15m' | 'multi-slot';
 
 export type SplAlertMetric =
-  | 'LAeq15m'
-  | 'LAeq60m'
-  | 'LAeq5m'
-  | 'LAeq1m'
-  | 'LAF'
-  | 'LCeq1m'
-  | 'LZpeak';
+  'LAeq15m' | 'LAeq60m' | 'LAeq5m' | 'LAeq1m' | 'LAF' | 'LCeq1m' | 'LZpeak';
 
 export interface SplAlertThresholds {
   readonly enabled: boolean;

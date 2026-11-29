@@ -13,10 +13,7 @@ import {
   computeBiquadCoefficients,
   evaluateBiquadComplexResponse,
 } from '@foh/dsp';
-import {
-  DetectedFeedbackTrack,
-  MAX_RING_LOG_ENTRIES,
-} from '../dsp/feedback-detector.js';
+import { DetectedFeedbackTrack, MAX_RING_LOG_ENTRIES } from '../dsp/feedback-detector.js';
 import {
   EqualizerSourceConfig,
   createDefaultEqBands,
@@ -24,11 +21,7 @@ import {
   normalizeEqSourceConfig,
   syncEqConfigWithBands,
 } from './eq-source.js';
-import {
-  EffectiveBinResponse,
-  SourceData,
-  writeEffectiveBinResponse,
-} from './source-data.js';
+import { EffectiveBinResponse, SourceData, writeEffectiveBinResponse } from './source-data.js';
 
 const matchScratchBin: EffectiveBinResponse = {
   frequency: 0,
@@ -40,11 +33,7 @@ const matchScratchBin: EffectiveBinResponse = {
 };
 
 function evaluateBiquadDb(coeffs: BiquadCoefficients, freqHz: number): number {
-  const { magnitude } = evaluateBiquadComplexResponse(
-    coeffs,
-    freqHz,
-    DSP_REFERENCE_SAMPLE_RATE_HZ
-  );
+  const { magnitude } = evaluateBiquadComplexResponse(coeffs, freqHz, DSP_REFERENCE_SAMPLE_RATE_HZ);
   return 20 * Math.log10(Math.max(1e-12, magnitude));
 }
 
@@ -92,7 +81,8 @@ export function synthesizeRoomMatchEqBands(target: SourceData | null | undefined
       weightedPow += rawPow[j] * w;
       weightSum += w;
     }
-    const db = weightSum > 0 && weightedPow > 1e-20 ? 10 * Math.log10(weightedPow / weightSum) : -120;
+    const db =
+      weightSum > 0 && weightedPow > 1e-20 ? 10 * Math.log10(weightedPow / weightSum) : -120;
     smoothDb[i] = db;
     if (f >= 250 && f <= 3000 && coh[i] >= 0.35 && db > -90) {
       midSamples.push(db);
@@ -147,9 +137,7 @@ export function synthesizeRoomMatchEqBands(target: SourceData | null | undefined
       if (f < 45 || f > 7500 || coh[i] < 0.35) continue;
       const val = residual[i];
       if (val > bestExcessDb && val >= residual[i - 1] && val >= residual[i + 1]) {
-        const tooClose = peakingBands.some(
-          (b) => Math.abs(Math.log2(b.frequency / f)) < 0.55
-        );
+        const tooClose = peakingBands.some((b) => Math.abs(Math.log2(b.frequency / f)) < 0.55);
         if (!tooClose) {
           bestExcessDb = val;
           bestIdx = i;
@@ -217,7 +205,7 @@ export function synthesizeRoomMatchEqBands(target: SourceData | null | undefined
 
 export function mergeFeedbackTracksIntoRingLog(
   currentLog: readonly DetectedFeedbackTrack[],
-  tracks: readonly DetectedFeedbackTrack[]
+  tracks: readonly DetectedFeedbackTrack[],
 ): DetectedFeedbackTrack[] {
   let log = [...currentLog];
   for (const t of tracks) {
@@ -271,7 +259,7 @@ export function applyFeedbackNotchToEqList(
   eqSources: readonly EqualizerSourceConfig[],
   track: DetectedFeedbackTrack,
   generateId: () => string,
-  fallbackTargetSourceId: string | null = null
+  fallbackTargetSourceId: string | null = null,
 ): {
   readonly eqId: string;
   readonly updatedEq: EqualizerSourceConfig;
@@ -287,8 +275,7 @@ export function applyFeedbackNotchToEqList(
   const culpritKey = track.notchTargetKey;
   const targetEq = culpritKey
     ? (eqSources.find((eq) => eq.culpritKey === culpritKey) ?? null)
-    : (eqSources.find((eq) => !eq.culpritKey && eq.targetSourceId === track.slotId) ??
-      null);
+    : (eqSources.find((eq) => !eq.culpritKey && eq.targetSourceId === track.slotId) ?? null);
 
   if (!targetEq) {
     const id = generateId();
@@ -301,9 +288,7 @@ export function applyFeedbackNotchToEqList(
       enabled: true,
     };
     const isSlotChartSource = track.slotId.startsWith('live-');
-    const resolvedTargetId = isSlotChartSource
-      ? track.slotId
-      : fallbackTargetSourceId;
+    const resolvedTargetId = isSlotChartSource ? track.slotId : fallbackTargetSourceId;
     const eqName = culpritKey
       ? `Notch — ${track.notchTargetLabel ?? track.culprit?.channelName ?? track.slotName}`
       : `Feedback Notch (${track.slotName})`;
@@ -330,7 +315,7 @@ export function applyFeedbackNotchToEqList(
       b.enabled !== false &&
       b.type === 'peaking' &&
       (b.gainDb ?? 0) < 0 &&
-      Math.abs(b.frequency - freqHz) <= Math.max(10, freqHz * 0.025)
+      Math.abs(b.frequency - freqHz) <= Math.max(10, freqHz * 0.025),
   );
 
   let bandIdxToUpdate = existingBandIdx;
@@ -341,7 +326,7 @@ export function applyFeedbackNotchToEqList(
     nextGainDb = Math.max(-18, currentGain - 3.0);
   } else {
     const unusedIdx = targetEq.bands.findIndex(
-      (b) => b.enabled === false || Math.abs(b.gainDb ?? 0) < 0.1
+      (b) => b.enabled === false || Math.abs(b.gainDb ?? 0) < 0.1,
     );
     if (unusedIdx >= 0) {
       bandIdxToUpdate = unusedIdx;
@@ -371,8 +356,8 @@ export function applyFeedbackNotchToEqList(
             gainDb: nextGainDb,
             enabled: true,
           }
-        : b
-    )
+        : b,
+    ),
   );
 
   return {

@@ -40,11 +40,7 @@ import {
   resolveEffectiveReferenceChannel,
   splitMeasurementConfigPartial,
 } from './measurement-config.js';
-import {
-  SplHistoryData,
-  SplHistoryTracker,
-  SplHistoryWindowSec,
-} from './spl-history.js';
+import { SplHistoryData, SplHistoryTracker, SplHistoryWindowSec } from './spl-history.js';
 import { TransferFunctionAnalyzer } from './transfer-function.js';
 import { BroadbandLevelsSnapshot, BroadbandMeterBank } from './weighting-meters.js';
 
@@ -124,7 +120,7 @@ export class MeasurementPipeline {
     this.splHistory = new SplHistoryTracker(this.config.sampleRate, this.config.splOffsetDb);
     this.feedbackDetector = new FeedbackDetector(
       this.config.feedbackMode ?? 'foh-normal',
-      this.config.feedbackRefMode ?? 'closed-loop-mix'
+      this.config.feedbackRefMode ?? 'closed-loop-mix',
     );
 
     const N = this.config.fftSize;
@@ -256,7 +252,7 @@ export class MeasurementPipeline {
     }
     const { gainLinear, phaseRad } = interpolateCalibrationCurve(
       this.calibrationCurve,
-      this.tf.frequency
+      this.tf.frequency,
     );
     this.calGainLinear = gainLinear;
     this.calPhaseRad = phaseRad;
@@ -311,7 +307,7 @@ export class MeasurementPipeline {
   private buildSourceSnapshot(
     levelsSnapshot: BroadbandLevelsSnapshot,
     exportedSplHistory: SplHistoryData | undefined,
-    feedbackTracks: DetectedFeedbackTrack[]
+    feedbackTracks: DetectedFeedbackTrack[],
   ): SourceData {
     const N = this.config.fftSize;
     const smoothFrac = OCTAVE_SMOOTHING_FRACTIONS[this.config.octaveSmoothing];
@@ -321,12 +317,7 @@ export class MeasurementPipeline {
     let phaseImOut = this.tf.phaseImag;
     if (smoothFrac > 0) {
       smoothMagnitudeOctave(this.tf.module, this.outModule, smoothFrac, this.smoothPrefixA);
-      smoothMagnitudeOctave(
-        this.tf.magnitude,
-        this.outMagnitude,
-        smoothFrac,
-        this.smoothPrefixA
-      );
+      smoothMagnitudeOctave(this.tf.magnitude, this.outMagnitude, smoothFrac, this.smoothPrefixA);
       smoothPhaseOctave(
         this.tf.phaseReal,
         this.tf.phaseImag,
@@ -334,7 +325,7 @@ export class MeasurementPipeline {
         this.outPhaseIm,
         smoothFrac,
         this.smoothPrefixA,
-        this.smoothPrefixB
+        this.smoothPrefixB,
       );
       moduleOut = this.outModule;
       magnitudeOut = this.outMagnitude;
@@ -395,7 +386,11 @@ export class MeasurementPipeline {
   /**
    * Feeds incoming raw time-domain samples for Measurement `samplesM` and Reference `samplesR`.
    */
-  writeSamples(samplesM: Float32Array, samplesR: Float32Array, length: number = samplesM.length): void {
+  writeSamples(
+    samplesM: Float32Array,
+    samplesR: Float32Array,
+    length: number = samplesM.length,
+  ): void {
     const gainLinear =
       Math.pow(10.0, this.config.gainDb / 20.0) * (this.config.invertPolarity ? -1.0 : 1.0);
     const mask = this.bufferMask;
@@ -428,7 +423,7 @@ export class MeasurementPipeline {
     outM: Float32Array,
     outR: Float32Array,
     windowSize: number,
-    delaySamples: number
+    delaySamples: number,
   ): void {
     const mask = this.bufferMask;
     // If delaySamples > 0, Measurement arrives `delaySamples` AFTER Reference,
@@ -453,9 +448,7 @@ export class MeasurementPipeline {
     const N = this.delayFinder.size;
     const bufM = this.delayFinderBufM;
     const bufR = this.delayFinderBufR;
-    const currentDelaySamples = Math.round(
-      (this.config.delayMs * this.config.sampleRate) / 1000.0
-    );
+    const currentDelaySamples = Math.round((this.config.delayMs * this.config.sampleRate) / 1000.0);
 
     this.extractAlignedWindow(bufM, bufR, N, currentDelaySamples);
     const residual = this.delayFinder.processTimeDomain(bufM, bufR, 0);
@@ -479,9 +472,7 @@ export class MeasurementPipeline {
    */
   computeTransform(dtSeconds: number = 0.04): SourceData {
     const N = this.config.fftSize;
-    const currentDelaySamples = Math.round(
-      (this.config.delayMs * this.config.sampleRate) / 1000.0
-    );
+    const currentDelaySamples = Math.round((this.config.delayMs * this.config.sampleRate) / 1000.0);
 
     this.extractAlignedWindow(this.blockM, this.blockR, N, currentDelaySamples);
 
@@ -492,7 +483,7 @@ export class MeasurementPipeline {
       this.specMIm,
       this.specRRe,
       this.specRIm,
-      true
+      true,
     );
 
     const useCal = this.config.calibrationEnabled && this.calGainLinear !== undefined;
@@ -503,7 +494,7 @@ export class MeasurementPipeline {
       this.specRIm,
       dtSeconds,
       useCal ? this.calGainLinear : undefined,
-      useCal ? this.calPhaseRad : undefined
+      useCal ? this.calPhaseRad : undefined,
     );
 
     const deconvSmoothing = this.config.averagingType === 'off' ? 0.0 : 0.75;
@@ -512,7 +503,7 @@ export class MeasurementPipeline {
       this.specMIm,
       this.specRRe,
       this.specRIm,
-      deconvSmoothing
+      deconvSmoothing,
     );
 
     // Every 15 frames (~0.5s) update the wide-range delay finder; otherwise use deconv residual
@@ -531,10 +522,7 @@ export class MeasurementPipeline {
       };
     }
 
-    const hopSamples = Math.max(
-      0,
-      this.totalSamplesWritten - this.lastTransformSamplesWritten
-    );
+    const hopSamples = Math.max(0, this.totalSamplesWritten - this.lastTransformSamplesWritten);
     this.lastTransformSamplesWritten = this.totalSamplesWritten;
 
     const levelsSnapshot = this.meters.getSnapshot(this.splHistory.getRollingLeq());
@@ -568,4 +556,3 @@ export class MeasurementPipeline {
     return this.buildSourceSnapshot(levelsSnapshot, exportedSplHistory, feedbackTracks);
   }
 }
-

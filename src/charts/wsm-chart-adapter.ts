@@ -19,10 +19,7 @@ import {
   type TraceSeries,
 } from '@foh/charts';
 import type { BiquadSpec } from '@foh/dsp';
-import {
-  MAX_VISIBLE_CALLOUT_FLAGS,
-  type DetectedFeedbackTrack,
-} from '../dsp/feedback-detector.js';
+import { MAX_VISIBLE_CALLOUT_FLAGS, type DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import {
   DEFAULT_SPL_ALERT_THRESHOLDS,
   type SplAlertThresholds,
@@ -70,7 +67,7 @@ function getCachedOctaveBands(src: SourceData, bandsPerOctave: 3 | 6 | 12): Octa
       src.freqData.frequency,
       src.freqData.module,
       src.freqData.peakSquared,
-      bandsPerOctave
+      bandsPerOctave,
     );
     byBpo.set(bandsPerOctave, bands);
   }
@@ -79,7 +76,7 @@ function getCachedOctaveBands(src: SourceData, bandsPerOctave: 3 | 6 | 12): Octa
 
 function buildFeedbackCalloutFlags(
   sources: readonly SourceData[],
-  extraTracks?: readonly DetectedFeedbackTrack[]
+  extraTracks?: readonly DetectedFeedbackTrack[],
 ): CalloutFlag[] {
   const allTracks: DetectedFeedbackTrack[] = [];
   for (const src of sources) {
@@ -107,15 +104,9 @@ function buildFeedbackCalloutFlags(
         : `${Math.round(track.frequencyHz)} Hz`;
     const icon = track.state === 'feedback' ? '◆' : track.state === 'ringing' ? '▲' : '●';
     const accentColor =
-      track.state === 'feedback'
-        ? '#ef4444'
-        : track.state === 'ringing'
-          ? '#f59e0b'
-          : '#94a3b8';
+      track.state === 'feedback' ? '#ef4444' : track.state === 'ringing' ? '#f59e0b' : '#94a3b8';
     const opacity =
-      track.state === 'latched'
-        ? Math.max(0.25, 0.85 * track.latchRemainingRatio)
-        : 0.95;
+      track.state === 'latched' ? Math.max(0.25, 0.85 * track.latchRemainingRatio) : 0.95;
 
     const culprit = track.culprit;
     const loopTag =
@@ -149,7 +140,7 @@ function buildFeedbackCalloutFlags(
 function buildSplHistoryTraces(
   sources: readonly SourceData[],
   traceMode: SplHistoryTraceMode,
-  bounds: ChartAxisBounds
+  bounds: ChartAxisBounds,
 ): TraceSeries[] {
   const { xMin, xMax, yMin, yMax } = bounds;
   const traces: TraceSeries[] = [];
@@ -167,7 +158,7 @@ function buildSplHistoryTraces(
         xMax,
         yMin,
         yMax,
-        1.0
+        1.0,
       );
       traces.push({
         id: `${src.id}:leq15m`,
@@ -188,7 +179,7 @@ function buildSplHistoryTraces(
         xMax,
         yMin,
         yMax,
-        0.75
+        0.75,
       );
       traces.push({
         id: `${src.id}:leq1mc`,
@@ -207,7 +198,7 @@ function buildSplHistoryTraces(
         xMax,
         yMin,
         yMax,
-        1.0
+        1.0,
       );
       traces.push({
         id: `${src.id}:leq1ma`,
@@ -227,7 +218,7 @@ function buildSplHistoryTraces(
       xMax,
       yMin,
       yMax,
-      0.32
+      0.32,
     );
     traces.push({
       id: `${src.id}:laf`,
@@ -246,7 +237,7 @@ function buildSplHistoryTraces(
         xMax,
         yMin,
         yMax,
-        1.0
+        1.0,
       );
       traces.push({
         id: `${src.id}:leq1m`,
@@ -266,7 +257,7 @@ function buildSplHistoryTraces(
       xMax,
       yMin,
       yMax,
-      0.45
+      0.45,
     );
     traces.push({
       id: `${src.id}:peak`,
@@ -285,7 +276,7 @@ function buildSplHistoryTraces(
       xMax,
       yMin,
       yMax,
-      0.75
+      0.75,
     );
     traces.push({
       id: `${src.id}:leq1m`,
@@ -304,7 +295,7 @@ function buildSplHistoryTraces(
       xMax,
       yMin,
       yMax,
-      1.0
+      1.0,
     );
     traces.push({
       id: `${src.id}:leq15m`,
@@ -330,11 +321,7 @@ export function buildWsmChartScene(input: WsmChartSceneInput): ChartScene {
   const visibleSources = input.sources.filter((s) => s.visible && s.active);
 
   const xScale =
-    input.plotType === 'spl-history'
-      ? 'relative-time'
-      : meta.isLogX
-        ? 'log'
-        : 'linear';
+    input.plotType === 'spl-history' ? 'relative-time' : meta.isLogX ? 'log' : 'linear';
 
   let traces: TraceSeries[] | undefined;
   let rtaBars: FractionalOctaveBarSeries[] | undefined;
@@ -364,9 +351,7 @@ export function buildWsmChartScene(input: WsmChartSceneInput): ChartScene {
             ? 20 * Math.log10(bands.magnitudes[i]) + src.gainOffsetDb
             : -140;
         peaksDb[i] =
-          bands.peaks[i] > 1e-10
-            ? 20 * Math.log10(bands.peaks[i]) + src.gainOffsetDb
-            : -140;
+          bands.peaks[i] > 1e-10 ? 20 * Math.log10(bands.peaks[i]) + src.gainOffsetDb : -140;
       }
       return {
         id: src.id,
@@ -390,7 +375,7 @@ export function buildWsmChartScene(input: WsmChartSceneInput): ChartScene {
         bounds.yMin,
         bounds.yMax,
         coherenceMode,
-        input.coherenceThreshold
+        input.coherenceThreshold,
       );
       traces.push({
         id: src.id,
@@ -451,7 +436,7 @@ export function buildWsmChartScene(input: WsmChartSceneInput): ChartScene {
 export function buildWsmCursorReadoutModel(
   plotType: PlotType,
   domainX: number,
-  sources: readonly SourceData[]
+  sources: readonly SourceData[],
 ): CursorReadoutModel {
   const ro = computeCursorReadout(plotType, domainX, sources);
 

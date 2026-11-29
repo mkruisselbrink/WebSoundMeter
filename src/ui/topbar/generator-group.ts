@@ -37,10 +37,7 @@ const SHORT_SIGNAL_NAMES: Record<GeneratorSignalType, string> = {
 };
 
 export function renderGeneratorGroup(props: GeneratorGroupProps): TemplateResult {
-  const outputChannelIndices = Array.from(
-    { length: props.availableOutputChannels },
-    (_, i) => i
-  );
+  const outputChannelIndices = Array.from({ length: props.availableOutputChannels }, (_, i) => i);
   const shortSig = SHORT_SIGNAL_NAMES[props.genConfig.type] ?? 'Pink';
   const outSummary =
     props.audioInputMode === 'hardware'
@@ -109,14 +106,14 @@ export function renderGeneratorGroup(props: GeneratorGroupProps): TemplateResult
               .value=${props.genConfig.type}
               @change=${(e: Event) =>
                 props.onGeneratorTypeChange(
-                  (e.target as HTMLSelectElement).value as GeneratorSignalType
+                  (e.target as HTMLSelectElement).value as GeneratorSignalType,
                 )}
             >
               ${Object.entries(GENERATOR_SIGNAL_LABELS).map(
                 ([k, label]) =>
                   html`<option value=${k} ?selected=${props.genConfig.type === k}>
                     ${label}
-                  </option>`
+                  </option>`,
               )}
             </select>
           </div>
@@ -130,65 +127,53 @@ export function renderGeneratorGroup(props: GeneratorGroupProps): TemplateResult
               data-testid="select-generator-level"
               .value=${String(props.genConfig.levelDbFs)}
               @change=${(e: Event) =>
-                props.onGeneratorLevelChange(
-                  Number((e.target as HTMLSelectElement).value)
-                )}
+                props.onGeneratorLevelChange(Number((e.target as HTMLSelectElement).value))}
             >
-              <option value="0" ?selected=${props.genConfig.levelDbFs === 0}>
-                0 dBFS (Hot)
-              </option>
-              <option value="-3" ?selected=${props.genConfig.levelDbFs === -3}>
-                -3 dBFS
-              </option>
-              <option value="-6" ?selected=${props.genConfig.levelDbFs === -6}>
-                -6 dBFS
-              </option>
-              <option value="-12" ?selected=${props.genConfig.levelDbFs === -12}>
-                -12 dBFS
-              </option>
-              <option value="-18" ?selected=${props.genConfig.levelDbFs === -18}>
-                -18 dBFS
-              </option>
-              <option value="-24" ?selected=${props.genConfig.levelDbFs === -24}>
-                -24 dBFS
-              </option>
+              <option value="0" ?selected=${props.genConfig.levelDbFs === 0}>0 dBFS (Hot)</option>
+              <option value="-3" ?selected=${props.genConfig.levelDbFs === -3}>-3 dBFS</option>
+              <option value="-6" ?selected=${props.genConfig.levelDbFs === -6}>-6 dBFS</option>
+              <option value="-12" ?selected=${props.genConfig.levelDbFs === -12}>-12 dBFS</option>
+              <option value="-18" ?selected=${props.genConfig.levelDbFs === -18}>-18 dBFS</option>
+              <option value="-24" ?selected=${props.genConfig.levelDbFs === -24}>-24 dBFS</option>
             </select>
           </div>
 
-          ${props.audioInputMode === 'hardware'
-            ? html`
-                <div class="foh-popover-row">
-                  <label for="wsm-select-generator-output">Hardware Output Channel</label>
-                  <select
-                    id="wsm-select-generator-output"
-                    name="generator-output-channel"
-                    aria-label="Generator Output Channel"
-                    data-testid="select-generator-output-channel"
-                    .value=${String(props.generatorOutputChannel)}
-                    @change=${(e: Event) =>
-                      props.onGeneratorOutputChannelChange(
-                        Number((e.target as HTMLSelectElement).value)
+          ${
+            props.audioInputMode === 'hardware'
+              ? html`
+                  <div class="foh-popover-row">
+                    <label for="wsm-select-generator-output">Hardware Output Channel</label>
+                    <select
+                      id="wsm-select-generator-output"
+                      name="generator-output-channel"
+                      aria-label="Generator Output Channel"
+                      data-testid="select-generator-output-channel"
+                      .value=${String(props.generatorOutputChannel)}
+                      @change=${(e: Event) =>
+                        props.onGeneratorOutputChannelChange(
+                          Number((e.target as HTMLSelectElement).value),
+                        )}
+                    >
+                      <option value="-1" ?selected=${props.generatorOutputChannel === -1}>
+                        Out Ch 1+2
+                      </option>
+                      ${outputChannelIndices.map(
+                        (ch) =>
+                          html`<option
+                            value=${String(ch)}
+                            ?selected=${ch === props.generatorOutputChannel}
+                          >
+                            Out Ch ${ch + 1}
+                          </option>`,
                       )}
-                  >
-                    <option value="-1" ?selected=${props.generatorOutputChannel === -1}>
-                      Out Ch 1+2
-                    </option>
-                    ${outputChannelIndices.map(
-                      (ch) =>
-                        html`<option
-                          value=${String(ch)}
-                          ?selected=${ch === props.generatorOutputChannel}
-                        >
-                          Out Ch ${ch + 1}
-                        </option>`
-                    )}
-                    <option value="-2" ?selected=${props.generatorOutputChannel === -2}>
-                      Mute Out
-                    </option>
-                  </select>
-                </div>
-              `
-            : nothing}
+                      <option value="-2" ?selected=${props.generatorOutputChannel === -2}>
+                        Mute Out
+                      </option>
+                    </select>
+                  </div>
+                `
+              : nothing
+          }
         </div>
       </div>
     </div>

@@ -174,7 +174,7 @@ export function buildSplSeriesVertices(
   xMax: number,
   yMin: number,
   yMax: number,
-  alpha: number = 1.0
+  alpha: number = 1.0,
 ): TraceVertexBuffer {
   return buildTraceNdcVertices({
     x: timeSec,
@@ -194,7 +194,7 @@ export function buildTraceVertices(
   yMin: number,
   yMax: number,
   coherenceModeOrEnabled: boolean | CoherenceBlankingMode = 'alpha',
-  coherenceThreshold: number = 0.35
+  coherenceThreshold: number = 0.35,
 ): TraceVertexBuffer {
   const meta = PLOT_METADATA[plotType];
 
@@ -211,7 +211,7 @@ export function buildTraceVertices(
       xMax,
       yMin,
       yMax,
-      1.0
+      1.0,
     );
   }
 
@@ -220,8 +220,7 @@ export function buildTraceVertices(
     const n = td.length;
     const xArr = new Float32Array(n);
     const yArr = new Float32Array(n);
-    const gainLinear =
-      source.gainOffsetDb !== 0 ? Math.pow(10.0, source.gainOffsetDb / 20.0) : 1.0;
+    const gainLinear = source.gainOffsetDb !== 0 ? Math.pow(10.0, source.gainOffsetDb / 20.0) : 1.0;
     const polSign = source.invertPolarity ? -1.0 : 1.0;
     const delayShift = source.delayOffsetMs;
 
@@ -287,13 +286,7 @@ export function buildTraceVertices(
       const df = f - prevBin.frequency;
       yArr[k] =
         df > 0
-          ? computeBinGroupDelayMs(
-              df,
-              bin.phaseRe,
-              bin.phaseIm,
-              prevBin.phaseRe,
-              prevBin.phaseIm
-            )
+          ? computeBinGroupDelayMs(df, bin.phaseRe, bin.phaseIm, prevBin.phaseRe, prevBin.phaseIm)
           : 0;
     }
   }
@@ -330,7 +323,7 @@ export interface CursorAcousticReadout {
 export function computeCursorReadout(
   plotType: PlotType,
   xValue: number,
-  sources: readonly SourceData[]
+  sources: readonly SourceData[],
 ): CursorAcousticReadout {
   const meta = PLOT_METADATA[plotType];
   const visibleSources = sources.filter((s) => s.visible && s.active);
@@ -449,7 +442,7 @@ export function computeCursorReadout(
         bin.phaseRe,
         bin.phaseIm,
         prevBin.phaseRe,
-        prevBin.phaseIm
+        prevBin.phaseIm,
       );
       formattedValue = `${yValue.toFixed(2)} ms`;
     }

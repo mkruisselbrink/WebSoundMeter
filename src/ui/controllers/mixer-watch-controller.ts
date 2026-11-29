@@ -39,9 +39,7 @@ export class MixerWatchController {
 
   private readonly listeners = new Set<() => void>();
 
-  constructor(
-    private readonly onConfigChange: (nextConfig: MixerWatchSessionConfig) => void
-  ) {}
+  constructor(private readonly onConfigChange: (nextConfig: MixerWatchSessionConfig) => void) {}
 
   public subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -172,12 +170,7 @@ export class MixerWatchController {
     const prof = this.library.profiles.find((p) => p.id === profileId);
     if (!prof) return;
     if (dev.deviceId || dev.deviceLabel) {
-      this.library = bindProfileToDevice(
-        this.library,
-        prof.id,
-        dev.deviceId,
-        dev.deviceLabel
-      );
+      this.library = bindProfileToDevice(this.library, prof.id, dev.deviceId, dev.deviceLabel);
       saveMixerPatchLibrary(this.library);
     }
     this.applyUpdate({
@@ -187,11 +180,7 @@ export class MixerWatchController {
     });
   }
 
-  public selectMixerDevice(
-    mode: MixerDeviceMode,
-    deviceId: string,
-    deviceLabel: string
-  ): void {
+  public selectMixerDevice(mode: MixerDeviceMode, deviceId: string, deviceLabel: string): void {
     const matched = findAffinityProfileForDevice(this.library, deviceId, deviceLabel);
     const nextPatch = matched
       ? hydrateMixerPatchData(matched, Math.max(16, matched.channels.length))

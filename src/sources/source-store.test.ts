@@ -8,17 +8,14 @@ import {
   createEmptyFrequencyDomainData,
   createEmptyTimeDomainData,
 } from './source-data.js';
-import {
-  SourcePersistenceAdapter,
-  SourceStore,
-} from './source-store.js';
+import { SourcePersistenceAdapter, SourceStore } from './source-store.js';
 import { UnionSourceConfig } from './union-source.js';
 
 function createMockLiveFrame(
   id: string = 'live-measurement',
   name: string = 'Live Measurement',
   magValue: number = 1.0,
-  sampleRate = 48000
+  sampleRate = 48000,
 ): SourceData {
   const freqData = createEmptyFrequencyDomainData(65, sampleRate);
   freqData.magnitude.fill(magValue);
@@ -313,12 +310,8 @@ describe('SourceStore', () => {
     store.setLiveFrames([enrichedFoh], stageOnlyTracks);
     // 2480/2481 Hz merged in-place (not duplicated!), plus 630 Hz stage-only track = 2 log items total
     expect(store.getFeedbackRingLog()).toHaveLength(2);
-    const voxEntry = store
-      .getFeedbackRingLog()
-      .find((t) => t.isoBandHz === 2500)!;
-    const gtrEntry = store
-      .getFeedbackRingLog()
-      .find((t) => t.isoBandHz === 630)!;
+    const voxEntry = store.getFeedbackRingLog().find((t) => t.isoBandHz === 2500)!;
+    const gtrEntry = store.getFeedbackRingLog().find((t) => t.isoBandHz === 630)!;
     expect(voxEntry.culprit?.channelName).toBe('Stage Vox 2');
 
     // Applying Notch EQ creates separate Virtual EQ cheat-sheets per culprit channel

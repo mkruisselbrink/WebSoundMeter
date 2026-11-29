@@ -5,10 +5,7 @@ import { formatQueryString, parseSearchParams, syncBrowserQueryString } from '@f
 import { PLOT_METADATA, PlotType } from '../charts/plot-types.js';
 import { InputSourceMode } from '../dsp/dsp.worker.js';
 import { SIMULATOR_PRESETS, SimulatorPresetId } from '../dsp/synthetic-rig.js';
-import {
-  MeterIntegrationTime,
-  WeightingCurve,
-} from '../dsp/weighting-meters.js';
+import { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
 import type { LayoutPreset } from './app-shell.js';
 
 export type WorkspaceMode = 'tuning' | 'show';
@@ -38,7 +35,7 @@ const VALID_TIMES = new Set<MeterIntegrationTime>(['Fast', 'Slow', 'Impulse']);
 
 export function plotsForLayoutPreset(
   preset: LayoutPreset,
-  currentFirstPlot: PlotType = 'magnitude'
+  currentFirstPlot: PlotType = 'magnitude',
 ): PlotType[] {
   switch (preset) {
     case 'tf-dual':
@@ -76,7 +73,7 @@ function isValidSimulatorPreset(value: string): value is SimulatorPresetId {
 
 export function parseUrlViewState(
   search: string,
-  fallback: Partial<UrlViewState> = {}
+  fallback: Partial<UrlViewState> = {},
 ): UrlViewState {
   const base: UrlViewState = {
     ...DEFAULT_URL_VIEW_STATE,
@@ -115,9 +112,7 @@ export function parseUrlViewState(
 
   const rawPreset = params.get('preset');
   const simulatorPreset: SimulatorPresetId =
-    rawPreset && isValidSimulatorPreset(rawPreset)
-      ? rawPreset
-      : base.simulatorPreset;
+    rawPreset && isValidSimulatorPreset(rawPreset) ? rawPreset : base.simulatorPreset;
 
   let splWeighting = base.splWeighting;
   let splTime = base.splTime;
@@ -198,7 +193,7 @@ export function serializeUrlViewState(state: UrlViewState): string {
 
 export function syncBrowserUrlState(
   state: UrlViewState,
-  mode: 'push' | 'replace' = 'replace'
+  mode: 'push' | 'replace' = 'replace',
 ): void {
   syncBrowserQueryString(serializeUrlViewState(state), mode);
 }

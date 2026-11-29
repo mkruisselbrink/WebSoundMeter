@@ -9,10 +9,7 @@ import {
 } from '../../audio/audio-engine.js';
 import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
 import type { InputSourceMode } from '../../dsp/dsp-worker-protocol.js';
-import {
-  DEFAULT_GENERATOR_CONFIG,
-  SignalGeneratorConfig,
-} from '../../dsp/signal-generator.js';
+import { DEFAULT_GENERATOR_CONFIG, SignalGeneratorConfig } from '../../dsp/signal-generator.js';
 import type { SplHistoryWindowSec } from '../../dsp/spl-history.js';
 import { CalibrationManager } from '../../sources/calibration-manager.js';
 import {
@@ -27,10 +24,7 @@ import {
 } from '../../sources/workspace-session.js';
 import { ScreenWakeLockController } from '../wake-lock.js';
 import { WorkspaceLayoutController } from '../workspace-store.js';
-import {
-  MixerDeviceIdentity,
-  MixerWatchController,
-} from './mixer-watch-controller.js';
+import { MixerDeviceIdentity, MixerWatchController } from './mixer-watch-controller.js';
 
 /**
  * Stateful audio, hardware routing, warm-pause / disconnect standby, calibration,
@@ -92,7 +86,7 @@ export class AudioSessionController {
   constructor(
     public readonly workspace: WorkspaceLayoutController,
     public readonly sourceStore: SourceStore,
-    public readonly mixerWatch: MixerWatchController
+    public readonly mixerWatch: MixerWatchController,
   ) {}
 
   public subscribe(listener: () => void): () => void {
@@ -116,7 +110,7 @@ export class AudioSessionController {
 
   public connect(
     session: WorkspaceSessionSnapshot,
-    initialSimulatorPreset: LiveMeasurementSlotConfig['simulatorPreset']
+    initialSimulatorPreset: LiveMeasurementSlotConfig['simulatorPreset'],
   ): void {
     this.selectedDeviceId = session.hardwareRouting.selectedDeviceId;
     this.selectedDeviceLabel = session.hardwareRouting.selectedDeviceLabel;
@@ -128,7 +122,7 @@ export class AudioSessionController {
     const hydratedSlots = session.liveSlots.map((slot, idx) =>
       idx === 0 && this.workspace.audioInputMode === 'simulator'
         ? { ...slot, simulatorPreset: initialSimulatorPreset }
-        : slot
+        : slot,
     );
 
     this.engine = new AudioEngine();
@@ -137,8 +131,7 @@ export class AudioSessionController {
     void this.engine.setMixerWatchConfig(this.mixerWatch.config);
 
     const safeGenConfig =
-      this.workspace.workspaceMode === 'show' &&
-      this.workspace.audioInputMode === 'hardware'
+      this.workspace.workspaceMode === 'show' && this.workspace.audioInputMode === 'hardware'
         ? { ...session.genConfig, enabled: false }
         : session.genConfig;
     this.engine.updateGeneratorConfig(safeGenConfig);
@@ -177,11 +170,7 @@ export class AudioSessionController {
 
     this.engine.onSplCsvExported((csvText: string) => {
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      downloadTextFile(
-        csvText,
-        `websoundmeter-spl-log-${stamp}.csv`,
-        'text/csv;charset=utf-8'
-      );
+      downloadTextFile(csvText, `websoundmeter-spl-log-${stamp}.csv`, 'text/csv;charset=utf-8');
     });
 
     void this.hydratePersistentStores();
@@ -205,10 +194,7 @@ export class AudioSessionController {
       window.removeEventListener('pointerdown', this.gestureAudioRecoveryHandler);
     }
     if (typeof document !== 'undefined') {
-      document.removeEventListener(
-        'visibilitychange',
-        this.foregroundAudioRecoveryHandler
-      );
+      document.removeEventListener('visibilitychange', this.foregroundAudioRecoveryHandler);
     }
     this.wakeLock.dispose();
     this.engine?.dispose();
@@ -229,9 +215,7 @@ export class AudioSessionController {
   }
 
   public persistState(urlMode: 'push' | 'replace' | 'none' = 'replace'): void {
-    const activeSlot = this.engine?.getLiveSlot(
-      this.sourceStore.getActiveLiveSourceId()
-    );
+    const activeSlot = this.engine?.getLiveSlot(this.sourceStore.getActiveLiveSourceId());
     const currentSlots = [...(this.engine?.getLiveSlots() ?? [])];
 
     this.workspace.persist({
@@ -257,9 +241,7 @@ export class AudioSessionController {
   }
 
   public syncWakeLock(): void {
-    void this.wakeLock.setDesired(
-      this.workspace.workspaceMode === 'show' && !this.isPaused
-    );
+    void this.wakeLock.setDesired(this.workspace.workspaceMode === 'show' && !this.isPaused);
   }
 
   public enforceShowHardwareGeneratorInterlock(): void {
@@ -360,17 +342,14 @@ export class AudioSessionController {
 
   public readonly selectInputSource = async (
     mode: InputSourceMode,
-    deviceId: string
+    deviceId: string,
   ): Promise<void> => {
     if (!this.engine) return;
     const modeChanged = this.workspace.audioInputMode !== mode;
     this.workspace.audioInputMode = mode;
     this.audioStatusError = '';
     if (mode === 'hardware') {
-      if (
-        (modeChanged || this.workspace.workspaceMode === 'show') &&
-        this.genConfig.enabled
-      ) {
+      if ((modeChanged || this.workspace.workspaceMode === 'show') && this.genConfig.enabled) {
         this.updateGenerator({ enabled: false });
       }
       this.selectedDeviceId = deviceId;
@@ -390,16 +369,14 @@ export class AudioSessionController {
         this.audioDevices = await this.engine.listInputDevices();
         this.availableChannels = this.engine.getAvailableChannels();
         this.availableOutputChannels = this.engine.getAvailableOutputChannels();
-        const activeDev = this.audioDevices.find(
-          (d) => d.deviceId === this.selectedDeviceId
-        );
+        const activeDev = this.audioDevices.find((d) => d.deviceId === this.selectedDeviceId);
         if (activeDev) {
           this.selectedDeviceLabel = activeDev.label;
         }
         if (this.mixerWatch.config.deviceMode === 'follow-main') {
           this.mixerWatch.maybeRecallProfileForDevice(
             this.selectedDeviceId,
-            this.selectedDeviceLabel
+            this.selectedDeviceLabel,
           );
         }
       }
@@ -416,9 +393,7 @@ export class AudioSessionController {
     this.notify();
   };
 
-  public readonly disconnectHardware = (
-    reason: 'manual' | 'auto-idle' = 'manual'
-  ): void => {
+  public readonly disconnectHardware = (reason: 'manual' | 'auto-idle' = 'manual'): void => {
     if (this.workspace.audioInputMode !== 'hardware' || !this.engine) return;
     this.clearPauseAutoReleaseTimer();
     this.engine.disconnectHardwareStreams();
@@ -524,7 +499,7 @@ export class AudioSessionController {
         LiveMeasurementSlotConfig,
         'name' | 'simulatorPreset' | 'measurementChannel' | 'referenceChannel' | 'visible'
       >
-    >
+    >,
   ): void {
     this.engine?.updateLiveSlot(slotId, partial);
     this.persistState(partial.simulatorPreset !== undefined ? 'push' : 'none');
@@ -544,7 +519,7 @@ export class AudioSessionController {
 
   public updateMeasurementConfig(
     partial: Partial<MeasurementPipelineConfig>,
-    slotId: string
+    slotId: string,
   ): void {
     this.engine?.updateMeasurementConfig(partial, slotId);
     this.persistState('none');

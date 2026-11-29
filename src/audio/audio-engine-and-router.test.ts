@@ -213,19 +213,16 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
         config: { ...engine.getMeasurementConfig(secondSlot.id), delayMs: 8.5 },
       },
     } as MessageEvent);
-    expect(cfgSpy).toHaveBeenCalledWith(
-      secondSlot.id,
-      expect.objectContaining({ delayMs: 8.5 })
-    );
+    expect(cfgSpy).toHaveBeenCalledWith(secondSlot.id, expect.objectContaining({ delayMs: 8.5 }));
 
     // Remove second live slot
     engine.removeLiveSlot(secondSlot.id);
     expect(engine.getLiveSlots()).toHaveLength(1);
 
     // If getUserMedia fails, AudioEngine reverts to simulator mode
-    (globalThis.navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
-      new Error('Permission denied')
-    );
+    (
+      globalThis.navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>
+    ).mockRejectedValueOnce(new Error('Permission denied'));
     await expect(engine.setInputMode('hardware')).rejects.toThrow('Permission denied');
     expect(engine.getInputMode()).toBe('simulator');
 
@@ -238,16 +235,13 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
     expect(slot1.referenceChannel).toBe(REFERENCE_CHANNEL_GLOBAL);
     expect(engine.getGlobalReferenceChannel()).toBe(1);
     expect(
-      resolveEffectiveReferenceChannel(
-        slot1.referenceChannel,
-        engine.getGlobalReferenceChannel()
-      )
+      resolveEffectiveReferenceChannel(slot1.referenceChannel, engine.getGlobalReferenceChannel()),
     ).toBe(1);
 
     // Update shared transform/averaging parameter on slot1 -> new slot inherits it
     engine.updateMeasurementConfig(
       { fftSize: 16384, octaveSmoothing: '1/12', delayMs: 4.2 },
-      slot1.id
+      slot1.id,
     );
     const slot2 = engine.addLiveSlot({ name: 'FOH Mic 2', measurementChannel: 2 });
     expect(engine.getMeasurementConfig(slot2.id).fftSize).toBe(16384);
@@ -256,10 +250,7 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
     expect(engine.getMeasurementConfig(slot2.id).delayMs).toBe(0);
 
     // Updating a shared setting from slot2 propagates to slot1, while per-slot gainDb stays on slot2
-    engine.updateMeasurementConfig(
-      { windowType: 'blackman-harris', gainDb: 6.5 },
-      slot2.id
-    );
+    engine.updateMeasurementConfig({ windowType: 'blackman-harris', gainDb: 6.5 }, slot2.id);
     expect(engine.getMeasurementConfig(slot1.id).windowType).toBe('blackman-harris');
     expect(engine.getMeasurementConfig(slot2.id).windowType).toBe('blackman-harris');
     expect(engine.getMeasurementConfig(slot1.id).gainDb).toBe(0);
@@ -323,7 +314,9 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
     const gumSpy = vi
       .fn()
       // 1st call fails because yesterday's saved iPadOS deviceId rotated
-      .mockRejectedValueOnce(Object.assign(new Error('Stale device'), { name: 'OverconstrainedError' }))
+      .mockRejectedValueOnce(
+        Object.assign(new Error('Stale device'), { name: 'OverconstrainedError' }),
+      )
       // 2nd call succeeds with raw default input
       .mockImplementation(async () => ({
         getAudioTracks: () => [
@@ -389,9 +382,7 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
           primaryTrackState = 'ended';
         }
         return {
-          getAudioTracks: () => [
-            { readyState: 'live', getSettings: () => ({ channelCount: 32 }) },
-          ],
+          getAudioTracks: () => [{ readyState: 'live', getSettings: () => ({ channelCount: 32 }) }],
           getTracks: () => [{ stop: vi.fn() }],
         };
       }
@@ -441,7 +432,7 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
       expect.objectContaining({
         type: 'sync-mixer-watch',
         useSeparateRingBuffer: true,
-      })
+      }),
     );
 
     // 2. Single-route mobile OS preemption: opening a second device ends primary track -> recovers primary & falls back to follow-main

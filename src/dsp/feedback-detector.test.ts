@@ -14,11 +14,7 @@ import {
   MAX_ACTIVE_TRACKS_PER_SLOT,
 } from './feedback-detector.js';
 import { SignalGenerator } from './signal-generator.js';
-import {
-  SIMULATOR_PRESETS,
-  SimulatorRigConfig,
-  SyntheticAcousticRig,
-} from './synthetic-rig.js';
+import { SIMULATOR_PRESETS, SimulatorRigConfig, SyntheticAcousticRig } from './synthetic-rig.js';
 import { TransferFunctionAnalyzer } from './transfer-function.js';
 
 describe('FeedbackDetector & Acoustic Utility Mappers', () => {

@@ -24,7 +24,7 @@ export interface SplChronologicalRow {
 export function extractChronologicalRows(
   tierB: TierBRingBuffers,
   splOffsetDb: number,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): SplChronologicalRow[] {
   const n = tierB.count;
   const startIdx = (tierB.head - n + SPL_TIER_B_CAPACITY) % SPL_TIER_B_CAPACITY;
@@ -64,7 +64,7 @@ export function formatSplHistoryCsv(
     slotName: string;
     tracker: { getChronologicalRows(nowMs?: number): SplChronologicalRow[] };
   }>,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): string {
   const header =
     'timestamp_iso,elapsed_sec,slot_id,slot_name,laf_db,lcf_db,laeq_1m_db,lceq_1m_db,laeq_5m_db,laeq_15m_db,laeq_60m_db,lpeak_db';
@@ -88,7 +88,7 @@ export function formatSplHistoryCsv(
           r.laeq15mDb.toFixed(1),
           r.laeq60mDb.toFixed(1),
           r.lpeakDb.toFixed(1),
-        ].join(',')
+        ].join(','),
       );
     }
   }

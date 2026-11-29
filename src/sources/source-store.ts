@@ -4,10 +4,7 @@
 import { BiquadSpec } from '@foh/dsp';
 import { ReactiveUndoStore } from '@foh/state';
 import { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
-import {
-  applyFeedbackNotchToEqList,
-  synthesizeRoomMatchEqBands,
-} from './auto-eq-matcher.js';
+import { applyFeedbackNotchToEqList, synthesizeRoomMatchEqBands } from './auto-eq-matcher.js';
 import { DerivedSourceEvaluator } from './derived-source-evaluator.js';
 import {
   EqualizerSourceConfig,
@@ -18,10 +15,7 @@ import {
   normalizeEqSourceConfig,
   syncEqConfigWithBands,
 } from './eq-source.js';
-import {
-  LiveTelemetryFeed,
-  type SetLiveFramesOptions,
-} from './live-telemetry-feed.js';
+import { LiveTelemetryFeed, type SetLiveFramesOptions } from './live-telemetry-feed.js';
 import {
   deleteEqSourceFromDb,
   deleteStoredTraceFromDb,
@@ -94,7 +88,7 @@ function updateInList<T extends { id: string }>(
   list: readonly T[],
   id: string,
   updater: (item: T) => T,
-  onPersist?: (updated: T) => void | Promise<void>
+  onPersist?: (updated: T) => void | Promise<void>,
 ): T[] {
   return list.map((item) => {
     if (item.id !== id) return item;
@@ -108,7 +102,7 @@ function syncCollectionDiff<T extends { id: string }>(
   prev: readonly T[],
   next: readonly T[],
   save?: (item: T) => void | Promise<void>,
-  remove?: (id: string) => void | Promise<void>
+  remove?: (id: string) => void | Promise<void>,
 ): void {
   const nextIds = new Set(next.map((item) => item.id));
   for (const item of prev) {
@@ -189,25 +183,25 @@ export class SourceStore {
 
   private syncAuthoredDiffToPersistence(
     prev: AuthoredSourcesState,
-    next: AuthoredSourcesState
+    next: AuthoredSourcesState,
   ): void {
     syncCollectionDiff(
       prev.storedSources,
       next.storedSources,
       this.persistence.save,
-      this.persistence.remove
+      this.persistence.remove,
     );
     syncCollectionDiff(
       prev.eqSources,
       next.eqSources,
       this.persistence.saveEq,
-      this.persistence.removeEq
+      this.persistence.removeEq,
     );
     syncCollectionDiff(
       prev.unionSources,
       next.unionSources,
       this.persistence.saveUnion,
-      this.persistence.removeUnion
+      this.persistence.removeUnion,
     );
   }
 
@@ -229,9 +223,7 @@ export class SourceStore {
     const [loadedStored, loadedEq, loadedUnion] = await Promise.all([
       this.persistence.loadAll(),
       this.persistence.loadAllEq ? this.persistence.loadAllEq() : Promise.resolve([]),
-      this.persistence.loadAllUnion
-        ? this.persistence.loadAllUnion()
-        : Promise.resolve([]),
+      this.persistence.loadAllUnion ? this.persistence.loadAllUnion() : Promise.resolve([]),
     ]);
 
     let changed = false;
@@ -239,11 +231,10 @@ export class SourceStore {
       this.authoredStore.replace(
         {
           storedSources: loadedStored.length > 0 ? loadedStored : this.storedSources,
-          eqSources:
-            loadedEq.length > 0 ? loadedEq.map(normalizeEqSourceConfig) : this.eqSources,
+          eqSources: loadedEq.length > 0 ? loadedEq.map(normalizeEqSourceConfig) : this.eqSources,
           unionSources: loadedUnion.length > 0 ? loadedUnion : this.unionSources,
         },
-        false
+        false,
       );
       changed = true;
     }
@@ -266,8 +257,7 @@ export class SourceStore {
       this.eqSources.some((s) => s.id === this.selectedSourceId) ||
       this.unionSources.some((s) => s.id === this.selectedSourceId);
     if (!exists) {
-      this.selectedSourceId =
-        this.telemetry.getLiveSources()[0]?.id ?? 'live-measurement';
+      this.selectedSourceId = this.telemetry.getLiveSources()[0]?.id ?? 'live-measurement';
       return true;
     }
     return false;
@@ -299,8 +289,7 @@ export class SourceStore {
   removeLiveSource(id: string): void {
     this.telemetry.removeLiveSource(id);
     if (this.selectedSourceId === id) {
-      this.selectedSourceId =
-        this.telemetry.getLiveSources()[0]?.id ?? 'live-measurement';
+      this.selectedSourceId = this.telemetry.getLiveSources()[0]?.id ?? 'live-measurement';
     }
     this.notify('selection');
   }
@@ -330,7 +319,7 @@ export class SourceStore {
   setLiveFrames(
     frames: readonly SourceData[],
     mixerOnlyTracks?: readonly DetectedFeedbackTrack[],
-    options?: SetLiveFramesOptions
+    options?: SetLiveFramesOptions,
   ): void {
     this.telemetry.setLiveFrames(frames, mixerOnlyTracks, options);
     this.notify('live');
@@ -362,7 +351,7 @@ export class SourceStore {
         s.eqSources,
         track,
         () => generateShortId('eq'),
-        fallbackLiveId
+        fallbackLiveId,
       );
       appliedId = eqId;
       void this.persistence.saveEq?.(updatedEq);
@@ -385,7 +374,7 @@ export class SourceStore {
       this.telemetry.getLiveSources(),
       this.storedSources,
       this.eqSources,
-      this.unionSources
+      this.unionSources,
     );
   }
 
@@ -397,8 +386,7 @@ export class SourceStore {
     const target = candidate ?? this.getLiveSource();
     if (!target) return null;
 
-    const hasSignal =
-      target.levels !== undefined || target.freqData.magnitude.some((v) => v !== 0);
+    const hasSignal = target.levels !== undefined || target.freqData.magnitude.some((v) => v !== 0);
     if (!hasSignal) return null;
 
     const captureNum = this.storedSources.length + 1;
@@ -412,7 +400,7 @@ export class SourceStore {
     const captured = cloneSourceDataAsStored(
       target,
       capturedName,
-      DEFAULT_SOURCE_PALETTE[paletteIdx]
+      DEFAULT_SOURCE_PALETTE[paletteIdx],
     );
 
     return this.addStoredSource(captured);
@@ -459,7 +447,7 @@ export class SourceStore {
   updateStoredSource(
     id: string,
     partial: Partial<Pick<SourceData, 'name' | 'gainOffsetDb' | 'delayOffsetMs'>>,
-    txKey?: string
+    txKey?: string,
   ): void {
     this.authoredStore.update(
       (s) => ({
@@ -468,10 +456,10 @@ export class SourceStore {
           s.storedSources,
           id,
           (item) => ({ ...item, ...partial }),
-          this.persistence.save
+          this.persistence.save,
         ),
       }),
-      txKey
+      txKey,
     );
     this.notify('authored');
   }
@@ -489,7 +477,7 @@ export class SourceStore {
           s.storedSources,
           id,
           (item) => ({ ...item, visible }),
-          this.persistence.save
+          this.persistence.save,
         ),
       }));
     } else if (id.startsWith('eq-')) {
@@ -499,7 +487,7 @@ export class SourceStore {
           s.eqSources,
           id,
           (item) => ({ ...item, visible }),
-          this.persistence.saveEq
+          this.persistence.saveEq,
         ),
       }));
     } else if (id.startsWith('union-')) {
@@ -509,7 +497,7 @@ export class SourceStore {
           s.unionSources,
           id,
           (item) => ({ ...item, visible }),
-          this.persistence.saveUnion
+          this.persistence.saveUnion,
         ),
       }));
     }
@@ -568,11 +556,11 @@ export class SourceStore {
         eqId,
         (eq) => {
           const target = eq.targetSourceId
-            ? allSources.find((src) => src.id === eq.targetSourceId) ?? null
+            ? (allSources.find((src) => src.id === eq.targetSourceId) ?? null)
             : null;
           return syncEqConfigWithBands(eq, synthesizeRoomMatchEqBands(target));
         },
-        this.persistence.saveEq
+        this.persistence.saveEq,
       ),
     }));
     this.notify('authored');
@@ -585,7 +573,7 @@ export class SourceStore {
         s.eqSources,
         eqId,
         (item) => ({ ...item, targetSourceId }),
-        this.persistence.saveEq
+        this.persistence.saveEq,
       ),
     }));
     this.notify('authored');
@@ -599,20 +587,15 @@ export class SourceStore {
           s.eqSources,
           eqId,
           (eq) => applyPatchToEqConfig(eq, patch),
-          this.persistence.saveEq
+          this.persistence.saveEq,
         ),
       }),
-      txKey
+      txKey,
     );
     this.notify('authored');
   }
 
-  updateEqBand(
-    eqId: string,
-    bandIdx: number,
-    partial: Partial<BiquadSpec>,
-    txKey?: string
-  ): void {
+  updateEqBand(eqId: string, bandIdx: number, partial: Partial<BiquadSpec>, txKey?: string): void {
     this.authoredStore.update(
       (s) => ({
         ...s,
@@ -622,22 +605,17 @@ export class SourceStore {
           (eq) =>
             syncEqConfigWithBands(
               eq,
-              eq.bands.map((b, i) => (i === bandIdx ? { ...b, ...partial } : b))
+              eq.bands.map((b, i) => (i === bandIdx ? { ...b, ...partial } : b)),
             ),
-          this.persistence.saveEq
+          this.persistence.saveEq,
         ),
       }),
-      txKey
+      txKey,
     );
     this.notify('authored');
   }
 
-  dragActiveEqBand(
-    bandIndex: number,
-    frequency: number,
-    gainDb: number,
-    q?: number
-  ): void {
+  dragActiveEqBand(bandIndex: number, frequency: number, gainDb: number, q?: number): void {
     const activeEq =
       this.eqSources.find((eq) => eq.id === this.selectedSourceId) ?? this.eqSources[0];
     if (!activeEq) return;
@@ -648,16 +626,14 @@ export class SourceStore {
         eqSources: s.eqSources.map((eq) => {
           if (eq.id !== activeEq.id) return eq;
           const bands = eq.bands.map((b, i) =>
-            i === bandIndex
-              ? { ...b, frequency, gainDb, ...(q !== undefined ? { q } : {}) }
-              : b
+            i === bandIndex ? { ...b, frequency, gainDb, ...(q !== undefined ? { q } : {}) } : b,
           );
           const updated = syncEqConfigWithBands(eq, bands);
           this.scheduleDebouncedEqSave(updated);
           return updated;
         }),
       }),
-      `drag-eq-${activeEq.id}-${bandIndex}`
+      `drag-eq-${activeEq.id}-${bandIndex}`,
     );
     this.notify('authored');
   }
@@ -737,7 +713,7 @@ export class SourceStore {
 
   updateUnionSource(
     unionId: string,
-    partial: Partial<Pick<UnionSourceConfig, 'operation' | 'sourceIds'>>
+    partial: Partial<Pick<UnionSourceConfig, 'operation' | 'sourceIds'>>,
   ): void {
     this.authoredStore.update((s) => ({
       ...s,
@@ -745,7 +721,7 @@ export class SourceStore {
         s.unionSources,
         unionId,
         (u) => ({ ...u, ...partial }),
-        this.persistence.saveUnion
+        this.persistence.saveUnion,
       ),
     }));
     this.notify('authored');

@@ -90,7 +90,7 @@ describe('capture-worklet and multi-slot dsp.worker', () => {
     expect(reader.availableRead()).toBe(128);
     const outChannels = Array.from(
       { length: TOTAL_RING_BUFFER_SLOTS },
-      () => new Float32Array(128)
+      () => new Float32Array(128),
     );
     reader.read(outChannels, 128);
     expect(outChannels[0][0]).toBeCloseTo(0.25, 5);
@@ -204,9 +204,7 @@ describe('capture-worklet and multi-slot dsp.worker', () => {
       },
     } as MessageEvent);
     expect(
-      postedMessages.some(
-        (m) => m.type === 'measurement-config-updated' && m.slotId === 'live-2'
-      )
+      postedMessages.some((m) => m.type === 'measurement-config-updated' && m.slotId === 'live-2'),
     ).toBe(true);
 
     // Loading calibration on 'live-2' posts calibration-loaded with slotId
@@ -219,18 +217,16 @@ describe('capture-worklet and multi-slot dsp.worker', () => {
       },
     } as MessageEvent);
     expect(
-      postedMessages.some(
-        (m) => m.type === 'calibration-loaded' && m.slotId === 'live-2'
-      )
+      postedMessages.some((m) => m.type === 'calibration-loaded' && m.slotId === 'live-2'),
     ).toBe(true);
 
     // Apply estimated delay & clear calibration on 'live-2'
     selfObj.onmessage({
       data: { type: 'find-delay', slotId: 'live-2' },
     } as MessageEvent);
-    expect(
-      postedMessages.some((m) => m.type === 'delay-found' && m.slotId === 'live-2')
-    ).toBe(true);
+    expect(postedMessages.some((m) => m.type === 'delay-found' && m.slotId === 'live-2')).toBe(
+      true,
+    );
     selfObj.onmessage({
       data: { type: 'apply-estimated-delay', slotId: 'live-2' },
     } as MessageEvent);

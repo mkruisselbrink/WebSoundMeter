@@ -2,10 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { OctaveSmoothingType, WindowFunctionType } from '@foh/dsp';
-import type {
-  FeedbackReferenceMode,
-  FeedbackSensitivityMode,
-} from './feedback-detector.js';
+import type { FeedbackReferenceMode, FeedbackSensitivityMode } from './feedback-detector.js';
 import type { AveragingType, TransferEstimatorType } from './transfer-function.js';
 
 export type InputPreFilterType = 'Z' | 'A' | 'C' | 'notch-1k';
@@ -65,11 +62,9 @@ export const REFERENCE_CHANNEL_GLOBAL = -2;
 
 export function resolveEffectiveReferenceChannel(
   slotRefChannel: number,
-  globalRefChannel: number
+  globalRefChannel: number,
 ): number {
-  return slotRefChannel === REFERENCE_CHANNEL_GLOBAL
-    ? globalRefChannel
-    : slotRefChannel;
+  return slotRefChannel === REFERENCE_CHANNEL_GLOBAL ? globalRefChannel : slotRefChannel;
 }
 
 export const SHARED_MEASUREMENT_CONFIG_KEYS = [
@@ -84,9 +79,7 @@ export const SHARED_MEASUREMENT_CONFIG_KEYS = [
   'octaveSmoothing',
 ] as const;
 
-export function splitMeasurementConfigPartial(
-  partial: Partial<MeasurementPipelineConfig>
-): {
+export function splitMeasurementConfigPartial(partial: Partial<MeasurementPipelineConfig>): {
   sharedPartial: Partial<MeasurementPipelineConfig>;
   perSlotPartial: Partial<MeasurementPipelineConfig>;
 } {

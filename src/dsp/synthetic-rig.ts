@@ -11,11 +11,7 @@
  *  2. In automated unit and E2E tests as a known ground-truth acoustic system.
  */
 
-import {
-  BiquadCascade,
-  BiquadSpec,
-  computeBiquadCoefficients,
-} from '@foh/dsp';
+import { BiquadCascade, BiquadSpec, computeBiquadCoefficients } from '@foh/dsp';
 
 export type SimulatorPresetId =
   | 'flat-delayed'
@@ -91,7 +87,8 @@ export const SIMULATOR_PRESETS: Record<SimulatorPresetId, SimulatorRigConfig> = 
   'pa-room-modes': {
     id: 'pa-room-modes',
     name: '2. PA Tuning (Room Modes + HF Loss)',
-    description: 'Main PA at 8.5 ms with +6.5 dB low-mid boom (160 Hz), -5 dB dip (800 Hz), and HF roll-off.',
+    description:
+      'Main PA at 8.5 ms with +6.5 dB low-mid boom (160 Hz), -5 dB dip (800 Hz), and HF roll-off.',
     propagationDelayMs: 8.5,
     gainDb: 0.0,
     polarity: 1,
@@ -130,7 +127,8 @@ export const SIMULATOR_PRESETS: Record<SimulatorPresetId, SimulatorRigConfig> = 
   'comb-filtering': {
     id: 'comb-filtering',
     name: '4. Floor Bounce Comb Filtering',
-    description: 'Main speaker at 5.0 ms with a strong -3.5 dB floor reflection arriving 2.0 ms later.',
+    description:
+      'Main speaker at 5.0 ms with a strong -3.5 dB floor reflection arriving 2.0 ms later.',
     propagationDelayMs: 5.0,
     gainDb: 0.0,
     polarity: 1,
@@ -144,7 +142,8 @@ export const SIMULATOR_PRESETS: Record<SimulatorPresetId, SimulatorRigConfig> = 
   'noisy-crowd': {
     id: 'noisy-crowd',
     name: '5. Noisy Venue / FOH Crowd Noise',
-    description: 'PA system buried in loud uncorrelated ambient noise (-16 dBFS) — showcases Coherence & H1 averaging.',
+    description:
+      'PA system buried in loud uncorrelated ambient noise (-16 dBFS) — showcases Coherence & H1 averaging.',
     propagationDelayMs: 12.0,
     gainDb: -3.0,
     polarity: 1,
@@ -244,7 +243,10 @@ export class SyntheticAcousticRig {
   private pinkB1 = 0;
   private pinkB2 = 0;
 
-  constructor(sampleRate: number = 48000, preset: SimulatorPresetId | SimulatorRigConfig = 'pa-room-modes') {
+  constructor(
+    sampleRate: number = 48000,
+    preset: SimulatorPresetId | SimulatorRigConfig = 'pa-room-modes',
+  ) {
     this.sampleRate = sampleRate;
     this.config = typeof preset === 'string' ? SIMULATOR_PRESETS[preset] : preset;
 
@@ -305,8 +307,8 @@ export class SyntheticAcousticRig {
             q: ring.q,
             gainDb: ring.gainDb,
           },
-          sr
-        )
+          sr,
+        ),
       );
     this.feedbackResonatorCascade.setCoefficientsList(acousticResonators);
     if (this.ringPhases.length !== rings.length) {
@@ -316,7 +318,10 @@ export class SyntheticAcousticRig {
     if (this.config.subCrossover?.enabled) {
       const fc = this.config.subCrossover.crossoverFreqHz;
       // 4th-order Linkwitz-Riley (LR24) = two cascaded 2nd-order Butterworth filters (Q = 1/sqrt(2))
-      const hp = computeBiquadCoefficients({ type: 'highpass', frequency: fc, q: Math.SQRT1_2 }, sr);
+      const hp = computeBiquadCoefficients(
+        { type: 'highpass', frequency: fc, q: Math.SQRT1_2 },
+        sr,
+      );
       const lp = computeBiquadCoefficients({ type: 'lowpass', frequency: fc, q: Math.SQRT1_2 }, sr);
       this.topHighpassCascade.setCoefficientsList([hp, hp]);
       this.subLowpassCascade.setCoefficientsList([lp, lp]);
@@ -337,8 +342,8 @@ export class SyntheticAcousticRig {
 
     // 3-stage Paul Kellet pinking filter approximation
     this.pinkB0 = 0.99765 * this.pinkB0 + white * 0.099046;
-    this.pinkB1 = 0.96300 * this.pinkB1 + white * 0.2965164;
-    this.pinkB2 = 0.57000 * this.pinkB2 + white * 1.0526913;
+    this.pinkB1 = 0.963 * this.pinkB1 + white * 0.2965164;
+    this.pinkB2 = 0.57 * this.pinkB2 + white * 1.0526913;
     return (this.pinkB0 + this.pinkB1 + this.pinkB2 + white * 0.1848) * 0.25;
   }
 
@@ -354,10 +359,10 @@ export class SyntheticAcousticRig {
 
     const xover = cfg.subCrossover;
     const hasXover = Boolean(xover && xover.enabled);
-    const subDelaySamples = hasXover ? ((cfg.propagationDelayMs + xover!.subDelayMs) * sr) / 1000.0 : 0;
-    const subGain = hasXover
-      ? Math.pow(10.0, xover!.subGainDb / 20.0) * xover!.subPolarity
+    const subDelaySamples = hasXover
+      ? ((cfg.propagationDelayMs + xover!.subDelayMs) * sr) / 1000.0
       : 0;
+    const subGain = hasXover ? Math.pow(10.0, xover!.subGainDb / 20.0) * xover!.subPolarity : 0;
 
     const reflections = cfg.reflections;
     const numRefl = reflections.length;
@@ -391,7 +396,8 @@ export class SyntheticAcousticRig {
           const amp = Math.pow(10.0, toneDbFs / 20.0) * Math.SQRT2;
           let toneSample = Math.sin(phase) * amp;
           if (ring.includeHarmonics) {
-            toneSample += Math.sin(2.0 * phase) * (amp * 0.55) + Math.sin(3.0 * phase) * (amp * 0.35);
+            toneSample +=
+              Math.sin(2.0 * phase) * (amp * 0.55) + Math.sin(3.0 * phase) * (amp * 0.35);
           }
 
           if (ring.injectIntoReference) {
@@ -446,4 +452,3 @@ export class SyntheticAcousticRig {
 }
 
 export { SimulatedStageMixerRig } from './simulated-stage-mixer-rig.js';
-

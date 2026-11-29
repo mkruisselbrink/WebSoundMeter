@@ -14,8 +14,7 @@ export const WSM_USER_GUIDE_URL = `${FOH_GITHUB_REPO_URL}/blob/main/apps/WebSoun
 export const WSM_HELP_SUMMARY =
   'Multi-channel dual-FFT acoustic analyzer for transfer function, phase, coherence, impulse response, virtual crossover & parametric EQ modeling, and Live Show SPL compliance + feedback watch.';
 
-export const WSM_HELP_ATTRIBUTION =
-  'Inspired by Open Sound Meter (OSM) by Pavel Smokotnin.';
+export const WSM_HELP_ATTRIBUTION = 'Inspired by Open Sound Meter (OSM) by Pavel Smokotnin.';
 
 export const WSM_HELP_RESOURCES: readonly HelpResourceLink[] = [
   {
@@ -39,8 +38,7 @@ export const WSM_HELP_RESOURCES: readonly HelpResourceLink[] = [
   },
   {
     title: 'GitHub Source Repository',
-    description:
-      'Browse, fork, or self-host the WebSoundTools TypeScript monorepo (MIT).',
+    description: 'Browse, fork, or self-host the WebSoundTools TypeScript monorepo (MIT).',
     href: FOH_GITHUB_REPO_URL,
     testId: 'help-link-source',
   },
@@ -64,4 +62,3 @@ export const WSM_HELP_SHORTCUTS: readonly HelpShortcutItem[] = [
   { keys: '?', action: 'Open or close this Help & Shortcuts dialog' },
   { keys: 'Escape', action: 'Close dialog, collapse Advanced Settings, or focus active slot' },
 ];
-

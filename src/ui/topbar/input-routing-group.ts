@@ -45,9 +45,7 @@ function summarizeInputLabel(props: InputRoutingGroupProps): string {
     return `${cleanName} · Off`;
   }
   const refTag =
-    props.globalReferenceChannel === -1
-      ? 'Int Ref'
-      : `Ref Ch${props.globalReferenceChannel + 1}`;
+    props.globalReferenceChannel === -1 ? 'Int Ref' : `Ref Ch${props.globalReferenceChannel + 1}`;
   return `${cleanName} · ${refTag}`;
 }
 
@@ -85,68 +83,70 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
 
   return html`
     <div class="foh-topbar-zone" role="group" aria-label="Audio Input and Reference">
-      ${props.audioInputMode === 'hardware'
-        ? html`
-            <div
-              class="foh-split-pill wsm-transport-split"
-              role="group"
-              aria-label="Hardware Capture Transport"
-            >
+      ${
+        props.audioInputMode === 'hardware'
+          ? html`
+              <div
+                class="foh-split-pill wsm-transport-split"
+                role="group"
+                aria-label="Hardware Capture Transport"
+              >
+                <button
+                  type="button"
+                  data-testid="btn-pause"
+                  aria-pressed=${String(props.isPaused)}
+                  aria-label=${
+                    props.isHardwareDisconnected
+                      ? 'Reconnect and resume live measurement'
+                      : 'Pause or resume live measurement'
+                  }
+                  class="wsm-pause-pill ${pauseVariantClass}"
+                  title=${
+                    props.isHardwareDisconnected
+                      ? 'Reconnect & Resume Live Capture (Space)'
+                      : 'Pause / Freeze DSP — Keeps Hardware Stream Warm (Space)'
+                  }
+                  @click=${props.onTogglePause}
+                >
+                  ${props.isPaused ? renderPlayIconSvg() : renderPauseIconSvg()}
+                  <span class=${props.isPaused ? 'foh-hide-below-narrow' : 'foh-hide-below-wide'}
+                    >${props.isPaused ? 'Resume' : 'Pause'}</span
+                  >
+                </button>
+                <button
+                  type="button"
+                  class="wsm-stop-btn"
+                  data-testid="btn-stop-hardware"
+                  ?disabled=${Boolean(props.isHardwareDisconnected)}
+                  aria-label="Stop and disconnect hardware microphone"
+                  title=${
+                    props.isHardwareDisconnected
+                      ? 'Hardware Audio Disconnected (OS Mic Released)'
+                      : 'Stop & Disconnect Hardware Audio — Releases OS Mic (Shift+Space)'
+                  }
+                  @click=${() => props.onDisconnectHardware?.()}
+                >
+                  ${renderStopSquareIconSvg()}
+                </button>
+              </div>
+            `
+          : html`
               <button
                 type="button"
                 data-testid="btn-pause"
                 aria-pressed=${String(props.isPaused)}
-                aria-label=${props.isHardwareDisconnected
-                  ? 'Reconnect and resume live measurement'
-                  : 'Pause or resume live measurement'}
-                class="wsm-pause-pill ${pauseVariantClass}"
-                title=${props.isHardwareDisconnected
-                  ? 'Reconnect & Resume Live Capture (Space)'
-                  : 'Pause / Freeze DSP — Keeps Hardware Stream Warm (Space)'}
+                aria-label="Pause or resume live measurement"
+                class="foh-tb-pill wsm-pause-pill ${props.isPaused ? 'foh-tb-paused' : ''}"
+                title="Pause / Resume Live Measurement (Space)"
                 @click=${props.onTogglePause}
               >
                 ${props.isPaused ? renderPlayIconSvg() : renderPauseIconSvg()}
-                <span
-                  class=${props.isPaused
-                    ? 'foh-hide-below-narrow'
-                    : 'foh-hide-below-wide'}
+                <span class=${props.isPaused ? 'foh-hide-below-narrow' : 'foh-hide-below-wide'}
                   >${props.isPaused ? 'Resume' : 'Pause'}</span
                 >
               </button>
-              <button
-                type="button"
-                class="wsm-stop-btn"
-                data-testid="btn-stop-hardware"
-                ?disabled=${Boolean(props.isHardwareDisconnected)}
-                aria-label="Stop and disconnect hardware microphone"
-                title=${props.isHardwareDisconnected
-                  ? 'Hardware Audio Disconnected (OS Mic Released)'
-                  : 'Stop & Disconnect Hardware Audio — Releases OS Mic (Shift+Space)'}
-                @click=${() => props.onDisconnectHardware?.()}
-              >
-                ${renderStopSquareIconSvg()}
-              </button>
-            </div>
-          `
-        : html`
-            <button
-              type="button"
-              data-testid="btn-pause"
-              aria-pressed=${String(props.isPaused)}
-              aria-label="Pause or resume live measurement"
-              class="foh-tb-pill wsm-pause-pill ${props.isPaused ? 'foh-tb-paused' : ''}"
-              title="Pause / Resume Live Measurement (Space)"
-              @click=${props.onTogglePause}
-            >
-              ${props.isPaused ? renderPlayIconSvg() : renderPauseIconSvg()}
-              <span
-                class=${props.isPaused
-                  ? 'foh-hide-below-narrow'
-                  : 'foh-hide-below-wide'}
-                >${props.isPaused ? 'Resume' : 'Pause'}</span
-              >
-            </button>
-          `}
+            `
+      }
 
       <button
         type="button"
@@ -189,46 +189,46 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
               <option value="hardware" ?selected=${currentSelectValue === 'hardware'}>
                 Hardware: Default Input Device
               </option>
-              ${!hasSelectedDeviceInList
-                ? html`<option
-                    value=${`hardware:${props.selectedDeviceId}`}
-                    ?selected=${currentSelectValue === `hardware:${props.selectedDeviceId}`}
-                  >
-                    Hardware: ${props.selectedDeviceLabel || 'Saved Input Device'}
-                  </option>`
-                : nothing}
+              ${
+                !hasSelectedDeviceInList
+                  ? html`<option
+                      value=${`hardware:${props.selectedDeviceId}`}
+                      ?selected=${currentSelectValue === `hardware:${props.selectedDeviceId}`}
+                    >
+                      Hardware: ${props.selectedDeviceLabel || 'Saved Input Device'}
+                    </option>`
+                  : nothing
+              }
               ${props.audioDevices.map((d) => {
                 const optVal = `hardware:${d.deviceId}`;
-                return html`<option
-                  value=${optVal}
-                  ?selected=${currentSelectValue === optVal}
-                >
+                return html`<option value=${optVal} ?selected=${currentSelectValue === optVal}>
                   Hardware: ${d.label}
                 </option>`;
               })}
             </select>
           </div>
 
-          ${props.audioInputMode === 'hardware'
-            ? html`
-                <div class="foh-popover-row">
-                  <label
-                    for="wsm-select-ref-channel"
-                    title="Global dual-FFT reference signal for transfer-function magnitude, phase, coherence, impulse deconvolution, and delay estimation"
-                  >
-                    Global Reference Channel
-                  </label>
-                  <select
-                    id="wsm-select-ref-channel"
-                    name="global-reference-channel"
-                    aria-label="Global Reference Channel"
-                    data-testid="select-ref-channel"
-                    .value=${String(props.globalReferenceChannel)}
-                    @change=${(e: Event) =>
-                      props.onGlobalReferenceChannelChange(
-                        Number((e.target as HTMLSelectElement).value)
-                      )}
-                  >
+          ${
+            props.audioInputMode === 'hardware'
+              ? html`
+                  <div class="foh-popover-row">
+                    <label
+                      for="wsm-select-ref-channel"
+                      title="Global dual-FFT reference signal for transfer-function magnitude, phase, coherence, impulse deconvolution, and delay estimation"
+                    >
+                      Global Reference Channel
+                    </label>
+                    <select
+                      id="wsm-select-ref-channel"
+                      name="global-reference-channel"
+                      aria-label="Global Reference Channel"
+                      data-testid="select-ref-channel"
+                      .value=${String(props.globalReferenceChannel)}
+                      @change=${(e: Event) =>
+                        props.onGlobalReferenceChannelChange(
+                          Number((e.target as HTMLSelectElement).value),
+                        )}
+                    >
                       <option value="-1" ?selected=${props.globalReferenceChannel === -1}>
                         Internal Signal Generator
                       </option>
@@ -239,7 +239,7 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
                             ?selected=${ch === props.globalReferenceChannel}
                           >
                             In Ch ${ch + 1} (Loopback / Mix Ref)
-                          </option>`
+                          </option>`,
                       )}
                     </select>
                   </div>
@@ -259,15 +259,13 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
                       .value=${String(autoReleaseVal)}
                       @change=${(e: Event) =>
                         props.onAutoReleaseMinutesChange?.(
-                          Number((e.target as HTMLSelectElement).value)
+                          Number((e.target as HTMLSelectElement).value),
                         )}
                     >
                       <option value="0" ?selected=${autoReleaseVal === 0}>
                         Never (Keep Stream Warm)
                       </option>
-                      <option value="2" ?selected=${autoReleaseVal === 2}>
-                        After 2 minutes
-                      </option>
+                      <option value="2" ?selected=${autoReleaseVal === 2}>After 2 minutes</option>
                       <option value="5" ?selected=${autoReleaseVal === 5}>
                         After 5 minutes (Default)
                       </option>
@@ -283,9 +281,9 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
                   <div class="foh-popover-row">
                     <button
                       type="button"
-                      class="foh-tb-pill wsm-popover-full-btn ${props.isHardwareDisconnected
-                        ? 'foh-tb-primary'
-                        : ''}"
+                      class="foh-tb-pill wsm-popover-full-btn ${
+                        props.isHardwareDisconnected ? 'foh-tb-primary' : ''
+                      }"
                       data-testid="btn-popover-disconnect-hw"
                       @click=${() => {
                         if (props.isHardwareDisconnected) {
@@ -296,15 +294,18 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
                         closePopoverById(props.popoverRoot, 'wsm-io-popover');
                       }}
                     >
-                      ${props.isHardwareDisconnected
-                        ? html`${renderPlayIconSvg()}
-                            <span>Reconnect Audio Interface (Space)</span>`
-                        : html`${renderStopSquareIconSvg()}
-                            <span>Disconnect / Release OS Mic (Shift+Space)</span>`}
+                      ${
+                        props.isHardwareDisconnected
+                          ? html`${renderPlayIconSvg()}
+                              <span>Reconnect Audio Interface (Space)</span>`
+                          : html`${renderStopSquareIconSvg()}
+                              <span>Disconnect / Release OS Mic (Shift+Space)</span>`
+                      }
                     </button>
                   </div>
                 `
-              : nothing}
+              : nothing
+          }
         </div>
       </div>
     </div>

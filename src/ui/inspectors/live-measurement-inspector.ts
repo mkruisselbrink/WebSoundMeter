@@ -10,22 +10,10 @@ import type { PopoverParentRootLike } from '@foh/ui';
 import { html, nothing, TemplateResult } from 'lit';
 import { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
 import { DelayEstimate } from '../../dsp/deconvolution.js';
-import type {
-  InputSourceMode,
-  LiveMeasurementSlotConfig,
-} from '../../dsp/dsp-worker-protocol.js';
-import {
-  FeedbackReferenceMode,
-  FeedbackSensitivityMode,
-} from '../../dsp/feedback-detector.js';
-import {
-  SIMULATOR_PRESETS,
-  SimulatorPresetId,
-} from '../../dsp/synthetic-rig.js';
-import type {
-  BroadbandLevelsSnapshot,
-  WeightingCurve,
-} from '../../dsp/weighting-meters.js';
+import type { InputSourceMode, LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
+import { FeedbackReferenceMode, FeedbackSensitivityMode } from '../../dsp/feedback-detector.js';
+import { SIMULATOR_PRESETS, SimulatorPresetId } from '../../dsp/synthetic-rig.js';
+import type { BroadbandLevelsSnapshot, WeightingCurve } from '../../dsp/weighting-meters.js';
 import { StoredCalibrationFile } from '../../sources/session-storage.js';
 import {
   renderAdvancedMeasurementSettings,
@@ -51,7 +39,7 @@ export interface LiveMeasurementInspectorHandlers {
         LiveMeasurementSlotConfig,
         'name' | 'simulatorPreset' | 'measurementChannel' | 'referenceChannel'
       >
-    >
+    >,
   ) => void;
   readonly onDeleteSlot?: () => void;
   readonly onFindAndApplyDelay?: () => void;
@@ -72,7 +60,7 @@ function renderDbfsMeterRow(
   label: string,
   rmsDbFs: number | undefined,
   peakDbFs: number | undefined,
-  testIdPrefix: string
+  testIdPrefix: string,
 ): TemplateResult {
   const rms = rmsDbFs !== undefined && Number.isFinite(rmsDbFs) ? rmsDbFs : -140;
   const peak = peakDbFs !== undefined && Number.isFinite(peakDbFs) ? peakDbFs : -140;
@@ -80,8 +68,7 @@ function renderDbfsMeterRow(
   const rmsPct = toPct(rms);
   const peakPct = toPct(peak);
   const isClip = peak >= -0.5;
-  const fillColor =
-    rms >= -3 ? '#ef4444' : rms >= -12 ? '#f59e0b' : '#10b981';
+  const fillColor = rms >= -3 ? '#ef4444' : rms >= -12 ? '#f59e0b' : '#10b981';
   const displayVal = rms > -99 ? `${rms.toFixed(1)} dB` : '— dB';
 
   return html`
@@ -92,15 +79,17 @@ function renderDbfsMeterRow(
           class="dbfs-meter-fill"
           style="width:${rmsPct.toFixed(1)}%;background:${fillColor};"
         ></div>
-        ${peak > -60
-          ? html`<div class="dbfs-meter-peak" style="left:calc(${peakPct.toFixed(1)}% - 1px);"></div>`
-          : nothing}
+        ${
+          peak > -60
+            ? html`<div
+                class="dbfs-meter-peak"
+                style="left:calc(${peakPct.toFixed(1)}% - 1px);"
+              ></div>`
+            : nothing
+        }
       </div>
       <span class="dbfs-meter-val" data-testid="${testIdPrefix}-rms">${displayVal}</span>
-      <span
-        class="dbfs-clip-badge ${isClip ? 'clip' : ''}"
-        data-testid="${testIdPrefix}-clip"
-      >
+      <span class="dbfs-clip-badge ${isClip ? 'clip' : ''}" data-testid="${testIdPrefix}-clip">
         ${isClip ? 'CLIP' : 'OK'}
       </span>
     </div>
@@ -109,7 +98,7 @@ function renderDbfsMeterRow(
 
 export function renderLiveMeasurementInspector(
   cfg: MeasurementPipelineConfig,
-  handlers: LiveMeasurementInspectorHandlers
+  handlers: LiveMeasurementInspectorHandlers,
 ): TemplateResult {
   const savedCals = handlers.savedCalibrations ?? [];
   const activeCalId = handlers.activeCalibrationId ?? '';
@@ -119,8 +108,7 @@ export function renderLiveMeasurementInspector(
   const availCh = Math.max(2, handlers.availableChannels ?? 2);
   const channelOptions = Array.from({ length: availCh }, (_, i) => i);
   const globalRefCh = handlers.globalReferenceChannel ?? 1;
-  const globalRefLabel =
-    globalRefCh < 0 ? 'Internal Gen' : `In Ch ${globalRefCh + 1}`;
+  const globalRefLabel = globalRefCh < 0 ? 'Internal Gen' : `In Ch ${globalRefCh + 1}`;
   const showAdvanced = handlers.showAdvanced ?? false;
 
   return html`
@@ -132,122 +120,124 @@ export function renderLiveMeasurementInspector(
       <div class="foh-form-section-title">
         <span>${slot ? `${slot.name} Settings` : 'Live Measurement Settings'}</span>
         <div style="display:flex;gap:4px;">
-          ${handlers.onCaptureTrace
-            ? html`
-                <button
-                  type="button"
-                  class="foh-btn foh-btn-xs"
-                  data-testid="btn-capture-trace"
-                  title="Capture current trace into Stored Sources (Shortcut: C)"
-                  @click=${handlers.onCaptureTrace}
-                >
-                  Capture
-                </button>
-              `
-            : nothing}
-          <button
-            type="button"
-            class="foh-btn foh-btn-xs"
-            @click=${handlers.onResetAveraging}
-          >
+          ${
+            handlers.onCaptureTrace
+              ? html`
+                  <button
+                    type="button"
+                    class="foh-btn foh-btn-xs"
+                    data-testid="btn-capture-trace"
+                    title="Capture current trace into Stored Sources (Shortcut: C)"
+                    @click=${handlers.onCaptureTrace}
+                  >
+                    Capture
+                  </button>
+                `
+              : nothing
+          }
+          <button type="button" class="foh-btn foh-btn-xs" @click=${handlers.onResetAveraging}>
             Reset Avg
           </button>
-          ${handlers.canDeleteSlot
-            ? html`
-                <button
-                  type="button"
-                  class="foh-btn foh-btn-xs foh-btn-danger"
-                  data-testid="btn-delete-live-slot"
-                  title="Remove this Live Measurement source"
-                  @click=${handlers.onDeleteSlot}
-                >
-                  Delete
-                </button>
-              `
-            : nothing}
+          ${
+            handlers.canDeleteSlot
+              ? html`
+                  <button
+                    type="button"
+                    class="foh-btn foh-btn-xs foh-btn-danger"
+                    data-testid="btn-delete-live-slot"
+                    title="Remove this Live Measurement source"
+                    @click=${handlers.onDeleteSlot}
+                  >
+                    Delete
+                  </button>
+                `
+              : nothing
+          }
         </div>
       </div>
 
       <div class="foh-xy-grid">
-        ${slot
-          ? html`
-              <div class="foh-mini-field full-width">
-                <label for="wsm-live-slot-name">Measurement Name</label>
-                <input
-                  type="text"
-                  id="wsm-live-slot-name"
-                  name="live-measurement-name"
-                  aria-label="Live Measurement Name"
-                  data-testid="input-live-slot-name"
-                  .value=${slot.name}
-                  @input=${(e: Event) =>
-                    handlers.onUpdateSlotMeta?.({
-                      name: (e.target as HTMLInputElement).value,
-                    })}
-                />
-              </div>
+        ${
+          slot
+            ? html`
+                <div class="foh-mini-field full-width">
+                  <label for="wsm-live-slot-name">Measurement Name</label>
+                  <input
+                    type="text"
+                    id="wsm-live-slot-name"
+                    name="live-measurement-name"
+                    aria-label="Live Measurement Name"
+                    data-testid="input-live-slot-name"
+                    .value=${slot.name}
+                    @input=${(e: Event) =>
+                      handlers.onUpdateSlotMeta?.({
+                        name: (e.target as HTMLInputElement).value,
+                      })}
+                  />
+                </div>
 
-              ${inputMode === 'simulator'
-                ? html`
-                    <div class="foh-mini-field full-width">
-                      <label for="wsm-live-slot-preset">Simulator Rig Preset</label>
-                      <select
-                        id="wsm-live-slot-preset"
-                        name="slot-simulator-preset"
-                        aria-label="Slot Simulator Preset"
-                        data-testid="select-live-slot-preset"
-                        .value=${slot.simulatorPreset}
-                        @change=${(e: Event) =>
-                          handlers.onUpdateSlotMeta?.({
-                            simulatorPreset: (e.target as HTMLSelectElement)
-                              .value as SimulatorPresetId,
-                          })}
-                      >
-                        ${Object.values(SIMULATOR_PRESETS).map(
-                          (preset) =>
-                            html`<option
-                              value=${preset.id}
-                              ?selected=${preset.id === slot.simulatorPreset}
-                            >
-                              ${preset.name}
-                            </option>`
-                        )}
-                      </select>
-                      <div class="sim-banner" data-testid="simulator-description">
-                        ${SIMULATOR_PRESETS[slot.simulatorPreset].description}
-                      </div>
-                    </div>
-                  `
-                : html`
-                    <div class="foh-mini-field full-width">
-                      <label for="wsm-live-slot-meas-ch">Meas Channel (M)</label>
-                      <select
-                        id="wsm-live-slot-meas-ch"
-                        name="slot-measurement-channel"
-                        aria-label="Slot Measurement Channel"
-                        data-testid="select-live-slot-meas-channel"
-                        .value=${String(slot.measurementChannel)}
-                        @change=${(e: Event) =>
-                          handlers.onUpdateSlotMeta?.({
-                            measurementChannel: Number(
-                              (e.target as HTMLSelectElement).value
-                            ),
-                          })}
-                      >
-                        ${channelOptions.map(
-                          (ch) =>
-                            html`<option
-                              value=${String(ch)}
-                              ?selected=${ch === slot.measurementChannel}
-                            >
-                              Ch ${ch + 1}
-                            </option>`
-                        )}
-                      </select>
-                    </div>
-                  `}
-            `
-          : nothing}
+                ${
+                  inputMode === 'simulator'
+                    ? html`
+                        <div class="foh-mini-field full-width">
+                          <label for="wsm-live-slot-preset">Simulator Rig Preset</label>
+                          <select
+                            id="wsm-live-slot-preset"
+                            name="slot-simulator-preset"
+                            aria-label="Slot Simulator Preset"
+                            data-testid="select-live-slot-preset"
+                            .value=${slot.simulatorPreset}
+                            @change=${(e: Event) =>
+                              handlers.onUpdateSlotMeta?.({
+                                simulatorPreset: (e.target as HTMLSelectElement)
+                                  .value as SimulatorPresetId,
+                              })}
+                          >
+                            ${Object.values(SIMULATOR_PRESETS).map(
+                              (preset) =>
+                                html`<option
+                                  value=${preset.id}
+                                  ?selected=${preset.id === slot.simulatorPreset}
+                                >
+                                  ${preset.name}
+                                </option>`,
+                            )}
+                          </select>
+                          <div class="sim-banner" data-testid="simulator-description">
+                            ${SIMULATOR_PRESETS[slot.simulatorPreset].description}
+                          </div>
+                        </div>
+                      `
+                    : html`
+                        <div class="foh-mini-field full-width">
+                          <label for="wsm-live-slot-meas-ch">Meas Channel (M)</label>
+                          <select
+                            id="wsm-live-slot-meas-ch"
+                            name="slot-measurement-channel"
+                            aria-label="Slot Measurement Channel"
+                            data-testid="select-live-slot-meas-channel"
+                            .value=${String(slot.measurementChannel)}
+                            @change=${(e: Event) =>
+                              handlers.onUpdateSlotMeta?.({
+                                measurementChannel: Number((e.target as HTMLSelectElement).value),
+                              })}
+                          >
+                            ${channelOptions.map(
+                              (ch) =>
+                                html`<option
+                                  value=${String(ch)}
+                                  ?selected=${ch === slot.measurementChannel}
+                                >
+                                  Ch ${ch + 1}
+                                </option>`,
+                            )}
+                          </select>
+                        </div>
+                      `
+                }
+              `
+            : nothing
+        }
 
         <div class="foh-mini-field full-width">
           <span>Preamp Headroom (dBFS)</span>
@@ -256,23 +246,19 @@ export function renderLiveMeasurementInspector(
               'Meas M',
               handlers.levels?.inputRmsDbFs ??
                 (handlers.levels
-                  ? handlers.levels.levelsDb.Z.Fast -
-                    handlers.levels.splOffsetDb -
-                    cfg.gainDb
+                  ? handlers.levels.levelsDb.Z.Fast - handlers.levels.splOffsetDb - cfg.gainDb
                   : undefined),
               handlers.levels?.inputPeakDbFs ??
                 (handlers.levels
-                  ? handlers.levels.peaksDb.Z -
-                    handlers.levels.splOffsetDb -
-                    cfg.gainDb
+                  ? handlers.levels.peaksDb.Z - handlers.levels.splOffsetDb - cfg.gainDb
                   : undefined),
-              'meter-meas-in'
+              'meter-meas-in',
             )}
             ${renderDbfsMeterRow(
               'Ref R',
               handlers.levels?.referenceRmsDb,
               handlers.levels?.referencePeakDb,
-              'meter-ref-in'
+              'meter-ref-in',
             )}
           </div>
         </div>
@@ -303,9 +289,11 @@ export function renderLiveMeasurementInspector(
             <strong style="color:#e2e8f0;" data-testid="estimated-delay-ms"
               >${delayEst ? `${delayEst.delayMs.toFixed(2)} ms` : '—'}</strong
             >
-            ${delayEst && delayEst.polarity < 0
-              ? html`<span style="color:#f43f5e;font-weight:700;">(−POL)</span>`
-              : nothing}
+            ${
+              delayEst && delayEst.polarity < 0
+                ? html`<span style="color:#f43f5e;font-weight:700;">(−POL)</span>`
+                : nothing
+            }
           </span>
           <button
             type="button"
@@ -401,8 +389,7 @@ export function renderLiveMeasurementInspector(
             .value=${cfg.feedbackMode ?? 'foh-normal'}
             @change=${(e: Event) =>
               handlers.onUpdateConfig({
-                feedbackMode: (e.target as HTMLSelectElement)
-                  .value as FeedbackSensitivityMode,
+                feedbackMode: (e.target as HTMLSelectElement).value as FeedbackSensitivityMode,
               })}
           >
             <option value="foh-normal">FOH Concert Strict</option>
@@ -427,8 +414,7 @@ export function renderLiveMeasurementInspector(
             .value=${cfg.feedbackRefMode ?? 'closed-loop-mix'}
             @change=${(e: Event) =>
               handlers.onUpdateConfig({
-                feedbackRefMode: (e.target as HTMLSelectElement)
-                  .value as FeedbackReferenceMode,
+                feedbackRefMode: (e.target as HTMLSelectElement).value as FeedbackReferenceMode,
               })}
           >
             <option value="closed-loop-mix">Console Mix (Tag In-Mix vs Stage)</option>
@@ -437,28 +423,31 @@ export function renderLiveMeasurementInspector(
           </select>
         </div>
 
-        ${handlers.onOpenMixerWatch
-          ? html`
-              <div class="foh-mini-field full-width">
-                <button
-                  type="button"
-                  class="foh-btn ${handlers.mixerWatchEnabled ? 'foh-btn-accent' : ''}"
-                  data-testid="btn-tuning-mixer-watch"
-                  style="width:100%;justify-content:space-between;"
-                  title="Watch up to 32 mixer USB inputs to pinpoint which channel is feeding back"
-                  @click=${handlers.onOpenMixerWatch}
-                >
-                  <span>Mixer Input Watch (Culprit Attribution)</span>
-                  <span>
-                    ${handlers.mixerWatchEnabled
-                      ? `ON · ${handlers.mixerWatchChannelCount ?? 0} ch`
-                      : 'Configure…'}
-                  </span>
-                </button>
-              </div>
-            `
-          : nothing}
-
+        ${
+          handlers.onOpenMixerWatch
+            ? html`
+                <div class="foh-mini-field full-width">
+                  <button
+                    type="button"
+                    class="foh-btn ${handlers.mixerWatchEnabled ? 'foh-btn-accent' : ''}"
+                    data-testid="btn-tuning-mixer-watch"
+                    style="width:100%;justify-content:space-between;"
+                    title="Watch up to 32 mixer USB inputs to pinpoint which channel is feeding back"
+                    @click=${handlers.onOpenMixerWatch}
+                  >
+                    <span>Mixer Input Watch (Culprit Attribution)</span>
+                    <span>
+                      ${
+                        handlers.mixerWatchEnabled
+                          ? `ON · ${handlers.mixerWatchChannelCount ?? 0} ch`
+                          : 'Configure…'
+                      }
+                    </span>
+                  </button>
+                </div>
+              `
+            : nothing
+        }
         ${renderCalibrationSelectorSection({
           savedCalibrations: savedCals,
           activeCalibrationId: activeCalId,
@@ -480,18 +469,20 @@ export function renderLiveMeasurementInspector(
           </button>
         </div>
 
-        ${showAdvanced
-          ? renderAdvancedMeasurementSettings({
-              cfg,
-              slot,
-              inputMode,
-              channelOptions,
-              globalRefLabel,
-              onUpdateSlotMeta: handlers.onUpdateSlotMeta,
-              onUpdateConfig: handlers.onUpdateConfig,
-              onCalibrationUpload: handlers.onCalibrationUpload,
-            })
-          : nothing}
+        ${
+          showAdvanced
+            ? renderAdvancedMeasurementSettings({
+                cfg,
+                slot,
+                inputMode,
+                channelOptions,
+                globalRefLabel,
+                onUpdateSlotMeta: handlers.onUpdateSlotMeta,
+                onUpdateConfig: handlers.onUpdateConfig,
+                onCalibrationUpload: handlers.onCalibrationUpload,
+              })
+            : nothing
+        }
       </div>
     </div>
   `;

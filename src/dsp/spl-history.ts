@@ -33,11 +33,7 @@ import {
   resetCurveSlidingSums,
   updateSlidingSumsForCurve,
 } from './spl-ring-buffers.js';
-import {
-  BroadbandMeterBank,
-  EpochEnergySnapshot,
-  RollingLeqSnapshot,
-} from './weighting-meters.js';
+import { BroadbandMeterBank, EpochEnergySnapshot, RollingLeqSnapshot } from './weighting-meters.js';
 
 export {
   DEFAULT_SPL_ALERT_THRESHOLDS,
@@ -190,7 +186,7 @@ export class SplHistoryTracker {
       energyToDb(epoch.C.fastSq, offset),
       energyToDb(epoch.A.slowSq, offset),
       rolling.leq1m.A,
-      energyToDb(epoch.Z.maxPeakSq, offset)
+      energyToDb(epoch.Z.maxPeakSq, offset),
     );
 
     this.epochSeq++;
@@ -266,7 +262,7 @@ export class SplHistoryTracker {
 
   exportWindow(
     windowSec: SplHistoryWindowSec = this.activeWindowSec,
-    maxPoints: number = 1800
+    maxPoints: number = 1800,
   ): SplHistoryData {
     return exportRingWindowSnapshot({
       epochSeq: this.epochSeq,

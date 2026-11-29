@@ -108,7 +108,7 @@ export class DeconvolutionAnalyzer {
   processTimeDomain(
     inputM: Float32Array,
     inputR: Float32Array,
-    smoothingFactor: number = 0.0
+    smoothingFactor: number = 0.0,
   ): DelayEstimate {
     this.fft.transformDualReal(inputM, inputR, this.aRe, this.aIm, this.bRe, this.bIm, true);
     return this.processSpectra(this.aRe, this.aIm, this.bRe, this.bIm, smoothingFactor);
@@ -122,7 +122,7 @@ export class DeconvolutionAnalyzer {
     mIm: Float32Array,
     rRe: Float32Array,
     rIm: Float32Array,
-    smoothingFactor: number = 0.0
+    smoothingFactor: number = 0.0,
   ): DelayEstimate {
     const N = this.size;
     const halfN = this.halfSize;

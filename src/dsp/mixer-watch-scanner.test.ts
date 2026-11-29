@@ -77,7 +77,7 @@ describe('MixerInputWatchScanner & FeedbackCulpritResolver', () => {
           [3, ch3],
         ]),
         chunk,
-        bus
+        bus,
       );
       scanner.processTick(0.04);
     }
@@ -99,9 +99,7 @@ describe('MixerInputWatchScanner & FeedbackCulpritResolver', () => {
 
         // Ch 0: Vibrato singing (must NOT false-trigger!)
         ch0[i] =
-          0.08 * Math.sin(voxPhase) +
-          0.06 * Math.sin(2 * voxPhase) +
-          0.12 * Math.sin(4 * voxPhase);
+          0.08 * Math.sin(voxPhase) + 0.06 * Math.sin(2 * voxPhase) + 0.12 * Math.sin(4 * voxPhase);
 
         // Ch 1: Stage Vox 2 driving the 2480 Hz feedback loop
         const howl = 0.22 * Math.sin(fbPhase);
@@ -124,7 +122,7 @@ describe('MixerInputWatchScanner & FeedbackCulpritResolver', () => {
           [3, ch3],
         ]),
         chunk,
-        bus
+        bus,
       );
       lastResult = scanner.processTick(0.04);
     }

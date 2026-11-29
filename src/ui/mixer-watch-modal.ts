@@ -43,7 +43,11 @@ export interface MixerWatchModalProps {
   readonly onUpdateActivePreset: () => void;
   readonly onDeleteActivePreset: () => void;
   readonly onSelectPreset: (profileId: string | null) => void;
-  readonly onSelectMixerDevice: (mode: 'follow-main' | 'separate-device', deviceId: string, deviceLabel: string) => void;
+  readonly onSelectMixerDevice: (
+    mode: 'follow-main' | 'separate-device',
+    deviceId: string,
+    deviceLabel: string,
+  ) => void;
   readonly onUpdateConfig: (partial: Partial<MixerWatchSessionConfig>) => void;
   readonly onUpdatePatch: (partial: {
     readonly tapMode?: MixerTapMode;
@@ -60,7 +64,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
   const { config, library, availableMixerChannels, channelLevelsDbFs } = props;
   const totalRows = Math.max(
     16,
-    Math.min(64, Math.max(availableMixerChannels, config.patch.channels.length))
+    Math.min(64, Math.max(availableMixerChannels, config.patch.channels.length)),
   );
   const channelByIdx = new Map<number, MixerWatchChannelConfig>();
   for (const ch of config.patch.channels) {
@@ -69,13 +73,9 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
   const enabledCount = config.patch.channels.filter((c) => c.enabled).length;
 
   const currentDeviceId =
-    config.deviceMode === 'separate-device'
-      ? config.separateDeviceId
-      : props.mainDeviceId;
+    config.deviceMode === 'separate-device' ? config.separateDeviceId : props.mainDeviceId;
   const currentDeviceLabel =
-    config.deviceMode === 'separate-device'
-      ? config.separateDeviceLabel
-      : props.mainDeviceLabel;
+    config.deviceMode === 'separate-device' ? config.separateDeviceLabel : props.mainDeviceLabel;
   const affinityProfile =
     props.audioInputMode === 'hardware'
       ? findAffinityProfileForDevice(library, currentDeviceId, currentDeviceLabel)
@@ -90,9 +90,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
       : 'follow-main';
 
   const globalRefLabel =
-    props.globalReferenceChannel < 0
-      ? 'Internal Gen'
-      : `In Ch ${props.globalReferenceChannel + 1}`;
+    props.globalReferenceChannel < 0 ? 'Internal Gen' : `In Ch ${props.globalReferenceChannel + 1}`;
 
   const buildRows = (): MixerWatchChannelConfig[] =>
     Array.from({ length: totalRows }, (_, i) => {
@@ -128,17 +126,13 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
     if (checked && enabledCount >= MAX_MIXER_WATCH_CHANNELS) {
       return;
     }
-    const next = rows.map((r) =>
-      r.channelIndex === idx ? { ...r, enabled: checked } : r
-    );
+    const next = rows.map((r) => (r.channelIndex === idx ? { ...r, enabled: checked } : r));
     props.onUpdatePatch({ channels: next });
   };
 
   const renameSingleChannel = (idx: number, rawName: string): void => {
     const clean = rawName.trim() || `Ch ${idx + 1}`;
-    const next = rows.map((r) =>
-      r.channelIndex === idx ? { ...r, name: clean } : r
-    );
+    const next = rows.map((r) => (r.channelIndex === idx ? { ...r, name: clean } : r));
     props.onUpdatePatch({ channels: next });
   };
 
@@ -172,28 +166,33 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
             </label>
           </div>
           <span class="mixer-watch-status-pill ${config.enabled ? 'active' : ''}">
-            ${config.enabled
-              ? `Watching ${enabledCount}/${MAX_MIXER_WATCH_CHANNELS} ch · ${(
-                  props.mixerSampleRate / 1000
-                ).toFixed(1)} kHz`
-              : 'Off (Single-Mic Mode)'}
+            ${
+              config.enabled
+                ? `Watching ${enabledCount}/${MAX_MIXER_WATCH_CHANNELS} ch · ${(
+                    props.mixerSampleRate / 1000
+                  ).toFixed(1)} kHz`
+                : 'Off (Single-Mic Mode)'
+            }
           </span>
         </div>
 
-        ${props.statusNotice
-          ? html`<div class="mixer-watch-notice" role="status">${props.statusNotice}</div>`
-          : props.audioInputMode === 'simulator'
-            ? html`
-                <div class="sim-banner">
-                  <strong>Demo Stage Simulator Active:</strong> Simulates 4 console inputs
-                  (<code>Ch 1 Lead Vox</code> singing with vibrato,
-                  <code>Ch 2 Stage Vox 2</code> driving 2.48 kHz feedback,
-                  <code>Ch 3 Acoustic Gtr</code> 630 Hz ring + bleed,
-                  <code>Ch 4 Spare Mic</code> muted wedge bleed). Switch Sim Rig to
-                  <em>6. Live Show Feedback Ring</em> to test culprit attribution!
-                </div>
-              `
-            : nothing}
+        ${
+          props.statusNotice
+            ? html`<div class="mixer-watch-notice" role="status">${props.statusNotice}</div>`
+            : props.audioInputMode === 'simulator'
+              ? html`
+                  <div class="sim-banner">
+                    <strong>Demo Stage Simulator Active:</strong> Simulates 4 console inputs (<code
+                      >Ch 1 Lead Vox</code
+                    >
+                    singing with vibrato, <code>Ch 2 Stage Vox 2</code> driving 2.48 kHz feedback,
+                    <code>Ch 3 Acoustic Gtr</code> 630 Hz ring + bleed,
+                    <code>Ch 4 Spare Mic</code> muted wedge bleed). Switch Sim Rig to
+                    <em>6. Live Show Feedback Ring</em> to test culprit attribution!
+                  </div>
+                `
+              : nothing
+        }
 
         <!-- 2. Audio Device & Named Patch Preset Controls -->
         <div class="foh-xy-grid" style="margin-top:4px;">
@@ -211,7 +210,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
                   props.onSelectMixerDevice(
                     'follow-main',
                     props.mainDeviceId,
-                    props.mainDeviceLabel
+                    props.mainDeviceLabel,
                   );
                 } else if (val.startsWith('sep:')) {
                   const id = val.slice(4);
@@ -219,14 +218,13 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
                   props.onSelectMixerDevice(
                     'separate-device',
                     id,
-                    dev?.label ?? config.separateDeviceLabel
+                    dev?.label ?? config.separateDeviceLabel,
                   );
                 }
               }}
             >
               <option value="follow-main" ?selected=${deviceSelectValue === 'follow-main'}>
-                Same as Main Input
-                ${props.mainDeviceLabel ? `(${props.mainDeviceLabel})` : ''}
+                Same as Main Input ${props.mainDeviceLabel ? `(${props.mainDeviceLabel})` : ''}
               </option>
               ${props.audioDevices
                 .filter((d) => d.deviceId !== props.mainDeviceId)
@@ -238,7 +236,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
                     >
                       Separate USB Mixer: ${dev.label}
                     </option>
-                  `
+                  `,
                 )}
             </select>
           </div>
@@ -262,39 +260,40 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
                 </option>
                 ${library.profiles.map(
                   (prof) => html`
-                    <option
-                      value=${prof.id}
-                      ?selected=${prof.id === config.activeProfileId}
-                    >
-                      ${prof.name}${affinityProfile?.id === prof.id
-                        ? ' ★ Device Default'
-                        : prof.lastDeviceLabel
-                          ? ` (${prof.lastDeviceLabel})`
-                          : ''}
+                    <option value=${prof.id} ?selected=${prof.id === config.activeProfileId}>
+                      ${prof.name}${
+                        affinityProfile?.id === prof.id
+                          ? ' ★ Device Default'
+                          : prof.lastDeviceLabel
+                            ? ` (${prof.lastDeviceLabel})`
+                            : ''
+                      }
                     </option>
-                  `
+                  `,
                 )}
               </select>
-              ${activeProfile
-                ? html`
-                    <button
-                      type="button"
-                      class="foh-btn foh-btn-xs"
-                      title="Save current channel names & settings back into '${activeProfile.name}'"
-                      @click=${props.onUpdateActivePreset}
-                    >
-                      Update
-                    </button>
-                    <button
-                      type="button"
-                      class="foh-btn foh-btn-xs foh-btn-danger"
-                      title="Delete preset '${activeProfile.name}'"
-                      @click=${props.onDeleteActivePreset}
-                    >
-                      ×
-                    </button>
-                  `
-                : nothing}
+              ${
+                activeProfile
+                  ? html`
+                      <button
+                        type="button"
+                        class="foh-btn foh-btn-xs"
+                        title="Save current channel names & settings back into '${activeProfile.name}'"
+                        @click=${props.onUpdateActivePreset}
+                      >
+                        Update
+                      </button>
+                      <button
+                        type="button"
+                        class="foh-btn foh-btn-xs foh-btn-danger"
+                        title="Delete preset '${activeProfile.name}'"
+                        @click=${props.onDeleteActivePreset}
+                      >
+                        ×
+                      </button>
+                    `
+                  : nothing
+              }
             </div>
           </div>
 
@@ -327,9 +326,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
                 enterkeyhint="done"
                 .value=${props.draftPresetName}
                 @input=${(e: Event) =>
-                  props.onDraftPresetNameChange(
-                    (e.target as HTMLInputElement).value
-                  )}
+                  props.onDraftPresetNameChange((e.target as HTMLInputElement).value)}
                 @keydown=${(e: KeyboardEvent) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
@@ -379,13 +376,15 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
                   mixBusChannel: Number((e.target as HTMLSelectElement).value),
                 })}
             >
-              ${config.deviceMode === 'follow-main'
-                ? html`
-                    <option value="-2" ?selected=${config.patch.mixBusChannel === -2}>
-                      Follow Global Ref (${globalRefLabel})
-                    </option>
-                  `
-                : nothing}
+              ${
+                config.deviceMode === 'follow-main'
+                  ? html`
+                      <option value="-2" ?selected=${config.patch.mixBusChannel === -2}>
+                        Follow Global Ref (${globalRefLabel})
+                      </option>
+                    `
+                  : nothing
+              }
               <option value="-1" ?selected=${config.patch.mixBusChannel === -1}>
                 None (Direct Outs Only)
               </option>
@@ -397,7 +396,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
                   >
                     Mixer Ch ${r.channelIndex + 1} (${r.name})
                   </option>
-                `
+                `,
               )}
             </select>
           </div>
@@ -410,8 +409,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
               .value=${config.sensitivity}
               @change=${(e: Event) =>
                 props.onUpdateConfig({
-                  sensitivity: (e.target as HTMLSelectElement)
-                    .value as MixerWatchSensitivityMode,
+                  sensitivity: (e.target as HTMLSelectElement).value as MixerWatchSensitivityMode,
                 })}
             >
               <option value="foh-normal">
@@ -449,8 +447,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
               type="button"
               class="foh-btn foh-btn-xs"
               title="Enable channels currently showing audio above -58 dBFS"
-              @click=${() =>
-                applyBatchSelection((i) => (channelLevelsDbFs[i] ?? -120) > -58)}
+              @click=${() => applyBatchSelection((i) => (channelLevelsDbFs[i] ?? -120) > -58)}
             >
               Watch Active
             </button>
@@ -472,8 +469,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
             const isHot = db > -12;
             const checkId = `wsm-mw-ch-en-${idx}`;
             const nameId = `wsm-mw-ch-name-${idx}`;
-            const disableNewCheck =
-              !row.enabled && enabledCount >= MAX_MIXER_WATCH_CHANNELS;
+            const disableNewCheck = !row.enabled && enabledCount >= MAX_MIXER_WATCH_CHANNELS;
 
             return html`
               <div class="mixer-ch-row ${row.enabled ? 'watched' : ''}">
@@ -491,9 +487,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
                   class="mixer-ch-led ${isHot ? 'hot' : isSignal ? 'sig' : ''}"
                   title=${isSignal ? `${db.toFixed(1)} dBFS` : 'Silent'}
                 ></span>
-                <label for=${nameId} class="foh-sr-only">
-                  Channel ${idx + 1} Label
-                </label>
+                <label for=${nameId} class="foh-sr-only"> Channel ${idx + 1} Label </label>
                 <input
                   type="text"
                   id=${nameId}

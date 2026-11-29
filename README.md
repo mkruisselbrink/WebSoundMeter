@@ -2,7 +2,7 @@
 
 **WebSoundMeter** is an offline-capable, browser-based multi-channel acoustic measurement, PA alignment, and sound level metering platform built in pure TypeScript with Web Audio (`AudioWorklet`), lock-free `SharedArrayBuffer` ring buffers, a dedicated DSP `Worker`, and hybrid WebGL2 + HiDPI Canvas2D charting.
 
-- **Live Web App:** **[meter.mkrsound.com](https://meter.mkrsound.com)** *(installable offline PWA)*
+- **Live Web App:** **[meter.mkrsound.com](https://meter.mkrsound.com)** _(installable offline PWA)_
 
 ---
 
@@ -71,20 +71,20 @@ Main Thread (Lit 3 UI + Charts) ◄────┘
 
 ## Keyboard Shortcuts
 
-| Key | Action |
-| :--- | :--- |
-| `Cmd / Ctrl + Z` | Undo last authored Stored Trace, Virtual EQ, or Math Union edit |
-| `Cmd / Ctrl + Shift + Z` / `Ctrl + Y` | Redo authored edit |
-| `Space` | Pause / Resume live measurement and signal generator |
-| `C` | Capture current active trace to Stored Traces |
-| `D` | Find & Apply estimated propagation delay on active Live Measurement |
-| `M` | Add a new simultaneous Live Measurement slot (`+ Meas`) |
-| `E` | Create a new Virtual Parametric EQ source (`+ EQ`, Tuning mode) |
-| `U` | Create a new Math Union source (`+ Math`, Tuning mode) |
-| `R` | Reset averaging buffers and peak-hold accumulators on active slot |
-| `1` / `2` / `3` | Switch between 1, 2, or 3 stacked chart panels |
-| `?` | Open or close Help, Keyboard Shortcuts & GitHub dialog |
-| `Escape` | Close dialog, collapse Advanced Settings, or return selection to active Live Measurement |
+| Key                                   | Action                                                                                   |
+| :------------------------------------ | :--------------------------------------------------------------------------------------- |
+| `Cmd / Ctrl + Z`                      | Undo last authored Stored Trace, Virtual EQ, or Math Union edit                          |
+| `Cmd / Ctrl + Shift + Z` / `Ctrl + Y` | Redo authored edit                                                                       |
+| `Space`                               | Pause / Resume live measurement and signal generator                                     |
+| `C`                                   | Capture current active trace to Stored Traces                                            |
+| `D`                                   | Find & Apply estimated propagation delay on active Live Measurement                      |
+| `M`                                   | Add a new simultaneous Live Measurement slot (`+ Meas`)                                  |
+| `E`                                   | Create a new Virtual Parametric EQ source (`+ EQ`, Tuning mode)                          |
+| `U`                                   | Create a new Math Union source (`+ Math`, Tuning mode)                                   |
+| `R`                                   | Reset averaging buffers and peak-hold accumulators on active slot                        |
+| `1` / `2` / `3`                       | Switch between 1, 2, or 3 stacked chart panels                                           |
+| `?`                                   | Open or close Help, Keyboard Shortcuts & GitHub dialog                                   |
+| `Escape`                              | Close dialog, collapse Advanced Settings, or return selection to active Live Measurement |
 
 ---
 

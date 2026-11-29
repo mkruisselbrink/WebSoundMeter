@@ -56,15 +56,7 @@ export class SpectrumPhaseHistory {
     readonly sampleRate: number;
     readonly hopSamples: number;
   }): PhaseRefinedEstimate {
-    const {
-      binIndex,
-      parabolicDelta,
-      curRe,
-      curIm,
-      fftSize,
-      sampleRate,
-      hopSamples,
-    } = params;
+    const { binIndex, parabolicDelta, curRe, curIm, fftSize, sampleRate, hopSamples } = params;
     const df = sampleRate / fftSize;
     const parabolicFreqHz = (binIndex + parabolicDelta) * df;
 
@@ -124,7 +116,7 @@ export class SpectrumPhaseHistory {
     specRe: Float32Array,
     specIm: Float32Array,
     fftSize: number,
-    sampleRate: number
+    sampleRate: number,
   ): void {
     const B = specRe.length;
     if (this.prevPhaseRad.length !== B) {
@@ -173,7 +165,7 @@ export function pushTrackPitchSample(
   buf: TrackPitchStatsBuffer,
   freqHz: number,
   phaseStepCos: number,
-  hasPhaseLockSample: boolean
+  hasPhaseLockSample: boolean,
 ): void {
   const idx = buf.writeIdx % TRACK_FREQ_HISTORY_LEN;
   buf.freqRing[idx] = freqHz;

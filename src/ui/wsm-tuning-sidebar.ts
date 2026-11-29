@@ -10,7 +10,11 @@ import {
 } from '@foh/ui';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { isLiveSourceId, type SourceChangeKind, type SourceStore } from '../sources/source-store.js';
+import {
+  isLiveSourceId,
+  type SourceChangeKind,
+  type SourceStore,
+} from '../sources/source-store.js';
 import type { AudioSessionController } from './controllers/audio-session-controller.js';
 import type { MixerWatchController } from './controllers/mixer-watch-controller.js';
 import { renderSourceInspector } from './inspectors/index.js';
@@ -168,22 +172,23 @@ export class WsmTuningSidebar extends LitElement {
   private readonly audioSub = new StoreSubscriptionController(this, null);
   private readonly workspaceSub = new StoreSubscriptionController(this, null);
   private readonly mixerSub = new StoreSubscriptionController(this, null);
-  private readonly sourcesSub = new StoreSubscriptionController<
-    unknown,
-    [SourceChangeKind]
-  >(this, null, {
-    // Skip 25 Hz 'live' frame re-renders when inspecting a static Stored/EQ/Union source
-    // and Mixer Watch ring log is inactive!
-    shouldProcess: (kind) => {
-      if (kind !== 'live') return true;
-      const sel = this.sources?.getSelectedSourceId() ?? 'live-measurement';
-      return (
-        isLiveSourceId(sel) ||
-        Boolean(this.mixerWatch?.config.enabled) ||
-        (this.sources?.getFeedbackRingLog().length ?? 0) > 0
-      );
+  private readonly sourcesSub = new StoreSubscriptionController<unknown, [SourceChangeKind]>(
+    this,
+    null,
+    {
+      // Skip 25 Hz 'live' frame re-renders when inspecting a static Stored/EQ/Union source
+      // and Mixer Watch ring log is inactive!
+      shouldProcess: (kind) => {
+        if (kind !== 'live') return true;
+        const sel = this.sources?.getSelectedSourceId() ?? 'live-measurement';
+        return (
+          isLiveSourceId(sel) ||
+          Boolean(this.mixerWatch?.config.enabled) ||
+          (this.sources?.getFeedbackRingLog().length ?? 0) > 0
+        );
+      },
     },
-  });
+  );
 
   /** Collapses Advanced Measurement Settings on Escape; returns `true` if it was open. */
   public collapseAdvancedIfOpen(): boolean {

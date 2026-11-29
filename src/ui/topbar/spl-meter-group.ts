@@ -7,10 +7,7 @@ import {
   syncAnchoredPopoverToggle,
 } from '@foh/ui';
 import { html, TemplateResult } from 'lit';
-import {
-  DEFAULT_SPL_ALERT_THRESHOLDS,
-  SplAlertThresholds,
-} from '../../dsp/spl-history.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS, SplAlertThresholds } from '../../dsp/spl-history.js';
 import {
   BroadbandLevelsSnapshot,
   MeterIntegrationTime,
@@ -41,7 +38,7 @@ export function evaluateMonitoredMetricDb(
   thresholds: SplAlertThresholds,
   workspaceMode: WorkspaceMode | undefined = 'tuning',
   splWeighting: WeightingCurve = 'A',
-  splTime: MeterIntegrationTime = 'Fast'
+  splTime: MeterIntegrationTime = 'Fast',
 ): number {
   if (!levels) return -40.0;
   if (workspaceMode !== 'show') {
@@ -70,7 +67,7 @@ export function renderSplConfigPopover(
   props: Pick<
     SplMeterGroupProps,
     'splWeighting' | 'splTime' | 'popoverRoot' | 'onSplWeightingChange' | 'onSplTimeChange'
-  >
+  >,
 ): TemplateResult {
   return html`
     <div
@@ -93,16 +90,10 @@ export function renderSplConfigPopover(
             data-testid="select-spl-weighting"
             .value=${props.splWeighting}
             @change=${(e: Event) =>
-              props.onSplWeightingChange(
-                (e.target as HTMLSelectElement).value as WeightingCurve
-              )}
+              props.onSplWeightingChange((e.target as HTMLSelectElement).value as WeightingCurve)}
           >
-            <option value="A" ?selected=${props.splWeighting === 'A'}>
-              A-Weighting (dBA)
-            </option>
-            <option value="C" ?selected=${props.splWeighting === 'C'}>
-              C-Weighting (dBC)
-            </option>
+            <option value="A" ?selected=${props.splWeighting === 'A'}>A-Weighting (dBA)</option>
+            <option value="C" ?selected=${props.splWeighting === 'C'}>C-Weighting (dBC)</option>
             <option value="Z" ?selected=${props.splWeighting === 'Z'}>
               Z-Weighting / Flat (dBZ)
             </option>
@@ -117,9 +108,7 @@ export function renderSplConfigPopover(
             aria-label="SPL Integration Time"
             .value=${props.splTime}
             @change=${(e: Event) =>
-              props.onSplTimeChange(
-                (e.target as HTMLSelectElement).value as MeterIntegrationTime
-              )}
+              props.onSplTimeChange((e.target as HTMLSelectElement).value as MeterIntegrationTime)}
           >
             <option value="Fast" ?selected=${props.splTime === 'Fast'}>Fast (125 ms)</option>
             <option value="Slow" ?selected=${props.splTime === 'Slow'}>Slow (1 s)</option>
@@ -146,12 +135,11 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
     thresholds,
     props.workspaceMode,
     props.splWeighting,
-    props.splTime
+    props.splTime,
   );
 
   const isLimit = thresholds.enabled && monitoredDb >= thresholds.limitDb;
-  const isWarn =
-    thresholds.enabled && !isLimit && monitoredDb >= thresholds.warningDb;
+  const isWarn = thresholds.enabled && !isLimit && monitoredDb >= thresholds.warningDb;
 
   const alertClass = isLimit ? 'alert-limit' : isWarn ? 'alert-warn' : '';
   const showStatusBadge = isLimit
@@ -193,53 +181,46 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
         >${currentSpl.toFixed(1)} dB${props.splWeighting}</span
       >
 
-      ${props.workspaceMode === 'show'
-        ? html`
-            <span class="foh-lcd-sep foh-hide-below-medium" aria-hidden="true"></span>
-            <div class="spl-show-inline" data-testid="spl-show-compliance-metrics">
+      ${
+        props.workspaceMode === 'show'
+          ? html`
+              <span class="foh-lcd-sep foh-hide-below-medium" aria-hidden="true"></span>
+              <div class="spl-show-inline" data-testid="spl-show-compliance-metrics">
+                <span class="foh-lcd-kv foh-hide-below-full">
+                  <span class="foh-lcd-k">LAeq1m</span>
+                  <span class="foh-lcd-v" style="inline-size:5.2ch">${laeq1m.toFixed(1)}</span>
+                </span>
+                <span class="foh-lcd-kv foh-hide-below-medium">
+                  <span class="foh-lcd-k">LAeq15</span>
+                  <span class="foh-lcd-v" style="inline-size:8.6ch"
+                    >${laeq15m.toFixed(1)}/${thresholds.limitDb.toFixed(0)}</span
+                  >
+                </span>
+                <span class="foh-lcd-kv foh-hide-below-full">
+                  <span class="foh-lcd-k">LC−LA</span>
+                  <span class="foh-lcd-v" style="inline-size:7.4ch"
+                    >${cMinusA >= 0 ? '+' : ''}${cMinusA.toFixed(1)}dB</span
+                  >
+                </span>
+                <span class="foh-lcd-kv foh-hide-below-xlarge">
+                  <span class="foh-lcd-k">Pk</span>
+                  <span class="foh-lcd-v" style="inline-size:5.2ch">${currentPeak.toFixed(1)}</span>
+                </span>
+                ${showStatusBadge}
+              </div>
+            `
+          : html`
+              <span class="foh-lcd-sep foh-hide-below-full" aria-hidden="true"></span>
               <span class="foh-lcd-kv foh-hide-below-full">
-                <span class="foh-lcd-k">LAeq1m</span>
-                <span class="foh-lcd-v" style="inline-size:5.2ch"
-                  >${laeq1m.toFixed(1)}</span
-                >
-              </span>
-              <span class="foh-lcd-kv foh-hide-below-medium">
-                <span class="foh-lcd-k">LAeq15</span>
-                <span class="foh-lcd-v" style="inline-size:8.6ch"
-                  >${laeq15m.toFixed(1)}/${thresholds.limitDb.toFixed(0)}</span
-                >
+                <span class="foh-lcd-k">Leq</span>
+                <span class="foh-lcd-v" style="inline-size:5.2ch">${currentLeq.toFixed(1)}</span>
               </span>
               <span class="foh-lcd-kv foh-hide-below-full">
-                <span class="foh-lcd-k">LC−LA</span>
-                <span class="foh-lcd-v" style="inline-size:7.4ch"
-                  >${cMinusA >= 0 ? '+' : ''}${cMinusA.toFixed(1)}dB</span
-                >
-              </span>
-              <span class="foh-lcd-kv foh-hide-below-xlarge">
                 <span class="foh-lcd-k">Pk</span>
-                <span class="foh-lcd-v" style="inline-size:5.2ch"
-                  >${currentPeak.toFixed(1)}</span
-                >
+                <span class="foh-lcd-v" style="inline-size:5.2ch">${currentPeak.toFixed(1)}</span>
               </span>
-              ${showStatusBadge}
-            </div>
-          `
-        : html`
-            <span class="foh-lcd-sep foh-hide-below-full" aria-hidden="true"></span>
-            <span class="foh-lcd-kv foh-hide-below-full">
-              <span class="foh-lcd-k">Leq</span>
-              <span class="foh-lcd-v" style="inline-size:5.2ch"
-                >${currentLeq.toFixed(1)}</span
-              >
-            </span>
-            <span class="foh-lcd-kv foh-hide-below-full">
-              <span class="foh-lcd-k">Pk</span>
-              <span class="foh-lcd-v" style="inline-size:5.2ch"
-                >${currentPeak.toFixed(1)}</span
-              >
-            </span>
-          `}
-
+            `
+      }
       ${renderSplConfigPopover(props)}
     </div>
   `;

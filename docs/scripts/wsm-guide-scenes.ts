@@ -9,11 +9,7 @@
 
 import type { Browser } from '@playwright/test';
 import { WsmPageDriver } from '../../apps/WebSoundMeter/tests/e2e/wsm-page-driver.ts';
-import {
-  createRetinaPage,
-  createTouchRetinaPage,
-  type SceneCapturer,
-} from './session-helpers.ts';
+import { createRetinaPage, createTouchRetinaPage, type SceneCapturer } from './session-helpers.ts';
 
 export const WSM_GUIDE_SCENE_IDS = [
   'wsm-guide-01-tuning-overview',
@@ -97,7 +93,7 @@ export async function captureWsmGuideScenes({
     await wsm.installMockUsbHardwareInterface(
       'usb-4ch-interface',
       'Focusrite Scarlett 4i4 USB (4ch)',
-      { withFeedbackRings: true }
+      { withFeedbackRings: true },
     );
     await wsm.installSeededShowSplHistory({
       slotIds: ['live-measurement'],
@@ -123,7 +119,7 @@ export async function captureWsmGuideScenes({
     await wsm.installMockUsbHardwareInterface(
       'usb-4ch-interface',
       'Focusrite Scarlett 4i4 USB (4ch)',
-      { withFeedbackRings: true }
+      { withFeedbackRings: true },
     );
     await wsm.installSeededShowSplHistory({
       slotIds: ['live-measurement'],
@@ -151,7 +147,7 @@ export async function captureWsmGuideScenes({
     await wsm.installMockUsbHardwareInterface(
       'usb-4ch-interface',
       'Focusrite Scarlett 4i4 USB (4ch)',
-      { withFeedbackRings: true }
+      { withFeedbackRings: true },
     );
     await wsm.installSeededShowSplHistory({
       slotIds: ['live-measurement'],

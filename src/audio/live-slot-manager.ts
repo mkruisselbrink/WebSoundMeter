@@ -31,7 +31,7 @@ const SIMULATOR_PRESET_CYCLE: readonly SimulatorPresetId[] = [
 
 export function createDefaultLiveSlot(
   id: string = 'live-measurement',
-  index: number = 0
+  index: number = 0,
 ): LiveMeasurementSlotConfig {
   const paletteIdx = index % DEFAULT_SOURCE_PALETTE.length;
   const preset = SIMULATOR_PRESET_CYCLE[index % SIMULATOR_PRESET_CYCLE.length];
@@ -89,9 +89,7 @@ export class LiveSlotManager {
 
   getSlot(slotId: string = 'live-measurement'): LiveMeasurementSlotConfig {
     return (
-      this.liveSlots.find((s) => s.id === slotId) ??
-      this.liveSlots[0] ??
-      createDefaultLiveSlot()
+      this.liveSlots.find((s) => s.id === slotId) ?? this.liveSlots[0] ?? createDefaultLiveSlot()
     );
   }
 
@@ -141,7 +139,7 @@ export class LiveSlotManager {
 
   applyMeasurementConfigPartial(
     partial: Partial<MeasurementPipelineConfig>,
-    targetSlotId: string
+    targetSlotId: string,
   ): void {
     const { sharedPartial, perSlotPartial } = splitMeasurementConfigPartial(partial);
     const hasShared = Object.keys(sharedPartial).length > 0;
@@ -181,7 +179,7 @@ export class LiveSlotManager {
       }
       const effectiveRef = resolveEffectiveReferenceChannel(
         slot.referenceChannel,
-        this.globalReferenceChannel
+        this.globalReferenceChannel,
       );
       if (effectiveRef >= 0) {
         chs.push(effectiveRef);

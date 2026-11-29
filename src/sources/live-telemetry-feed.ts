@@ -28,11 +28,7 @@ export class LiveTelemetryFeed {
   }
 
   public getLiveSource(targetId: string): SourceData | null {
-    return (
-      this.liveSources.find((s) => s.id === targetId) ??
-      this.liveSources[0] ??
-      null
-    );
+    return this.liveSources.find((s) => s.id === targetId) ?? this.liveSources[0] ?? null;
   }
 
   public getLiveSourceVisible(id: string = 'live-measurement'): boolean {
@@ -43,9 +39,7 @@ export class LiveTelemetryFeed {
 
   public setStandaloneLiveVisibility(id: string, visible: boolean): void {
     this.standaloneVisibility.set(id, visible);
-    this.liveSources = this.liveSources.map((s) =>
-      s.id === id ? { ...s, visible } : s
-    );
+    this.liveSources = this.liveSources.map((s) => (s.id === id ? { ...s, visible } : s));
   }
 
   public removeLiveSource(id: string): void {
@@ -56,7 +50,7 @@ export class LiveTelemetryFeed {
   public setLiveFrames(
     frames: readonly SourceData[],
     mixerOnlyTracks?: readonly DetectedFeedbackTrack[],
-    options?: SetLiveFramesOptions
+    options?: SetLiveFramesOptions,
   ): void {
     const trustFrameVis = Boolean(options?.trustFrameVisibility);
     if (trustFrameVis && this.standaloneVisibility.size > 0) {
@@ -80,7 +74,7 @@ export class LiveTelemetryFeed {
       if (frame.feedbackTracks && frame.feedbackTracks.length > 0) {
         this.feedbackRingLog = mergeFeedbackTracksIntoRingLog(
           this.feedbackRingLog,
-          frame.feedbackTracks
+          frame.feedbackTracks,
         );
       }
       if (frame.visible === vis && frame.splHistory === splHistory) {
@@ -98,7 +92,7 @@ export class LiveTelemetryFeed {
       if (mixerOnlyTracks.length > 0) {
         this.feedbackRingLog = mergeFeedbackTracksIntoRingLog(
           this.feedbackRingLog,
-          mixerOnlyTracks
+          mixerOnlyTracks,
         );
       }
     }

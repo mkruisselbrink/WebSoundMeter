@@ -14,10 +14,7 @@ import '../charts/chart-panel.js';
 import type { SourceStore } from '../sources/source-store.js';
 import type { AudioSessionController } from './controllers/audio-session-controller.js';
 import type { MixerWatchController } from './controllers/mixer-watch-controller.js';
-import {
-  type MobileShowTab,
-  renderMobileShowWorkspace,
-} from './show-mobile-view.js';
+import { type MobileShowTab, renderMobileShowWorkspace } from './show-mobile-view.js';
 import { wsmShowAndRingLogCss } from './styles/show-cards.css.js';
 import type { WorkspaceLayoutController } from './workspace-store.js';
 
@@ -352,9 +349,7 @@ export class WsmMobileShowDeck extends LitElement {
     }
 
     const allSources = this.sources.getAllSources();
-    const chartSources = allSources.filter(
-      (s) => s.kind !== 'stored' && s.kind !== 'union'
-    );
+    const chartSources = allSources.filter((s) => s.kind !== 'stored' && s.kind !== 'union');
     const activeEq = this.sources.getActiveEq();
     const activeLiveId = this.sources.getActiveLiveSourceId();
     const activeLiveSource = this.sources.getLiveSource(activeLiveId);
@@ -394,10 +389,8 @@ export class WsmMobileShowDeck extends LitElement {
       },
       onDeleteSlot: (slotId) => this.audio?.removeLiveSlot(slotId),
       onToggleSlotVisibility: (id, vis) => this.audio?.toggleSourceVisibility(id, vis),
-      onUpdateSlotMeta: (slotId, partial) =>
-        this.audio?.updateLiveSlotMeta(slotId, partial),
-      onUpdateSlotConfig: (slotId, partial) =>
-        this.audio?.updateMeasurementConfig(partial, slotId),
+      onUpdateSlotMeta: (slotId, partial) => this.audio?.updateLiveSlotMeta(slotId, partial),
+      onUpdateSlotConfig: (slotId, partial) => this.audio?.updateMeasurementConfig(partial, slotId),
       onSlotFeedbackModeChange: (slotId, mode) =>
         this.audio?.updateMeasurementConfig({ feedbackMode: mode }, slotId),
       onApplyFeedbackNotch: (track) => {

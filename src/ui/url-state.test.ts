@@ -48,7 +48,7 @@ describe('url-state', () => {
     };
     const parsed = parseUrlViewState(
       '?layout=invalid&plots=bogus,notaplot&mode=alien&preset=nope&spl=X,Turbo',
-      fallback
+      fallback,
     );
     expect(parsed.layoutPreset).toBe('rta-mix');
     expect(parsed.chartPlotTypes).toEqual(['rta', 'magnitude']);
@@ -77,15 +77,12 @@ describe('url-state', () => {
     // Non-default state with push mode
     syncBrowserUrlState(
       { ...DEFAULT_URL_VIEW_STATE, layoutPreset: 'single', chartPlotTypes: ['magnitude'] },
-      'push'
+      'push',
     );
     expect(pushState).toHaveBeenCalledWith(null, '', '/?layout=single');
 
     // Non-default state with replace mode
-    syncBrowserUrlState(
-      { ...DEFAULT_URL_VIEW_STATE, selectedSourceId: 'stored-99' },
-      'replace'
-    );
+    syncBrowserUrlState({ ...DEFAULT_URL_VIEW_STATE, selectedSourceId: 'stored-99' }, 'replace');
     expect(replaceState).toHaveBeenCalledWith(null, '', '/?src=stored-99');
   });
 

@@ -10,10 +10,7 @@
  * automatic single-route mobile OS preemption recovery.
  */
 
-import {
-  DEFAULT_GENERATOR_CONFIG,
-  SignalGeneratorConfig,
-} from '../dsp/signal-generator.js';
+import { DEFAULT_GENERATOR_CONFIG, SignalGeneratorConfig } from '../dsp/signal-generator.js';
 import {
   MixerWatchSessionConfig,
   collectEnabledMixerPhysicalChannels,
@@ -34,10 +31,7 @@ export interface DualDeviceCaptureCallbacks {
 
 export class DualDeviceCaptureCoordinator {
   public readonly primaryRouter = new HardwareAudioRouter(MAX_CAPTURE_TAP_SLOTS, false);
-  public readonly secondaryMixerRouter = new HardwareAudioRouter(
-    MIXER_CAPTURE_TAP_SLOTS,
-    true
-  );
+  public readonly secondaryMixerRouter = new HardwareAudioRouter(MIXER_CAPTURE_TAP_SLOTS, true);
   public ringBufferStorage: RingBufferStorage;
   public mixerRingBufferStorage: RingBufferStorage;
 
@@ -53,24 +47,16 @@ export class DualDeviceCaptureCoordinator {
       this.ringBufferStorage = createRingBufferStorage(
         32768,
         allowSharedMemory,
-        TOTAL_RING_BUFFER_SLOTS
+        TOTAL_RING_BUFFER_SLOTS,
       );
       this.mixerRingBufferStorage = createRingBufferStorage(
         32768,
         allowSharedMemory,
-        MIXER_CAPTURE_TAP_SLOTS
+        MIXER_CAPTURE_TAP_SLOTS,
       );
     } catch {
-      this.ringBufferStorage = createRingBufferStorage(
-        32768,
-        false,
-        TOTAL_RING_BUFFER_SLOTS
-      );
-      this.mixerRingBufferStorage = createRingBufferStorage(
-        32768,
-        false,
-        MIXER_CAPTURE_TAP_SLOTS
-      );
+      this.ringBufferStorage = createRingBufferStorage(32768, false, TOTAL_RING_BUFFER_SLOTS);
+      this.mixerRingBufferStorage = createRingBufferStorage(32768, false, MIXER_CAPTURE_TAP_SLOTS);
     }
   }
 
@@ -82,16 +68,8 @@ export class DualDeviceCaptureCoordinator {
   }
 
   public downgradeToLocalRingBuffers(): void {
-    this.ringBufferStorage = createRingBufferStorage(
-      32768,
-      false,
-      TOTAL_RING_BUFFER_SLOTS
-    );
-    this.mixerRingBufferStorage = createRingBufferStorage(
-      32768,
-      false,
-      MIXER_CAPTURE_TAP_SLOTS
-    );
+    this.ringBufferStorage = createRingBufferStorage(32768, false, TOTAL_RING_BUFFER_SLOTS);
+    this.mixerRingBufferStorage = createRingBufferStorage(32768, false, MIXER_CAPTURE_TAP_SLOTS);
   }
 
   public getStatusNotice(): string {
@@ -118,15 +96,14 @@ export class DualDeviceCaptureCoordinator {
 
   public hasActiveCapture(): boolean {
     return (
-      this.primaryRouter.hasOpenMediaStream() ||
-      this.secondaryMixerRouter.hasOpenMediaStream()
+      this.primaryRouter.hasOpenMediaStream() || this.secondaryMixerRouter.hasOpenMediaStream()
     );
   }
 
   public isSeparateMixerActive(
     isHardwareMode: boolean,
     selectedDeviceId: string,
-    cfg: MixerWatchSessionConfig
+    cfg: MixerWatchSessionConfig,
   ): boolean {
     return (
       isHardwareMode &&
@@ -199,8 +176,7 @@ export class DualDeviceCaptureCoordinator {
     } catch (err) {
       if (seq === this.mixerDeviceSwitchSeq) {
         this.secondaryMixerRouter.stopStream();
-        const reason =
-          err instanceof Error && err.message ? err.message : 'Device unavailable.';
+        const reason = err instanceof Error && err.message ? err.message : 'Device unavailable.';
         this.statusNotice = `Could not open separate mixer device (${reason})`;
       }
     }

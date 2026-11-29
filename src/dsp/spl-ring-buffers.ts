@@ -38,14 +38,11 @@ export function updateSlidingSumsForCurve(
   ring: Float64Array,
   head: number,
   count: number,
-  newEnergy: number
+  newEnergy: number,
 ): void {
-  const old60 =
-    count >= 60 ? ring[(head - 60 + SPL_TIER_B_CAPACITY) % SPL_TIER_B_CAPACITY] : 0;
-  const old300 =
-    count >= 300 ? ring[(head - 300 + SPL_TIER_B_CAPACITY) % SPL_TIER_B_CAPACITY] : 0;
-  const old900 =
-    count >= 900 ? ring[(head - 900 + SPL_TIER_B_CAPACITY) % SPL_TIER_B_CAPACITY] : 0;
+  const old60 = count >= 60 ? ring[(head - 60 + SPL_TIER_B_CAPACITY) % SPL_TIER_B_CAPACITY] : 0;
+  const old300 = count >= 300 ? ring[(head - 300 + SPL_TIER_B_CAPACITY) % SPL_TIER_B_CAPACITY] : 0;
+  const old900 = count >= 900 ? ring[(head - 900 + SPL_TIER_B_CAPACITY) % SPL_TIER_B_CAPACITY] : 0;
   const old3600 =
     count >= 3600 ? ring[(head - 3600 + SPL_TIER_B_CAPACITY) % SPL_TIER_B_CAPACITY] : 0;
 
@@ -59,7 +56,7 @@ export function recomputeCurveSums(
   sums: CurveSlidingSums,
   ring: Float64Array,
   head: number,
-  count: number
+  count: number,
 ): void {
   resetCurveSlidingSums(sums);
   const maxLookback = Math.min(count, 3600);
@@ -108,7 +105,7 @@ export class TierARingBuffers {
     fastDbC: number,
     slowDbA: number,
     leq1mDbA: number,
-    peakDbZ: number
+    peakDbZ: number,
   ): void {
     const idx = this.head;
     this.fastDbA[idx] = fastDbA;

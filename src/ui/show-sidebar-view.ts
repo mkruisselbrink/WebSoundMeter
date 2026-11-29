@@ -3,26 +3,11 @@
 
 import type { PopoverParentRootLike } from '@foh/ui';
 import { html, nothing, TemplateResult } from 'lit';
-import {
-  MeasurementPipelineConfig,
-  REFERENCE_CHANNEL_GLOBAL,
-} from '../dsp/analyzer-pipeline.js';
-import {
-  InputSourceMode,
-  LiveMeasurementSlotConfig,
-} from '../dsp/dsp.worker.js';
-import {
-  DetectedFeedbackTrack,
-  FeedbackSensitivityMode,
-} from '../dsp/feedback-detector.js';
-import {
-  SplAlertMetric,
-  SplAlertThresholds,
-} from '../dsp/spl-history.js';
-import {
-  SIMULATOR_PRESETS,
-  SimulatorPresetId,
-} from '../dsp/synthetic-rig.js';
+import { MeasurementPipelineConfig, REFERENCE_CHANNEL_GLOBAL } from '../dsp/analyzer-pipeline.js';
+import { InputSourceMode, LiveMeasurementSlotConfig } from '../dsp/dsp.worker.js';
+import { DetectedFeedbackTrack, FeedbackSensitivityMode } from '../dsp/feedback-detector.js';
+import { SplAlertMetric, SplAlertThresholds } from '../dsp/spl-history.js';
+import { SIMULATOR_PRESETS, SimulatorPresetId } from '../dsp/synthetic-rig.js';
 import type { WeightingCurve } from '../dsp/weighting-meters.js';
 import { SourceData } from '../sources/source-data.js';
 import { renderSplCalibratorPopover } from './inspectors/calibration-inspector-section.js';
@@ -52,16 +37,13 @@ export interface ShowSidebarViewProps {
         LiveMeasurementSlotConfig,
         'name' | 'simulatorPreset' | 'measurementChannel' | 'referenceChannel'
       >
-    >
+    >,
   ) => void;
   readonly onUpdateSlotConfig?: (
     slotId: string,
-    partial: Partial<MeasurementPipelineConfig>
+    partial: Partial<MeasurementPipelineConfig>,
   ) => void;
-  readonly onSlotFeedbackModeChange: (
-    slotId: string,
-    mode: FeedbackSensitivityMode
-  ) => void;
+  readonly onSlotFeedbackModeChange: (slotId: string, mode: FeedbackSensitivityMode) => void;
   readonly onApplyFeedbackNotch: (track: DetectedFeedbackTrack) => void;
   readonly onClearFeedbackRingLog: () => void;
   readonly onUpdateSplThresholds: (partial: Partial<SplAlertThresholds>) => void;
@@ -78,8 +60,7 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
   const availCh = Math.max(2, props.availableChannels ?? 2);
   const channelOptions = Array.from({ length: availCh }, (_, i) => i);
   const globalRefCh = props.globalReferenceChannel ?? 1;
-  const globalRefLabel =
-    globalRefCh < 0 ? 'Internal Gen' : `In Ch ${globalRefCh + 1}`;
+  const globalRefLabel = globalRefCh < 0 ? 'Internal Gen' : `In Ch ${globalRefCh + 1}`;
   const canDeleteSlot = props.liveSlots.length > 1;
 
   return html`
@@ -91,34 +72,40 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
       <div class="foh-form-section-title">
         <span>Live Mics & SPL Watch (${props.liveSlots.length})</span>
         <div style="display:flex;align-items:center;gap:4px;">
-          ${props.onOpenMixerWatch
-            ? html`
-                <button
-                  type="button"
-                  class="foh-btn foh-btn-xs ${props.mixerWatchEnabled ? 'foh-btn-accent' : ''}"
-                  data-testid="btn-open-mixer-watch"
-                  title="Configure up to 32 watched mixer USB inputs & patch presets for culprit attribution"
-                  @click=${props.onOpenMixerWatch}
-                >
-                  ${props.mixerWatchEnabled
-                    ? `Mixer (${props.mixerWatchChannelCount ?? 0})`
-                    : 'Mixer Watch'}
-                </button>
-              `
-            : nothing}
-          ${props.onAddLiveSource
-            ? html`
-                <button
-                  type="button"
-                  class="foh-btn foh-btn-xs"
-                  data-testid="btn-show-add-meas"
-                  title="Add Live Measurement Microphone"
-                  @click=${props.onAddLiveSource}
-                >
-                  + Mic
-                </button>
-              `
-            : nothing}
+          ${
+            props.onOpenMixerWatch
+              ? html`
+                  <button
+                    type="button"
+                    class="foh-btn foh-btn-xs ${props.mixerWatchEnabled ? 'foh-btn-accent' : ''}"
+                    data-testid="btn-open-mixer-watch"
+                    title="Configure up to 32 watched mixer USB inputs & patch presets for culprit attribution"
+                    @click=${props.onOpenMixerWatch}
+                  >
+                    ${
+                      props.mixerWatchEnabled
+                        ? `Mixer (${props.mixerWatchChannelCount ?? 0})`
+                        : 'Mixer Watch'
+                    }
+                  </button>
+                `
+              : nothing
+          }
+          ${
+            props.onAddLiveSource
+              ? html`
+                  <button
+                    type="button"
+                    class="foh-btn foh-btn-xs"
+                    data-testid="btn-show-add-meas"
+                    title="Add Live Measurement Microphone"
+                    @click=${props.onAddLiveSource}
+                  >
+                    + Mic
+                  </button>
+                `
+              : nothing
+          }
         </div>
       </div>
 
@@ -126,8 +113,7 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
         ${props.liveSlots.map((slot) => {
           const src = sourceById.get(slot.id);
           const levels = src?.levels;
-          const laeq15 =
-            levels?.rollingLeq?.leq15m.A ?? levels?.levelsDb.A.Leq ?? -40.0;
+          const laeq15 = levels?.rollingLeq?.leq15m.A ?? levels?.levelsDb.A.Leq ?? -40.0;
           const laf = levels?.levelsDb.A.Fast ?? -40.0;
           const fbMode = slot.config.feedbackMode ?? 'foh-normal';
           const isSelected = props.selectedSourceId === slot.id;
@@ -147,15 +133,9 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
                     .checked=${src?.visible ?? slot.visible}
                     @click=${(e: Event) => e.stopPropagation()}
                     @change=${(e: Event) =>
-                      props.onToggleSlotVisibility(
-                        slot.id,
-                        (e.target as HTMLInputElement).checked
-                      )}
+                      props.onToggleSlotVisibility(slot.id, (e.target as HTMLInputElement).checked)}
                   />
-                  <span
-                    class="source-color-dot"
-                    style="background:${slot.color}"
-                  ></span>
+                  <span class="source-color-dot" style="background:${slot.color}"></span>
                   <strong class="source-name">${slot.name}</strong>
                 </div>
                 <div style="display:flex;align-items:center;gap:4px;">
@@ -163,121 +143,124 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
                     ${laeq15.toFixed(1)} Aeq15
                     <small style="color:#94a3b8;">(${laf.toFixed(0)}F)</small>
                   </span>
-                  ${canDeleteSlot && props.onDeleteSlot
-                    ? html`
-                        <button
-                          type="button"
-                          class="foh-btn foh-btn-xs foh-btn-danger"
-                          title="Remove ${slot.name}"
-                          @click=${(e: Event) => {
-                            e.stopPropagation();
-                            props.onDeleteSlot?.(slot.id);
-                          }}
-                        >
-                          ×
-                        </button>
-                      `
-                    : nothing}
+                  ${
+                    canDeleteSlot && props.onDeleteSlot
+                      ? html`
+                          <button
+                            type="button"
+                            class="foh-btn foh-btn-xs foh-btn-danger"
+                            title="Remove ${slot.name}"
+                            @click=${(e: Event) => {
+                              e.stopPropagation();
+                              props.onDeleteSlot?.(slot.id);
+                            }}
+                          >
+                            ×
+                          </button>
+                        `
+                      : nothing
+                  }
                 </div>
               </div>
 
-              ${inputMode === 'simulator'
-                ? html`
-                    <div class="show-mic-bottom" @click=${(e: Event) => e.stopPropagation()}>
-                      <span class="label-muted">Sim Rig:</span>
-                      <select
-                        name="show-sim-preset-${slot.id}"
-                        aria-label="Simulator Rig Preset for ${slot.name}"
-                        data-testid="select-show-sim-preset-${slot.id}"
-                        style="flex:1;min-width:0;"
-                        .value=${slot.simulatorPreset}
-                        @change=${(e: Event) =>
-                          props.onUpdateSlotMeta?.(slot.id, {
-                            simulatorPreset: (e.target as HTMLSelectElement)
-                              .value as SimulatorPresetId,
-                          })}
-                      >
-                        ${Object.values(SIMULATOR_PRESETS).map(
-                          (preset) =>
-                            html`<option
-                              value=${preset.id}
-                              ?selected=${preset.id === slot.simulatorPreset}
-                            >
-                              ${preset.name}
-                            </option>`
-                        )}
-                      </select>
-                    </div>
-                  `
-                : html`
-                    <div class="show-mic-bottom" @click=${(e: Event) => e.stopPropagation()}>
-                      <span class="label-muted">In M / R:</span>
-                      <div style="display:flex;gap:4px;flex:1;justify-content:flex-end;">
+              ${
+                inputMode === 'simulator'
+                  ? html`
+                      <div class="show-mic-bottom" @click=${(e: Event) => e.stopPropagation()}>
+                        <span class="label-muted">Sim Rig:</span>
                         <select
-                          name="show-meas-ch-${slot.id}"
-                          aria-label="Measurement Channel for ${slot.name}"
-                          data-testid="select-show-meas-ch-${slot.id}"
-                          title="Measurement Input Channel (M)"
-                          .value=${String(slot.measurementChannel)}
+                          name="show-sim-preset-${slot.id}"
+                          aria-label="Simulator Rig Preset for ${slot.name}"
+                          data-testid="select-show-sim-preset-${slot.id}"
+                          style="flex:1;min-width:0;"
+                          .value=${slot.simulatorPreset}
                           @change=${(e: Event) =>
                             props.onUpdateSlotMeta?.(slot.id, {
-                              measurementChannel: Number(
-                                (e.target as HTMLSelectElement).value
-                              ),
+                              simulatorPreset: (e.target as HTMLSelectElement)
+                                .value as SimulatorPresetId,
                             })}
                         >
-                          ${channelOptions.map(
-                            (ch) =>
+                          ${Object.values(SIMULATOR_PRESETS).map(
+                            (preset) =>
                               html`<option
-                                value=${String(ch)}
-                                ?selected=${ch === slot.measurementChannel}
+                                value=${preset.id}
+                                ?selected=${preset.id === slot.simulatorPreset}
                               >
-                                M: Ch ${ch + 1}
-                              </option>`
-                          )}
-                        </select>
-                        <select
-                          name="show-ref-ch-${slot.id}"
-                          aria-label="Reference Channel for ${slot.name}"
-                          data-testid="select-show-ref-ch-${slot.id}"
-                          title="Reference Input Channel (R)"
-                          .value=${String(slot.referenceChannel)}
-                          @change=${(e: Event) =>
-                            props.onUpdateSlotMeta?.(slot.id, {
-                              referenceChannel: Number(
-                                (e.target as HTMLSelectElement).value
-                              ),
-                            })}
-                        >
-                          <option
-                            value=${String(REFERENCE_CHANNEL_GLOBAL)}
-                            ?selected=${slot.referenceChannel === REFERENCE_CHANNEL_GLOBAL}
-                          >
-                            R: Global (${globalRefLabel})
-                          </option>
-                          <option value="-1" ?selected=${slot.referenceChannel === -1}>
-                            R: Loopback
-                          </option>
-                          ${channelOptions.map(
-                            (ch) =>
-                              html`<option
-                                value=${String(ch)}
-                                ?selected=${ch === slot.referenceChannel}
-                              >
-                                R: Ch ${ch + 1}
-                              </option>`
+                                ${preset.name}
+                              </option>`,
                           )}
                         </select>
                       </div>
-                    </div>
-                  `}
+                    `
+                  : html`
+                      <div class="show-mic-bottom" @click=${(e: Event) => e.stopPropagation()}>
+                        <span class="label-muted">In M / R:</span>
+                        <div style="display:flex;gap:4px;flex:1;justify-content:flex-end;">
+                          <select
+                            name="show-meas-ch-${slot.id}"
+                            aria-label="Measurement Channel for ${slot.name}"
+                            data-testid="select-show-meas-ch-${slot.id}"
+                            title="Measurement Input Channel (M)"
+                            .value=${String(slot.measurementChannel)}
+                            @change=${(e: Event) =>
+                              props.onUpdateSlotMeta?.(slot.id, {
+                                measurementChannel: Number((e.target as HTMLSelectElement).value),
+                              })}
+                          >
+                            ${channelOptions.map(
+                              (ch) =>
+                                html`<option
+                                  value=${String(ch)}
+                                  ?selected=${ch === slot.measurementChannel}
+                                >
+                                  M: Ch ${ch + 1}
+                                </option>`,
+                            )}
+                          </select>
+                          <select
+                            name="show-ref-ch-${slot.id}"
+                            aria-label="Reference Channel for ${slot.name}"
+                            data-testid="select-show-ref-ch-${slot.id}"
+                            title="Reference Input Channel (R)"
+                            .value=${String(slot.referenceChannel)}
+                            @change=${(e: Event) =>
+                              props.onUpdateSlotMeta?.(slot.id, {
+                                referenceChannel: Number((e.target as HTMLSelectElement).value),
+                              })}
+                          >
+                            <option
+                              value=${String(REFERENCE_CHANNEL_GLOBAL)}
+                              ?selected=${slot.referenceChannel === REFERENCE_CHANNEL_GLOBAL}
+                            >
+                              R: Global (${globalRefLabel})
+                            </option>
+                            <option value="-1" ?selected=${slot.referenceChannel === -1}>
+                              R: Loopback
+                            </option>
+                            ${channelOptions.map(
+                              (ch) =>
+                                html`<option
+                                  value=${String(ch)}
+                                  ?selected=${ch === slot.referenceChannel}
+                                >
+                                  R: Ch ${ch + 1}
+                                </option>`,
+                            )}
+                          </select>
+                        </div>
+                      </div>
+                    `
+              }
 
               <div class="show-mic-bottom" @click=${(e: Event) => e.stopPropagation()}>
                 <span class="label-muted" title="Digital Input Gain (dB) & 0 dBFS SPL Offset"
                   >Gain / Cal:</span
                 >
                 <div class="show-gain-cal-controls">
-                  <label class="show-mini-num" title="Digital Input Gain (dB) — shifts RTA/TF & SPL">
+                  <label
+                    class="show-mini-num"
+                    title="Digital Input Gain (dB) — shifts RTA/TF & SPL"
+                  >
                     <span>Gain</span>
                     <input
                       type="number"
@@ -333,8 +316,7 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
                   levels,
                   splWeighting: props.splWeighting,
                   popoverRoot: props.popoverRoot,
-                  onUpdateConfig: (partial) =>
-                    props.onUpdateSlotConfig?.(slot.id, partial),
+                  onUpdateConfig: (partial) => props.onUpdateSlotConfig?.(slot.id, partial),
                 })}
               </div>
 
@@ -348,7 +330,7 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
                   @change=${(e: Event) =>
                     props.onSlotFeedbackModeChange(
                       slot.id,
-                      (e.target as HTMLSelectElement).value as FeedbackSensitivityMode
+                      (e.target as HTMLSelectElement).value as FeedbackSensitivityMode,
                     )}
                 >
                   <option value="foh-normal">FOH Normal</option>
@@ -369,7 +351,7 @@ export function renderFeedbackRingLogCard(
   props: Pick<
     ShowSidebarViewProps,
     'feedbackRingLog' | 'onApplyFeedbackNotch' | 'onClearFeedbackRingLog'
-  >
+  >,
 ): TemplateResult {
   return html`
     <div
@@ -390,31 +372,28 @@ export function renderFeedbackRingLogCard(
         </button>
       </div>
 
-      ${props.feedbackRingLog.length === 0
-        ? html`
-            <div class="empty-ring-log" data-testid="empty-ring-log">
-              No acoustic feedback or narrowband ringing detected.
-            </div>
-          `
-        : html`
-            <div class="ring-log-list" data-testid="ring-log-list">
-              ${props.feedbackRingLog.map((track) => {
-                const icon =
-                  track.state === 'feedback'
-                    ? '◆'
-                    : track.state === 'ringing'
-                      ? '▲'
-                      : '●';
-                const badgeClass =
-                  track.state === 'feedback'
-                    ? 'crit'
-                    : track.state === 'ringing'
-                      ? 'warn'
-                      : 'hold';
-                const freqLabel =
-                  track.frequencyHz >= 1000
-                    ? `${(track.frequencyHz / 1000).toFixed(2)} kHz`
-                    : `${Math.round(track.frequencyHz)} Hz`;
+      ${
+        props.feedbackRingLog.length === 0
+          ? html`
+              <div class="empty-ring-log" data-testid="empty-ring-log">
+                No acoustic feedback or narrowband ringing detected.
+              </div>
+            `
+          : html`
+              <div class="ring-log-list" data-testid="ring-log-list">
+                ${props.feedbackRingLog.map((track) => {
+                  const icon =
+                    track.state === 'feedback' ? '◆' : track.state === 'ringing' ? '▲' : '●';
+                  const badgeClass =
+                    track.state === 'feedback'
+                      ? 'crit'
+                      : track.state === 'ringing'
+                        ? 'warn'
+                        : 'hold';
+                  const freqLabel =
+                    track.frequencyHz >= 1000
+                      ? `${(track.frequencyHz / 1000).toFixed(2)} kHz`
+                      : `${Math.round(track.frequencyHz)} Hz`;
 
                   const culprit = track.culprit;
                   const loopLabel =
@@ -425,54 +404,61 @@ export function renderFeedbackRingLogCard(
                         : null;
 
                   return html`
-                  <div class="ring-log-row" data-testid="ring-log-item-${track.id}">
-                    <div class="ring-log-main">
-                      <span class="ring-severity-badge ${badgeClass}">${icon}</span>
-                      <div style="min-width:0;">
-                        <div class="ring-freq-title">
-                          <strong>${freqLabel}</strong>
-                          <span class="ring-iso-tag">ISO ${track.isoBandLabel}</span>
-                          ${loopLabel
-                            ? html`<span class="ring-loop-tag">${loopLabel}</span>`
-                            : nothing}
-                        </div>
-                        ${culprit
-                          ? html`
-                              <div class="ring-culprit-line">
-                                <span class="ring-culprit-pill">
-                                  Culprit: ${culprit.channelName} · Ch ${culprit.channelIndex + 1}
-                                  (${culprit.confidencePct}%)
-                                </span>
-                                ${culprit.runnerUpLabel
-                                  ? html`<span class="ring-runner-up">
-                                      also ${culprit.runnerUpLabel}
-                                    </span>`
-                                  : nothing}
-                              </div>
-                            `
-                          : nothing}
-                        <div class="ring-meta-line">
-                          <span>${track.musicalNote}</span>
-                          <span>• +${track.prominenceDb.toFixed(1)} dB</span>
-                          <span>• Q≈${Math.round(track.estimatedQ)}</span>
-                          <span style="color:${track.slotColor}">• ${track.slotName}</span>
+                    <div class="ring-log-row" data-testid="ring-log-item-${track.id}">
+                      <div class="ring-log-main">
+                        <span class="ring-severity-badge ${badgeClass}">${icon}</span>
+                        <div style="min-width:0;">
+                          <div class="ring-freq-title">
+                            <strong>${freqLabel}</strong>
+                            <span class="ring-iso-tag">ISO ${track.isoBandLabel}</span>
+                            ${
+                              loopLabel
+                                ? html`<span class="ring-loop-tag">${loopLabel}</span>`
+                                : nothing
+                            }
+                          </div>
+                          ${
+                            culprit
+                              ? html`
+                                  <div class="ring-culprit-line">
+                                    <span class="ring-culprit-pill">
+                                      Culprit: ${culprit.channelName} · Ch
+                                      ${culprit.channelIndex + 1} (${culprit.confidencePct}%)
+                                    </span>
+                                    ${
+                                      culprit.runnerUpLabel
+                                        ? html`<span class="ring-runner-up">
+                                            also ${culprit.runnerUpLabel}
+                                          </span>`
+                                        : nothing
+                                    }
+                                  </div>
+                                `
+                              : nothing
+                          }
+                          <div class="ring-meta-line">
+                            <span>${track.musicalNote}</span>
+                            <span>• +${track.prominenceDb.toFixed(1)} dB</span>
+                            <span>• Q≈${Math.round(track.estimatedQ)}</span>
+                            <span style="color:${track.slotColor}">• ${track.slotName}</span>
+                          </div>
                         </div>
                       </div>
+                      <button
+                        type="button"
+                        class="foh-btn foh-btn-xs btn-notch-eq"
+                        data-testid="btn-notch-eq-${track.id}"
+                        title="Insert or deepen surgical peaking notch in Virtual EQ for ${track.notchTargetLabel ?? track.slotName}"
+                        @click=${() => props.onApplyFeedbackNotch(track)}
+                      >
+                        Notch EQ
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      class="foh-btn foh-btn-xs btn-notch-eq"
-                      data-testid="btn-notch-eq-${track.id}"
-                      title="Insert or deepen surgical peaking notch in Virtual EQ for ${track.notchTargetLabel ?? track.slotName}"
-                      @click=${() => props.onApplyFeedbackNotch(track)}
-                    >
-                      Notch EQ
-                    </button>
-                  </div>
-                `;
-              })}
-            </div>
-          `}
+                  `;
+                })}
+              </div>
+            `
+      }
     </div>
   `;
 }
@@ -481,7 +467,7 @@ export function renderShowLimitsExportCard(
   props: Pick<
     ShowSidebarViewProps,
     'splAlertThresholds' | 'onUpdateSplThresholds' | 'onResetShowLog' | 'onExportSplCsv'
-  >
+  >,
 ): TemplateResult {
   return html`
     <div
@@ -581,15 +567,9 @@ export function renderShowLimitsExportCard(
 
 export function renderShowSidebar(props: ShowSidebarViewProps): TemplateResult {
   return html`
-    <aside
-      class="sidebar show-sidebar"
-      data-testid="show-sidebar"
-      data-doc-region="show-sidebar"
-    >
-      ${renderLiveMicsWatchCard(props)}
-      ${renderFeedbackRingLogCard(props)}
+    <aside class="sidebar show-sidebar" data-testid="show-sidebar" data-doc-region="show-sidebar">
+      ${renderLiveMicsWatchCard(props)} ${renderFeedbackRingLogCard(props)}
       ${renderShowLimitsExportCard(props)}
     </aside>
   `;
 }
-
