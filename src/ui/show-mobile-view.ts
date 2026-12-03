@@ -4,7 +4,7 @@
 /**
  * Dedicated Handheld Phone Live Show Mode Shell (`< 680 px`).
  *
- * Replaces stacked WebGL2 charts + narrow sidebar with a locked `100dvh` handheld deck:
+ * Replaces stacked WebGL2 charts + narrow sidebar with a locked full-viewport handheld deck:
  * 1. Pinned Hero SPL & Compliance Scoreboard (readable at arm's length across all tabs)
  * 2. Conditional 1-tap Live Feedback Ring Alert Banner (when viewing Spectrum / SPL Trend)
  * 3. Single Active Tab Panel (mounts at most 1 `<chart-panel>` at a time to halve GPU/battery draw)

@@ -17,13 +17,21 @@
         color-scheme: dark;
         accent-color: #38bdf8;
       }
-      html,
+      html {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #060911;
+        color: #f8fafc;
+        overflow: hidden;
+      }
       body {
         margin: 0;
         padding: 0;
         width: 100%;
-        height: 100vh;
-        height: 100dvh;
+        height: 100%;
+        height: min(100%, 100dvh);
         background: #060911;
         color: #f8fafc;
         overflow: hidden;

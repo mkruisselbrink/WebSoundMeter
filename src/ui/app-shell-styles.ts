@@ -18,8 +18,8 @@ export const appShellStyles = [
       display: flex;
       flex-direction: column;
       width: 100%;
-      height: 100vh;
-      height: 100dvh;
+      height: 100%;
+      min-height: 0;
       background: var(--_foh-bg-app, #060911);
       color: var(--_foh-text-primary, #f8fafc);
       font-family: var(--_foh-font-sans, system-ui, sans-serif);

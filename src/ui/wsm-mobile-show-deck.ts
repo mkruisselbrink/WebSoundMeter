@@ -237,6 +237,10 @@ export class WsmMobileShowDeck extends LitElement {
         overflow: hidden;
       }
 
+      .mobile-show-stage > chart-panel {
+        min-height: 0;
+      }
+
       .mobile-show-scroll-pane {
         display: flex;
         flex-direction: column;
@@ -245,6 +249,7 @@ export class WsmMobileShowDeck extends LitElement {
         min-height: 0;
         overflow-y: auto;
         padding-bottom: 8px;
+        scroll-padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
       }
 
       .mobile-show-scroll-pane .ring-log-list {
@@ -264,6 +269,14 @@ export class WsmMobileShowDeck extends LitElement {
           max(4px, env(safe-area-inset-right, 0px));
         padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
         flex-shrink: 0;
+      }
+
+      /* Guard installed Android PWAs where edge-to-edge standalone windows can report
+         env(safe-area-inset-bottom) === 0px behind the system bottom navigation bar. */
+      @media (display-mode: standalone) and (pointer: coarse) {
+        .mobile-show-tablist {
+          padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
+        }
       }
 
       .mobile-show-tablist > [role='tab'] {
