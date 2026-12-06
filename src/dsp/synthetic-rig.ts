@@ -13,6 +13,7 @@
 
 import { BiquadCascade, BiquadSpec, computeBiquadCoefficients } from '@foh/dsp';
 
+/** Identifier of a built-in synthetic acoustic rig preset. */
 export type SimulatorPresetId =
   | 'flat-delayed'
   | 'pa-room-modes'
@@ -21,6 +22,7 @@ export type SimulatorPresetId =
   | 'noisy-crowd'
   | 'feedback-ring-demo';
 
+/** Early reflection tap parameterizing delay, attenuation, and polarity relative to direct sound. */
 export interface ReflectionTap {
   /** Additional delay relative to direct sound in milliseconds */
   readonly delayMs: number;
@@ -29,6 +31,7 @@ export interface ReflectionTap {
   readonly polarity?: 1 | -1;
 }
 
+/** Resonator or injected tone simulating acoustic feedback or program material. */
 export interface SimulatedFeedbackRing {
   /** Center frequency of the simulated feedback howl or program tone in Hz */
   readonly frequencyHz: number;
@@ -44,6 +47,7 @@ export interface SimulatedFeedbackRing {
   readonly includeHarmonics?: boolean;
 }
 
+/** Complete parameter specification for a synthetic PA and room acoustic rig. */
 export interface SimulatorRigConfig {
   readonly id: SimulatorPresetId;
   readonly name: string;
@@ -72,6 +76,7 @@ export interface SimulatorRigConfig {
   readonly simulatedFeedbackRings?: readonly SimulatedFeedbackRing[];
 }
 
+/** Built-in synthetic acoustic rig configurations indexed by `SimulatorPresetId`. */
 export const SIMULATOR_PRESETS: Record<SimulatorPresetId, SimulatorRigConfig> = {
   'flat-delayed': {
     id: 'flat-delayed',

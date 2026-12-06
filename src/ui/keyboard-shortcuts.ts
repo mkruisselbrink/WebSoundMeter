@@ -11,6 +11,7 @@ import {
   type ShortcutEventLike,
 } from '@foh/ui';
 
+/** Action callbacks invoked by global keyboard shortcuts. */
 export interface AppShortcutActions {
   readonly onCaptureTrace: () => void;
   readonly onFindAndApplyDelay: () => void;
@@ -27,8 +28,10 @@ export interface AppShortcutActions {
   readonly onRedo?: () => void;
 }
 
+/** Minimal keyboard event shape accepted by WebSoundMeter shortcut helpers. */
 export type ShortcutKeyboardEventLike = ShortcutEventLike;
 
+/** Returns whether a keyboard event should be ignored due to modifier keys or an editable target. */
 export function shouldIgnoreShortcutEvent(e: ShortcutKeyboardEventLike): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey) {
     return true;
@@ -36,6 +39,7 @@ export function shouldIgnoreShortcutEvent(e: ShortcutKeyboardEventLike): boolean
   return isEditableShortcutTarget(e);
 }
 
+/** Dispatches a keydown event against WebSoundMeter global shortcut bindings. */
 export function dispatchAppKeydown(
   e: ShortcutKeyboardEventLike,
   actions: AppShortcutActions,

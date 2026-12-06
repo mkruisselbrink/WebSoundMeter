@@ -13,11 +13,16 @@ const WRITE_INDEX_OFFSET = 0;
 const READ_INDEX_OFFSET = 1;
 const HEADER_INTS = 2; // writeIndex, readIndex (Uint32Array with Atomics)
 
+/** Maximum number of hardware capture tap channels supported on the primary ring buffer. */
 export const MAX_CAPTURE_TAP_SLOTS = 40;
+/** Number of tap slots allocated for the secondary mixer watch ring buffer (32 inputs + 1 mix bus). */
 export const MIXER_CAPTURE_TAP_SLOTS = 33; // Up to 32 watched inputs + 1 Mix Bus on secondary device
+/** Ring buffer slot index reserved for the internal signal generator loopback channel. */
 export const INTERNAL_LOOPBACK_SLOT_INDEX = MAX_CAPTURE_TAP_SLOTS; // Slot 40
+/** Total number of channel slots in the primary ring buffer including internal loopback. */
 export const TOTAL_RING_BUFFER_SLOTS = MAX_CAPTURE_TAP_SLOTS + 1; // 41 slots total
 
+/** Backing memory buffers and geometry metadata for a `MultiChannelRingBuffer`. */
 export interface RingBufferStorage {
   readonly headerBuffer: SharedArrayBuffer | ArrayBuffer;
   readonly channelBuffers: readonly (SharedArrayBuffer | ArrayBuffer)[];
@@ -25,6 +30,7 @@ export interface RingBufferStorage {
   readonly channelCount: number;
 }
 
+/** Allocates header and per-channel ring buffer storage with power-of-two sample capacity. */
 export function createRingBufferStorage(
   capacity: number,
   useSharedMemory: boolean = typeof SharedArrayBuffer !== 'undefined',
@@ -49,6 +55,7 @@ export function createRingBufferStorage(
   };
 }
 
+/** Lock-free single-producer single-consumer multi-channel float32 audio ring buffer. */
 export class MultiChannelRingBuffer {
   readonly capacity: number;
   readonly channelCount: number;

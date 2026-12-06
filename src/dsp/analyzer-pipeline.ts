@@ -54,6 +54,7 @@ export {
   type MeasurementPipelineConfig,
 };
 
+/** Dual-channel DSP pipeline orchestrating buffering, FFT, transfer function, deconvolution, SPL, and feedback detection. */
 export class MeasurementPipeline {
   private config: MeasurementPipelineConfig;
   private readonly bufferCapacity = 131072; // 2^17 samples (~2.73 sec at 48 kHz)

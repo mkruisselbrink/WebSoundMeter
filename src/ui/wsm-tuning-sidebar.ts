@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Custom element `<wsm-tuning-sidebar>` encapsulating the Tuning mode source list and inspector.
+ */
+
 import {
   StoreSubscriptionController,
   fohControlsCss,
@@ -23,6 +27,7 @@ import { wsmShowAndRingLogCss } from './styles/show-cards.css.js';
 import type { WorkspaceLayoutController } from './workspace-store.js';
 
 @customElement('wsm-tuning-sidebar')
+/** Tuning mode sidebar web component managing source selection and active property inspection. */
 export class WsmTuningSidebar extends LitElement {
   static styles = [
     fohTokensCss,

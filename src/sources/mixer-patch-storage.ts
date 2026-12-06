@@ -12,20 +12,28 @@
 
 import { type StorageLike, readStorageJson, writeStorageJson } from '@foh/state';
 
+/** `localStorage` key for persisting saved mixer patch profiles and device affinities. */
 export const MIXER_PATCH_STORAGE_KEY = 'web-sound-meter:mixer-patches:v1';
+/** Maximum number of simultaneously enabled mixer watch channels. */
 export const MAX_MIXER_WATCH_CHANNELS = 32;
+/** Maximum hardware channel count supported in mixer patch configurations. */
 export const MAX_MIXER_HARDWARE_CHANNELS = 64;
 
+/** Mixer channel tap point for feedback culprit analysis. */
 export type MixerTapMode = 'pre-fader' | 'post-fader';
+/** Audio interface selection mode for Mixer Watch input capture. */
 export type MixerDeviceMode = 'follow-main' | 'separate-device';
+/** Detection sensitivity profile for Mixer Watch feedback tracking. */
 export type MixerWatchSensitivityMode = 'foh-normal' | 'monitor-sensitive';
 
+/** Configuration for a single watched physical mixer input channel. */
 export interface MixerWatchChannelConfig {
   readonly channelIndex: number;
   readonly name: string;
   readonly enabled: boolean;
 }
 
+/** Tap mode, mix bus reference, and channel list for a mixer patch. */
 export interface MixerPatchData {
   readonly tapMode: MixerTapMode;
   /** -2 = Follow Global Ref (when sharing main device), -1 = None, 0..63 = Physical Ch on mixer device */
@@ -33,6 +41,7 @@ export interface MixerPatchData {
   readonly channels: readonly MixerWatchChannelConfig[];
 }
 
+/** Named mixer patch preset with optional hardware device affinity metadata. */
 export interface MixerPatchProfile extends MixerPatchData {
   readonly id: string;
   readonly name: string;
@@ -41,6 +50,7 @@ export interface MixerPatchProfile extends MixerPatchData {
   readonly updatedAt: string;
 }
 
+/** Active Mixer Watch configuration stored in the workspace session snapshot. */
 export interface MixerWatchSessionConfig {
   readonly enabled: boolean;
   readonly deviceMode: MixerDeviceMode;
@@ -51,6 +61,7 @@ export interface MixerWatchSessionConfig {
   readonly patch: MixerPatchData;
 }
 
+/** Persisted library of mixer patch profiles and device-to-profile mappings. */
 export interface MixerPatchLibraryState {
   readonly version: 1;
   readonly profiles: readonly MixerPatchProfile[];
@@ -65,6 +76,7 @@ const DEFAULT_STAGE_LABELS: Readonly<Record<number, string>> = {
   3: 'Spare Mic',
 };
 
+/** Creates default mixer watch channel entries with the first four enabled. */
 export function createDefaultMixerWatchChannels(count: number = 16): MixerWatchChannelConfig[] {
   const total = Math.max(4, Math.min(MAX_MIXER_HARDWARE_CHANNELS, count));
   return Array.from({ length: total }, (_, idx) => ({
@@ -74,6 +86,7 @@ export function createDefaultMixerWatchChannels(count: number = 16): MixerWatchC
   }));
 }
 
+/** Creates a default `MixerPatchData` preset with pre-fader tap and global ref bus. */
 export function createDefaultMixerPatchData(channelCount: number = 16): MixerPatchData {
   return {
     tapMode: 'pre-fader',
@@ -82,6 +95,7 @@ export function createDefaultMixerPatchData(channelCount: number = 16): MixerPat
   };
 }
 
+/** Creates a disabled default `MixerWatchSessionConfig`. */
 export function createDefaultMixerWatchSessionConfig(): MixerWatchSessionConfig {
   return {
     enabled: false,
@@ -94,6 +108,7 @@ export function createDefaultMixerWatchSessionConfig(): MixerWatchSessionConfig 
   };
 }
 
+/** Validates and normalizes persisted mixer channel entries, enforcing channel count caps. */
 export function sanitizeMixerChannels(
   rawChannels: readonly Partial<MixerWatchChannelConfig>[] | undefined,
   minCount: number = 16,
@@ -147,6 +162,7 @@ export function sanitizeMixerChannels(
   return result;
 }
 
+/** Hydrates a partial persisted `MixerPatchData` object with safe defaults. */
 export function hydrateMixerPatchData(
   raw: Partial<MixerPatchData> | undefined,
   minChannels: number = 16,
@@ -167,6 +183,7 @@ export function hydrateMixerPatchData(
   return { tapMode, mixBusChannel, channels };
 }
 
+/** Hydrates a partial persisted `MixerWatchSessionConfig` object with safe defaults. */
 export function hydrateMixerWatchSessionConfig(
   raw: Partial<MixerWatchSessionConfig> | undefined,
 ): MixerWatchSessionConfig {
@@ -188,6 +205,7 @@ export function hydrateMixerWatchSessionConfig(
   };
 }
 
+/** Normalizes a hardware audio device label for stable affinity matching across USB IDs. */
 export function normalizeDeviceAffinityLabel(label: string): string {
   return label
     .trim()
@@ -196,6 +214,7 @@ export function normalizeDeviceAffinityLabel(label: string): string {
     .replace(/\s+/g, ' ');
 }
 
+/** Loads and validates saved mixer patch profiles and device affinities from storage. */
 export function loadMixerPatchLibrary(
   storage?: Pick<StorageLike, 'getItem'> | null,
 ): MixerPatchLibraryState {
@@ -226,6 +245,7 @@ export function loadMixerPatchLibrary(
   return { version: 1, profiles, deviceAffinity };
 }
 
+/** Persists the mixer patch library state to storage. */
 export function saveMixerPatchLibrary(
   library: MixerPatchLibraryState,
   storage?: Pick<StorageLike, 'setItem'> | null,
@@ -233,6 +253,7 @@ export function saveMixerPatchLibrary(
   writeStorageJson(MIXER_PATCH_STORAGE_KEY, library, storage);
 }
 
+/** Looks up a saved mixer patch profile matching a hardware `deviceId` or normalized label. */
 export function findAffinityProfileForDevice(
   library: MixerPatchLibraryState,
   deviceId: string,
@@ -256,6 +277,7 @@ export function findAffinityProfileForDevice(
   return null;
 }
 
+/** Associates a saved mixer patch profile with a hardware device ID and normalized label. */
 export function bindProfileToDevice(
   library: MixerPatchLibraryState,
   profileId: string,
@@ -285,6 +307,7 @@ export function bindProfileToDevice(
   return { version: 1, profiles, deviceAffinity: nextAffinity };
 }
 
+/** Creates or updates a named mixer patch profile and optionally binds it to a device. */
 export function upsertMixerPatchProfile(
   library: MixerPatchLibraryState,
   params: {
@@ -330,6 +353,7 @@ export function upsertMixerPatchProfile(
   return { library: nextLib, profile };
 }
 
+/** Removes a mixer patch profile and any device affinity entries pointing to it. */
 export function deleteMixerPatchProfile(
   library: MixerPatchLibraryState,
   profileId: string,
@@ -344,6 +368,7 @@ export function deleteMixerPatchProfile(
   return { version: 1, profiles, deviceAffinity };
 }
 
+/** Collects unique physical channel indices required by the active Mixer Watch configuration. */
 export function collectEnabledMixerPhysicalChannels(
   config: MixerWatchSessionConfig,
   globalRefChannel: number,

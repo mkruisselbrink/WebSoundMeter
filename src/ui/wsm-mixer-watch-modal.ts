@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Custom element `<wsm-mixer-watch-modal>` hosting the Mixer Input Watch dialog.
+ */
+
 import { StoreSubscriptionController, fohControlsCss, fohPanelsCss, fohTokensCss } from '@foh/ui';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -11,6 +15,7 @@ import { renderMixerWatchModal } from './mixer-watch-modal.js';
 import type { WorkspaceLayoutController } from './workspace-store.js';
 
 @customElement('wsm-mixer-watch-modal')
+/** Modal web component for Mixer Input Watch routing, patch presets, and channel LEDs. */
 export class WsmMixerWatchModal extends LitElement {
   static styles = [
     fohTokensCss,

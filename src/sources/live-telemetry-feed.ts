@@ -1,10 +1,15 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Ephemeral live measurement frame and feedback ring-log telemetry store.
+ */
+
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import { mergeFeedbackTracksIntoRingLog } from './auto-eq-matcher.js';
 import type { SourceData } from './source-data.js';
 
+/** Options controlling visibility handling when ingesting live measurement frames. */
 export interface SetLiveFramesOptions {
   /**
    * When `true` (used by `AudioSessionController`), `frame.visible` from `AudioEngine.slots`

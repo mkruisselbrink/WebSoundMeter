@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * URL query-string parsing and serialization for shareable workspace view state.
+ */
+
 import { formatQueryString, parseSearchParams, syncBrowserQueryString } from '@foh/state';
 import { PLOT_METADATA, PlotType } from '../charts/plot-types.js';
 import { InputSourceMode } from '../dsp/dsp.worker.js';
@@ -8,8 +12,10 @@ import { SIMULATOR_PRESETS, SimulatorPresetId } from '../dsp/synthetic-rig.js';
 import { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
 import type { LayoutPreset } from './app-shell.js';
 
+/** Active application workspace mode (`tuning` or `show`). */
 export type WorkspaceMode = 'tuning' | 'show';
 
+/** Serialized URL view configuration for layout, input mode, SPL meter, and selected source. */
 export interface UrlViewState {
   readonly layoutPreset: LayoutPreset;
   readonly chartPlotTypes: PlotType[];
@@ -33,6 +39,7 @@ const VALID_MODES = new Set<InputSourceMode>(['simulator', 'hardware']);
 const VALID_WEIGHTINGS = new Set<WeightingCurve>(['A', 'C', 'Z']);
 const VALID_TIMES = new Set<MeterIntegrationTime>(['Fast', 'Slow', 'Impulse']);
 
+/** Returns the default stacked chart plot types for a given layout preset. */
 export function plotsForLayoutPreset(
   preset: LayoutPreset,
   currentFirstPlot: PlotType = 'magnitude',
@@ -53,6 +60,7 @@ export function plotsForLayoutPreset(
   }
 }
 
+/** Baseline URL view state used when query parameters are omitted or invalid. */
 export const DEFAULT_URL_VIEW_STATE: UrlViewState = {
   layoutPreset: 'pa-triple',
   chartPlotTypes: ['magnitude', 'phase', 'impulse'],
@@ -71,6 +79,7 @@ function isValidSimulatorPreset(value: string): value is SimulatorPresetId {
   return Object.prototype.hasOwnProperty.call(SIMULATOR_PRESETS, value);
 }
 
+/** Parses a browser query string into a validated `UrlViewState` with fallback defaults. */
 export function parseUrlViewState(
   search: string,
   fallback: Partial<UrlViewState> = {},
@@ -150,6 +159,7 @@ export function parseUrlViewState(
   };
 }
 
+/** Serializes non-default view state fields into a URL query string. */
 export function serializeUrlViewState(state: UrlViewState): string {
   const params = new URLSearchParams();
 
@@ -191,6 +201,7 @@ export function serializeUrlViewState(state: UrlViewState): string {
   return formatQueryString(params);
 }
 
+/** Updates `window.history` with the serialized query string for the given view state. */
 export function syncBrowserUrlState(
   state: UrlViewState,
   mode: 'push' | 'replace' = 'replace',

@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Audio session, hardware routing, standby auto-release, calibration, and persistence controller.
+ */
+
 import { downloadTextFile } from '@foh/ui';
 import {
   AudioDeviceOption,

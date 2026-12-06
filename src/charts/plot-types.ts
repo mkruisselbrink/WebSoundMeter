@@ -31,6 +31,7 @@ export {
   type TraceVertexBuffer,
 };
 
+/** Supported acoustic and SPL history plot views in WebSoundMeter. */
 export type PlotType =
   | 'magnitude'
   | 'phase'
@@ -42,6 +43,7 @@ export type PlotType =
   | 'group-delay'
   | 'spl-history';
 
+/** Axis units, scale mode, and default viewport bounds for a plot type. */
 export interface PlotMetadata {
   readonly type: PlotType;
   readonly label: string;
@@ -55,6 +57,7 @@ export interface PlotMetadata {
   readonly yStep: number;
 }
 
+/** Default axis and labeling metadata keyed by `PlotType`. */
 export const PLOT_METADATA: Record<PlotType, PlotMetadata> = {
   magnitude: {
     type: 'magnitude',
@@ -166,6 +169,7 @@ export const PLOT_METADATA: Record<PlotType, PlotMetadata> = {
   },
 };
 
+/** Builds NDC trace vertices for a relative-time SPL history series. */
 export function buildSplSeriesVertices(
   timeSec: Float32Array,
   valuesDb: Float32Array,
@@ -186,6 +190,7 @@ export function buildSplSeriesVertices(
   });
 }
 
+/** Builds NDC trace vertices for a `SourceData` trace in the requested plot domain. */
 export function buildTraceVertices(
   source: SourceData,
   plotType: PlotType,
@@ -303,6 +308,7 @@ export function buildTraceVertices(
   });
 }
 
+/** Acoustic cursor readout values computed at a given domain X position across active sources. */
 export interface CursorAcousticReadout {
   readonly isFrequencyDomain: boolean;
   readonly xValue: number;
@@ -320,6 +326,7 @@ export interface CursorAcousticReadout {
   }>;
 }
 
+/** Samples active sources at `xValue` to produce formatted acoustic cursor readout entries. */
 export function computeCursorReadout(
   plotType: PlotType,
   xValue: number,

@@ -1,12 +1,18 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Measurement pipeline configuration types, defaults, and shared-vs-per-slot key helpers.
+ */
+
 import type { OctaveSmoothingType, WindowFunctionType } from '@foh/dsp';
 import type { FeedbackReferenceMode, FeedbackSensitivityMode } from './feedback-detector.js';
 import type { AveragingType, TransferEstimatorType } from './transfer-function.js';
 
+/** Input pre-filter curve applied before measurement FFT and metering. */
 export type InputPreFilterType = 'Z' | 'A' | 'C' | 'notch-1k';
 
+/** Configuration parameters governing a single `MeasurementPipeline` instance. */
 export interface MeasurementPipelineConfig {
   id: string;
   name: string;
@@ -34,6 +40,7 @@ export interface MeasurementPipelineConfig {
   feedbackRefMode?: FeedbackReferenceMode;
 }
 
+/** Default configuration applied to newly created measurement pipelines. */
 export const DEFAULT_MEASUREMENT_CONFIG: MeasurementPipelineConfig = {
   id: 'live-measurement',
   name: 'Live Measurement',
@@ -60,6 +67,7 @@ export const DEFAULT_MEASUREMENT_CONFIG: MeasurementPipelineConfig = {
 /** Sentinel value on `LiveMeasurementSlotConfig.referenceChannel` meaning "follow the Topbar Global Reference Channel". */
 export const REFERENCE_CHANNEL_GLOBAL = -2;
 
+/** Resolves `slotRefChannel` to `globalRefChannel` when set to `REFERENCE_CHANNEL_GLOBAL`. */
 export function resolveEffectiveReferenceChannel(
   slotRefChannel: number,
   globalRefChannel: number,
@@ -67,6 +75,7 @@ export function resolveEffectiveReferenceChannel(
   return slotRefChannel === REFERENCE_CHANNEL_GLOBAL ? globalRefChannel : slotRefChannel;
 }
 
+/** Config keys synchronized globally across all active measurement slots. */
 export const SHARED_MEASUREMENT_CONFIG_KEYS = [
   'sampleRate',
   'fftSize',
@@ -79,6 +88,7 @@ export const SHARED_MEASUREMENT_CONFIG_KEYS = [
   'octaveSmoothing',
 ] as const;
 
+/** Splits a partial pipeline config update into global-shared and per-slot subsets. */
 export function splitMeasurementConfigPartial(partial: Partial<MeasurementPipelineConfig>): {
   sharedPartial: Partial<MeasurementPipelineConfig>;
   perSlotPartial: Partial<MeasurementPipelineConfig>;

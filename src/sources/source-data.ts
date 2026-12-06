@@ -15,8 +15,10 @@ import { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import { SplHistoryData } from '../dsp/spl-history.js';
 import { BroadbandLevelsSnapshot } from '../dsp/weighting-meters.js';
 
+/** Discriminator identifying the origin or synthesis type of a `SourceData` trace. */
 export type SourceKind = 'measurement' | 'stored' | 'union' | 'eq' | 'target';
 
+/** Frequency-domain spectrum, transfer function, phase, and coherence arrays for a source. */
 export interface FrequencyDomainData {
   readonly length: number;
   readonly frequency: Float32Array; // Hz
@@ -29,6 +31,7 @@ export interface FrequencyDomainData {
   readonly meanSquared: Float32Array; // Smoothed |M(f)|^2 for Crest Factor
 }
 
+/** Time-domain deconvolved impulse and step response arrays for a source. */
 export interface TimeDomainData {
   readonly length: number;
   readonly timeMs: Float32Array; // Centered time axis in ms
@@ -36,6 +39,7 @@ export interface TimeDomainData {
   readonly stepResponse: Float32Array; // Cumulative step response
 }
 
+/** Unified measurement, stored, EQ, union, or target source data payload. */
 export interface SourceData {
   id: string;
   name: string;
@@ -60,6 +64,7 @@ export interface SourceData {
   feedbackTracks?: readonly DetectedFeedbackTrack[];
 }
 
+/** Default color cycle assigned to newly captured or imported traces. */
 export const DEFAULT_SOURCE_PALETTE: readonly string[] = [
   '#38bdf8', // Sky Blue
   '#f43f5e', // Rose
@@ -71,6 +76,7 @@ export const DEFAULT_SOURCE_PALETTE: readonly string[] = [
   '#06b6d4', // Cyan
 ];
 
+/** Allocates a zero-initialized `FrequencyDomainData` buffer with linear FFT bin frequencies. */
 export function createEmptyFrequencyDomainData(
   binCount: number,
   sampleRate: number = 48000,
@@ -95,6 +101,7 @@ export function createEmptyFrequencyDomainData(
   };
 }
 
+/** Allocates a zero-initialized `TimeDomainData` buffer with a centered millisecond axis. */
 export function createEmptyTimeDomainData(
   timeSize: number,
   sampleRate: number = 48000,
@@ -160,6 +167,7 @@ export function cloneSourceDataAsStored(
   };
 }
 
+/** Reusable container for a source's effective bin response after gain, delay, and polarity offsets. */
 export interface EffectiveBinResponse {
   frequency: number;
   module: number;
@@ -225,6 +233,7 @@ export function getEffectiveBinResponse(
   return out;
 }
 
+/** JSON-serializable representation of `SourceData` for IndexedDB persistence. */
 export interface SerializedSourceData {
   id: string;
   name: string;
@@ -257,6 +266,7 @@ export interface SerializedSourceData {
   };
 }
 
+/** Converts a `SourceData` instance into plain arrays for IndexedDB storage. */
 export function serializeSourceData(source: SourceData): SerializedSourceData {
   return {
     id: source.id,
@@ -291,6 +301,7 @@ export function serializeSourceData(source: SourceData): SerializedSourceData {
   };
 }
 
+/** Reconstructs a `SourceData` instance with typed arrays from a persisted record. */
 export function deserializeSourceData(raw: SerializedSourceData): SourceData {
   return {
     id: raw.id,
@@ -325,6 +336,7 @@ export function deserializeSourceData(raw: SerializedSourceData): SourceData {
   };
 }
 
+/** Options configuring `.frd` or `.csv` curve import into a stored `SourceData` trace. */
 export interface FrdStoredImportOptions {
   readonly name?: string;
   readonly color?: string;

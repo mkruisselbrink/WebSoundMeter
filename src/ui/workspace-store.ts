@@ -29,9 +29,11 @@ import {
 
 export { downloadTextFile };
 
+/** Named stacked-chart layout preset identifiers across Tuning and Show modes. */
 export type LayoutPreset =
   'tf-dual' | 'pa-triple' | 'rta-mix' | 'show-dual' | 'show-triple' | 'single';
 
+/** Reactive store managing workspace mode, layout presets, SPL preferences, and URL sync. */
 export class WorkspaceLayoutController {
   workspaceMode: WorkspaceMode = 'tuning';
   layoutPreset: LayoutPreset = 'pa-triple';

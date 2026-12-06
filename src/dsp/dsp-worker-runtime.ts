@@ -42,11 +42,13 @@ interface LiveSlotRuntime {
   simulatorRig: SyntheticAcousticRig;
 }
 
+/** Callback invoked by `DspWorkerRuntime` to emit outbound worker payloads. */
 export type WorkerPostMessageFn = (msg: Record<string, unknown>) => void;
 
 const SIM_CHUNK_SIZE = 2048;
 const HW_READ_CHUNK_SIZE = 4096;
 
+/** Multi-slot DSP and 32-channel Mixer Watch execution runtime used by the DSP worker and tests. */
 export class DspWorkerRuntime {
   private sampleRate = 48000;
   private inputMode: InputSourceMode = 'simulator';

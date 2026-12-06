@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Shared CSS module for Live Show microphone rows, Feedback Ring Log cards, and simulator banners.
+ */
+
 import { css } from 'lit';
 
 /**

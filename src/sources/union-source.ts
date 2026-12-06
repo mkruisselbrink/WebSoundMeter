@@ -22,9 +22,11 @@ import {
   writeEffectiveBinResponse,
 } from './source-data.js';
 
+/** Supported combination operations for a Math Union virtual source. */
 export type UnionOperation =
   'vector-avg' | 'power-avg' | 'sum' | 'subtract' | 'diff-db' | 'apply' | 'min' | 'max';
 
+/** Human-readable display labels for each `UnionOperation`. */
 export const UNION_OPERATION_LABELS: Record<UnionOperation, string> = {
   'vector-avg': 'Vector Average',
   'power-avg': 'Power Average (RMS)',
@@ -36,6 +38,7 @@ export const UNION_OPERATION_LABELS: Record<UnionOperation, string> = {
   max: 'Maximum Envelope',
 };
 
+/** Configuration defining a Math Union source's operation and ordered input source IDs. */
 export interface UnionSourceConfig {
   id: string;
   name: string;
@@ -64,6 +67,7 @@ const unionOtherBin: EffectiveBinResponse = {
   coherence: 0,
 };
 
+/** Combines active input `SourceData` traces according to `config.operation`. */
 export function computeUnionSourceData(
   config: UnionSourceConfig,
   inputs: readonly SourceData[],

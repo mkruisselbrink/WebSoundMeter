@@ -43,6 +43,7 @@ function tick(): void {
   }
 }
 
+/** Interval handle for the 40 ms worker DSP tick loop. */
 export const intervalId = setInterval(tick, 40);
 
 self.onmessage = (event: MessageEvent<WorkerInboundMessage>) => {

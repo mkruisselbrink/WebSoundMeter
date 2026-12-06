@@ -15,6 +15,10 @@ import {
   saveCalibrationFileToDb,
 } from './session-storage.js';
 
+/**
+ * Manages stored microphone calibration curves in IndexedDB and applies
+ * selected calibration files to live `AudioEngine` measurement slots.
+ */
 export class CalibrationManager {
   private calibrations: StoredCalibrationFile[] = [];
 

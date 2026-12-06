@@ -10,8 +10,10 @@ import { WeightingCurve, createWeightingBiquadCoeffs } from '@foh/acoustics';
 import { BiquadCascade } from '@foh/dsp';
 
 export { type WeightingCurve, createWeightingBiquadCoeffs };
+/** IEC 61672-1 meter integration time constant mode. */
 export type MeterIntegrationTime = 'Fast' | 'Slow' | 'Impulse' | 'Leq';
 
+/** Rolling multi-window Leq levels, C-minus-A balance, and recent 1 s Z-peak SPL. */
 export interface RollingLeqSnapshot {
   readonly leq1m: Record<WeightingCurve, number>;
   readonly leq5m: Record<WeightingCurve, number>;
@@ -22,6 +24,7 @@ export interface RollingLeqSnapshot {
   readonly recentPeakDbZ?: number;
 }
 
+/** Accumulated linear energy and peak-squared values for one weighting curve during an epoch. */
 export interface EpochCurveEnergy {
   readonly meanSq: number;
   readonly fastSq: number;
@@ -30,8 +33,10 @@ export interface EpochCurveEnergy {
   readonly sampleCount: number;
 }
 
+/** Per-weighting-curve epoch energy snapshots keyed by `'A' | 'C' | 'Z'`. */
 export type EpochEnergySnapshot = Record<WeightingCurve, EpochCurveEnergy>;
 
+/** Snapshot of broadband weighted SPL/Leq levels, peaks, and reference metering state. */
 export interface BroadbandLevelsSnapshot {
   readonly levelsDb: Record<WeightingCurve, Record<MeterIntegrationTime, number>>;
   readonly peaksDb: Record<WeightingCurve, number>;
@@ -68,6 +73,7 @@ export function computeCalibratedSplOffsetDb(
   return Math.round((referenceSplDb - uncalibratedDb) * 10) / 10;
 }
 
+/** Single-curve IEC 61672-1 weighting filter and Fast/Slow/Impulse/Leq/Peak integrator. */
 class SingleCurveMeter {
   private readonly filter: BiquadCascade;
   private fastRmsSq = 0;
@@ -175,6 +181,7 @@ class SingleCurveMeter {
   }
 }
 
+/** Parallel bank of A, C, Z, raw-input, and reference broadband SPL/Leq meters. */
 export class BroadbandMeterBank {
   private sampleRate: number;
   private splOffsetDb: number;

@@ -1,9 +1,14 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Property inspector template for captured or imported Stored Trace sources.
+ */
+
 import { html, nothing, TemplateResult } from 'lit';
 import { SourceData } from '../../sources/source-data.js';
 
+/** Callback handlers for Stored Trace inspector actions. */
 export interface StoredInspectorHandlers {
   readonly onDelete: (id: string) => void;
   readonly onUpdateStored: (
@@ -15,6 +20,7 @@ export interface StoredInspectorHandlers {
   readonly onExportFrd?: (stored: SourceData) => void;
 }
 
+/** Renders the property inspector for a Stored Trace source. */
 export function renderStoredInspector(
   stored: SourceData,
   handlers: StoredInspectorHandlers,

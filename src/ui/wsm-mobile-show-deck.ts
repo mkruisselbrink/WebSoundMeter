@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Custom element `<wsm-mobile-show-deck>` for handheld phone Live Show monitoring.
+ */
+
 import {
   StoreSubscriptionController,
   fohControlsCss,
@@ -19,6 +23,7 @@ import { wsmShowAndRingLogCss } from './styles/show-cards.css.js';
 import type { WorkspaceLayoutController } from './workspace-store.js';
 
 @customElement('wsm-mobile-show-deck')
+/** Handheld Show Mode web component presenting SPL scoreboard, tab panel, and ring alerts. */
 export class WsmMobileShowDeck extends LitElement {
   static styles = [
     fohTokensCss,

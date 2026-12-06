@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Dispatcher rendering the appropriate property inspector for the selected source.
+ */
+
 import { type PopoverParentRootLike, downloadTextFile, slugifyFilename } from '@foh/ui';
 import type { TemplateResult } from 'lit';
 import { exportSourceDataToFrd, type SourceData } from '../../sources/source-data.js';
@@ -13,6 +17,7 @@ import { renderLiveMeasurementInspector } from './live-measurement-inspector.js'
 import { renderStoredInspector } from './stored-source-inspector.js';
 import { renderUnionInspector } from './union-source-inspector.js';
 
+/** Input parameters and controllers required to render the active source inspector. */
 export interface RenderSourceInspectorParams {
   readonly allSources: readonly SourceData[];
   readonly sources: SourceStore;
@@ -24,6 +29,7 @@ export interface RenderSourceInspectorParams {
   readonly onToggleAdvanced: () => void;
 }
 
+/** Renders the inspector panel matching the currently selected live, stored, EQ, or union source. */
 export function renderSourceInspector(params: RenderSourceInspectorParams): TemplateResult {
   const { allSources, sources, audio, workspace, mixerWatch, popoverRoot } = params;
   const selectedId = sources.getSelectedSourceId();

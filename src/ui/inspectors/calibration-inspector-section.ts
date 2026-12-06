@@ -23,6 +23,7 @@ import {
 } from '../../dsp/weighting-meters.js';
 import { StoredCalibrationFile } from '../../sources/session-storage.js';
 
+/** Renders the anchored SPL offset and calibrator matching popover for a live slot. */
 export function renderSplCalibratorPopover(params: {
   readonly popoverId: string;
   readonly slotName: string;
@@ -156,6 +157,7 @@ export function renderSplCalibratorPopover(params: {
   `;
 }
 
+/** Renders the saved microphone calibration curve selector and delete button. */
 export function renderCalibrationSelectorSection(params: {
   readonly savedCalibrations: readonly StoredCalibrationFile[];
   readonly activeCalibrationId: string;
@@ -208,6 +210,7 @@ export function renderCalibrationSelectorSection(params: {
   `;
 }
 
+/** Renders collapsible advanced FFT, windowing, averaging, and calibration upload settings. */
 export function renderAdvancedMeasurementSettings(params: {
   readonly cfg: MeasurementPipelineConfig;
   readonly slot: LiveMeasurementSlotConfig | undefined;

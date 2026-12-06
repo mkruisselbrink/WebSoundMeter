@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Topbar audio input routing, reference channel, pause/resume, and hardware standby controls.
+ */
+
 import {
   type PopoverParentRootLike,
   closePopoverById,
@@ -16,6 +20,7 @@ import { AudioDeviceOption } from '../../audio/audio-engine.js';
 import { InputSourceMode } from '../../dsp/dsp.worker.js';
 import { DEFAULT_AUTO_RELEASE_MINUTES } from '../../sources/workspace-session.js';
 
+/** Props and callbacks for the topbar input routing and transport control group. */
 export interface InputRoutingGroupProps {
   readonly audioInputMode: InputSourceMode;
   readonly audioDevices: readonly AudioDeviceOption[];
@@ -49,6 +54,7 @@ function summarizeInputLabel(props: InputRoutingGroupProps): string {
   return `${cleanName} · ${refTag}`;
 }
 
+/** Renders the topbar audio I/O routing popover, pause/resume toggle, and hardware stop button. */
 export function renderInputRoutingGroup(props: InputRoutingGroupProps): TemplateResult {
   const inputChannelIndices = Array.from({ length: props.availableChannels }, (_, i) => i);
   const hasSelectedDeviceInList =

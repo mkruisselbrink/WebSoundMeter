@@ -15,6 +15,7 @@ import {
 } from './spl-compliance.js';
 import type { RollingLeqSnapshot, WeightingCurve } from './weighting-meters.js';
 
+/** O(1) sliding-window linear energy sums (1m, 5m, 15m, 60m) for one weighting curve. */
 export interface CurveSlidingSums {
   sum60s: number;
   sum300s: number;
@@ -22,10 +23,12 @@ export interface CurveSlidingSums {
   sum3600s: number;
 }
 
+/** Allocates zero-initialized sliding-window energy accumulators for one weighting curve. */
 export function createCurveSlidingSums(): CurveSlidingSums {
   return { sum60s: 0, sum300s: 0, sum900s: 0, sum3600s: 0 };
 }
 
+/** Resets all sliding-window energy sums for one weighting curve to zero. */
 export function resetCurveSlidingSums(sums: CurveSlidingSums): void {
   sums.sum60s = 0;
   sums.sum300s = 0;
@@ -33,6 +36,7 @@ export function resetCurveSlidingSums(sums: CurveSlidingSums): void {
   sums.sum3600s = 0;
 }
 
+/** Advances sliding-window energy sums by adding `newEnergy` and evicting expired samples from `ring`. */
 export function updateSlidingSumsForCurve(
   sums: CurveSlidingSums,
   ring: Float64Array,
@@ -52,6 +56,7 @@ export function updateSlidingSumsForCurve(
   sums.sum3600s = Math.max(0, sums.sum3600s + newEnergy - old3600);
 }
 
+/** Recomputes all sliding-window energy sums from scratch over the trailing 3600 s of `ring`. */
 export function recomputeCurveSums(
   sums: CurveSlidingSums,
   ring: Float64Array,
@@ -70,6 +75,7 @@ export function recomputeCurveSums(
   }
 }
 
+/** Fixed-capacity 4 Hz (250 ms) ring buffers holding 5 minutes of short-term SPL levels. */
 export class TierARingBuffers {
   readonly fastDbA = new Float32Array(SPL_TIER_A_CAPACITY);
   readonly fastDbC = new Float32Array(SPL_TIER_A_CAPACITY);
@@ -120,6 +126,7 @@ export class TierARingBuffers {
   }
 }
 
+/** Fixed-capacity 1 Hz ring buffers holding 4 hours of SPL energy and rolling Leq metrics. */
 export class TierBRingBuffers {
   readonly energyA = new Float64Array(SPL_TIER_B_CAPACITY);
   readonly energyC = new Float64Array(SPL_TIER_B_CAPACITY);
@@ -163,6 +170,7 @@ export class TierBRingBuffers {
   }
 }
 
+/** Computes calibrated 1m, 5m, 15m, and 60m rolling Leq snapshots from sliding energy sums. */
 export function computeRollingLeqSnapshot(params: {
   readonly tierBCount: number;
   readonly splOffsetDb: number;
@@ -230,6 +238,7 @@ export function computeRollingLeqSnapshot(params: {
   };
 }
 
+/** Exports a time-windowed, optionally strided `SplHistoryData` snapshot from Tier A or Tier B rings. */
 export function exportRingWindowSnapshot(params: {
   readonly epochSeq: number;
   readonly windowSec: SplHistoryWindowSec;

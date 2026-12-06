@@ -44,6 +44,9 @@ import type { WsmTuningSidebar } from './wsm-tuning-sidebar.js';
 export type { LayoutPreset };
 
 @customElement('web-sound-meter-app')
+/**
+ * Root application shell component coordinating audio sessions, layout state, and region panels.
+ */
 export class WebSoundMeterApp extends LitElement {
   static styles = appShellStyles;
 

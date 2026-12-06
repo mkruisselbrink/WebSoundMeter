@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Workspace session snapshot serialization and hydration (`localStorage`).
+ */
+
 import { type StorageLike, readStorageJson, writeStorageJson } from '@foh/state';
 import { createDefaultLiveSlot } from '../audio/audio-engine.js';
 import { PlotType } from '../charts/plot-types.js';
@@ -18,10 +22,13 @@ import {
   hydrateMixerWatchSessionConfig,
 } from './mixer-patch-storage.js';
 
+/** `localStorage` key for persisting the active workspace configuration snapshot. */
 export const WORKSPACE_SESSION_STORAGE_KEY = 'web-sound-meter:workspace:v1';
 
+/** Default idle duration in minutes before releasing paused OS microphone capture. */
 export const DEFAULT_AUTO_RELEASE_MINUTES = 5;
 
+/** Persisted audio hardware device selection, reference channel, and auto-release settings. */
 export interface HardwareDeviceRoutingSnapshot {
   readonly selectedDeviceId: string;
   readonly selectedDeviceLabel: string;
@@ -31,6 +38,7 @@ export interface HardwareDeviceRoutingSnapshot {
   readonly autoReleaseMinutes?: number;
 }
 
+/** Persisted representation of a single live measurement slot configuration. */
 export interface SerializedLiveSlot {
   readonly id: string;
   readonly name: string;
@@ -43,6 +51,7 @@ export interface SerializedLiveSlot {
   readonly activeCalibrationId: string | null;
 }
 
+/** Complete versioned workspace layout, DSP, routing, and Mixer Watch session state. */
 export interface WorkspaceSessionSnapshot {
   readonly version: 1;
   readonly workspaceMode?: WorkspaceMode;
@@ -97,6 +106,7 @@ function hydrateLiveSlot(
   };
 }
 
+/** Creates a default `WorkspaceSessionSnapshot` initialized from URL/engine defaults. */
 export function createDefaultWorkspaceSession(): WorkspaceSessionSnapshot {
   return {
     version: 1,
@@ -128,6 +138,7 @@ export function createDefaultWorkspaceSession(): WorkspaceSessionSnapshot {
   };
 }
 
+/** Loads and hydrates the persisted `WorkspaceSessionSnapshot` from storage, falling back to defaults. */
 export function loadWorkspaceSession(
   storage?: Pick<StorageLike, 'getItem'> | null,
 ): WorkspaceSessionSnapshot {
@@ -179,6 +190,7 @@ export function loadWorkspaceSession(
   };
 }
 
+/** Persists the current `WorkspaceSessionSnapshot` to storage. */
 export function saveWorkspaceSession(
   snapshot: WorkspaceSessionSnapshot,
   storage?: Pick<StorageLike, 'setItem'> | null,

@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Live Show mode sidebar cards for microphone watch, feedback ring log, and SPL compliance limits.
+ */
+
 import type { PopoverParentRootLike } from '@foh/ui';
 import { html, nothing, TemplateResult } from 'lit';
 import { MeasurementPipelineConfig, REFERENCE_CHANNEL_GLOBAL } from '../dsp/analyzer-pipeline.js';
@@ -12,6 +16,7 @@ import type { WeightingCurve } from '../dsp/weighting-meters.js';
 import { SourceData } from '../sources/source-data.js';
 import { renderSplCalibratorPopover } from './inspectors/calibration-inspector-section.js';
 
+/** Props and callbacks for rendering the Live Show mode sidebar cards. */
 export interface ShowSidebarViewProps {
   readonly audioInputMode?: InputSourceMode;
   readonly availableChannels?: number;
@@ -51,6 +56,7 @@ export interface ShowSidebarViewProps {
   readonly onExportSplCsv: () => void;
 }
 
+/** Renders the Live Mics & SPL Watch card showing all active live slots and calibration controls. */
 export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateResult {
   const sourceById = new Map<string, SourceData>();
   for (const src of props.liveSources) {
@@ -347,6 +353,7 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
   `;
 }
 
+/** Renders the Feedback Ring Log card listing detected ringing frequencies and notch actions. */
 export function renderFeedbackRingLogCard(
   props: Pick<
     ShowSidebarViewProps,
@@ -463,6 +470,7 @@ export function renderFeedbackRingLogCard(
   `;
 }
 
+/** Renders the Show Limits & Log card for SPL compliance thresholds and CSV export. */
 export function renderShowLimitsExportCard(
   props: Pick<
     ShowSidebarViewProps,
@@ -565,6 +573,7 @@ export function renderShowLimitsExportCard(
   `;
 }
 
+/** Renders the desktop/tablet Live Show sidebar composing mics, ring log, and SPL limit cards. */
 export function renderShowSidebar(props: ShowSidebarViewProps): TemplateResult {
   return html`
     <aside class="sidebar show-sidebar" data-testid="show-sidebar" data-doc-region="show-sidebar">

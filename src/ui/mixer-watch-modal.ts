@@ -23,6 +23,7 @@ import {
   findAffinityProfileForDevice,
 } from '../sources/mixer-patch-storage.js';
 
+/** Props and callbacks for rendering the Mixer Input Watch configuration modal. */
 export interface MixerWatchModalProps {
   readonly open: boolean;
   readonly audioInputMode: InputSourceMode;
@@ -60,6 +61,7 @@ function isImeComposingEnter(ev: KeyboardEvent): boolean {
   return ev.isComposing || ev.keyCode === 229;
 }
 
+/** Renders the Mixer Input Watch and named patch preset modal dialog. */
 export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResult {
   const { config, library, availableMixerChannels, channelLevelsDbFs } = props;
   const totalRows = Math.max(

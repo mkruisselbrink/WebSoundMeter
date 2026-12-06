@@ -12,8 +12,10 @@ import type { SignalGeneratorConfig } from './signal-generator.js';
 import type { SplHistoryCheckpoint, SplHistoryWindowSec } from './spl-history.js';
 import type { SimulatorPresetId, SimulatorRigConfig } from './synthetic-rig.js';
 
+/** Audio input source mode for the DSP worker (`'simulator'` or `'hardware'`). */
 export type InputSourceMode = 'simulator' | 'hardware';
 
+/** Per-slot routing, simulator preset, and pipeline configuration synced to the DSP worker. */
 export interface LiveMeasurementSlotConfig {
   readonly id: string;
   readonly name: string;
@@ -27,6 +29,7 @@ export interface LiveMeasurementSlotConfig {
   readonly activeCalibrationId: string | null;
 }
 
+/** Discriminated union of control and audio messages accepted by the DSP worker. */
 export type WorkerInboundMessage =
   | {
       type: 'init';

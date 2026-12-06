@@ -29,6 +29,7 @@ import {
   writeEffectiveBinResponse,
 } from './source-data.js';
 
+/** Configuration for a Virtual Parametric EQ & DSP modeling source. */
 export interface EqualizerSourceConfig {
   id: string;
   name: string;
@@ -45,6 +46,7 @@ export interface EqualizerSourceConfig {
   createdAt?: string;
 }
 
+/** Creates a flat 6-band default parametric EQ biquad specification list. */
 export function createDefaultEqBands(): BiquadSpec[] {
   return [
     { type: 'highpass', frequency: 35, q: 0.707, gainDb: 0, enabled: false },
@@ -56,6 +58,7 @@ export function createDefaultEqBands(): BiquadSpec[] {
   ];
 }
 
+/** Creates a preset 6-band EQ curve tuned as a fallback room-mode flattening template. */
 export function createRoomModeFlattenEqBands(): BiquadSpec[] {
   return [
     { type: 'highpass', frequency: 35, q: 0.707, gainDb: 0, enabled: false },
@@ -67,6 +70,7 @@ export function createRoomModeFlattenEqBands(): BiquadSpec[] {
   ];
 }
 
+/** Builds a default `SourceDspConfig` populated with the provided biquad bands. */
 export function createDefaultEqDspConfig(
   bands: readonly BiquadSpec[] = createDefaultEqBands(),
 ): SourceDspConfig {
@@ -110,6 +114,7 @@ export function normalizeEqSourceConfig(raw: EqualizerSourceConfig): EqualizerSo
   };
 }
 
+/** Updates both `config.bands` and `config.dsp.eqBands` from a revised biquad band array. */
 export function syncEqConfigWithBands(
   config: EqualizerSourceConfig,
   bands: BiquadSpec[],
@@ -133,6 +138,7 @@ export function syncEqConfigWithBands(
   };
 }
 
+/** Partial update payload for modifying a Virtual EQ source's DSP chain settings. */
 export interface SourceDspPatch {
   readonly gainDb?: number;
   readonly delayMs?: number;
@@ -143,6 +149,7 @@ export interface SourceDspPatch {
   readonly eqBands?: readonly ParametricEqBand[];
 }
 
+/** Applies a partial DSP patch to an `EqualizerSourceConfig` and re-syncs `bands`. */
 export function applyPatchToEqConfig(
   config: EqualizerSourceConfig,
   patch: SourceDspPatch,
@@ -227,6 +234,10 @@ const eqScratchBin: EffectiveBinResponse = {
   coherence: 0,
 };
 
+/**
+ * Evaluates a Virtual EQ DSP chain across `targetSource` (or as a standalone curve)
+ * and returns a derived `SourceData` trace.
+ */
 export function computeEqualizerSourceData(
   config: EqualizerSourceConfig,
   targetSource?: SourceData | null,

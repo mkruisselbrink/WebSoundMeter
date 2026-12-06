@@ -14,16 +14,19 @@ export interface WakeLockSentinelLike {
   removeEventListener?(type: 'release', listener: () => void): void;
 }
 
+/** Minimal Navigator WakeLock API surface for screen wake-lock requests. */
 export interface WakeLockApiLike {
   request(type: 'screen'): Promise<WakeLockSentinelLike>;
 }
 
+/** Minimal Document visibility event surface for re-acquiring wake locks on foregrounding. */
 export interface VisibilityDocumentLike {
   readonly visibilityState: DocumentVisibilityState;
   addEventListener(type: 'visibilitychange', listener: () => void): void;
   removeEventListener(type: 'visibilitychange', listener: () => void): void;
 }
 
+/** Dependency overrides and status callback for `ScreenWakeLockController`. */
 export interface ScreenWakeLockOptions {
   readonly wakeLock?: WakeLockApiLike | null;
   readonly doc?: VisibilityDocumentLike | null;
@@ -41,6 +44,7 @@ function defaultVisibilityDoc(): VisibilityDocumentLike | null {
   return typeof document !== 'undefined' ? document : null;
 }
 
+/** Manages Screen Wake Lock acquisition, release, and foreground tab re-acquisition. */
 export class ScreenWakeLockController {
   private readonly wakeLock: WakeLockApiLike | null;
   private readonly doc: VisibilityDocumentLike | null;

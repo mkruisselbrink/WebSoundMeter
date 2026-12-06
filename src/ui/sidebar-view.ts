@@ -1,12 +1,17 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Tuning mode sidebar template combining the source tree, active inspector, and ring log.
+ */
+
 import { renderEntityTreeSection } from '@foh/ui';
 import { html, nothing, TemplateResult } from 'lit';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import { SourceData } from '../sources/source-data.js';
 import { renderFeedbackRingLogCard } from './show-sidebar-view.js';
 
+/** Props and callbacks for rendering the Tuning mode sidebar. */
 export interface SidebarViewProps {
   readonly allSources: readonly SourceData[];
   readonly selectedSourceId: string;
@@ -23,6 +28,7 @@ export interface SidebarViewProps {
   readonly onToggleSourceVisibility: (id: string, visible: boolean) => void;
 }
 
+/** Renders the Tuning mode sidebar containing Sources list, active inspector, and optional ring log. */
 export function renderSidebar(props: SidebarViewProps): TemplateResult {
   return html`
     <aside class="sidebar" data-doc-region="tuning-sidebar">

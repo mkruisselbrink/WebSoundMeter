@@ -21,6 +21,7 @@ import {
   renderSplCalibratorPopover,
 } from './calibration-inspector-section.js';
 
+/** Callback handlers and live telemetry state for the Live Measurement inspector. */
 export interface LiveMeasurementInspectorHandlers {
   readonly slot?: LiveMeasurementSlotConfig;
   readonly delayEstimate?: DelayEstimate;
@@ -96,6 +97,7 @@ function renderDbfsMeterRow(
   `;
 }
 
+/** Renders the property inspector for a Live Measurement slot. */
 export function renderLiveMeasurementInspector(
   cfg: MeasurementPipelineConfig,
   handlers: LiveMeasurementInspectorHandlers,

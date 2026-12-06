@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Property inspector template for Virtual Parametric EQ & Crossover sources.
+ */
+
 import type { BiquadSpec, ParametricEqBand } from '@foh/dsp';
 import { renderDspChainEditor } from '@foh/ui';
 import { html, nothing, TemplateResult } from 'lit';
@@ -11,6 +15,7 @@ import {
 } from '../../sources/eq-source.js';
 import { SourceData } from '../../sources/source-data.js';
 
+/** Callback handlers for Virtual EQ inspector actions. */
 export interface EqInspectorHandlers {
   readonly onAutoFlatten: (eqId: string) => void;
   readonly onTargetSourceChange: (eqId: string, targetSourceId: string | null) => void;
@@ -19,6 +24,7 @@ export interface EqInspectorHandlers {
   readonly onDelete?: (eqId: string) => void;
 }
 
+/** Renders the property inspector for a Virtual Parametric EQ source. */
 export function renderEqInspector(
   eq: EqualizerSourceConfig,
   allSources: readonly SourceData[],

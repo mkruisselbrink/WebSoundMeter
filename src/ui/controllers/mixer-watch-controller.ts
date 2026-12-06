@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Mixer Input Watch state controller and patch preset affinity manager.
+ */
+
 import {
   type MixerDeviceMode,
   type MixerPatchLibraryState,
@@ -17,6 +21,9 @@ import {
   upsertMixerPatchProfile,
 } from '../../sources/mixer-patch-storage.js';
 
+/**
+ * Hardware audio device identifier and human-readable label pair.
+ */
 export interface MixerDeviceIdentity {
   readonly deviceId: string;
   readonly deviceLabel: string;

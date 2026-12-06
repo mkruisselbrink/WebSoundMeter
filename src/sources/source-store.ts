@@ -1,6 +1,11 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Central reactive store coordinating live telemetry, stored traces, Virtual EQs,
+ * Math Unions, undo/redo history, and IndexedDB persistence.
+ */
+
 import { BiquadSpec } from '@foh/dsp';
 import { ReactiveUndoStore } from '@foh/state';
 import { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
@@ -35,9 +40,12 @@ import {
 } from './source-data.js';
 import { UnionSourceConfig } from './union-source.js';
 
+/** Category of change emitted by `SourceStore` to subscribers. */
 export type SourceChangeKind = 'live' | 'authored' | 'selection';
+/** Callback invoked when `SourceStore` state or selection changes. */
 export type SourceStoreListener = (kind: SourceChangeKind) => void;
 
+/** Persistence backend interface for loading, saving, and deleting authored sources. */
 export interface SourcePersistenceAdapter {
   readonly loadAll: () => Promise<SourceData[]>;
   readonly save: (source: SourceData) => void | Promise<void>;
@@ -80,6 +88,7 @@ function generateShortId(prefix: string): string {
   return `${prefix}-${uid}`;
 }
 
+/** Returns `true` when `id` identifies a live measurement slot source. */
 export function isLiveSourceId(id: string): boolean {
   return id.startsWith('live-');
 }
@@ -114,6 +123,10 @@ function syncCollectionDiff<T extends { id: string }>(
   }
 }
 
+/**
+ * Stateful coordinator managing live measurement frames alongside undoable,
+ * persisted stored traces, Virtual EQ sources, and Math Union sources.
+ */
 export class SourceStore {
   private readonly telemetry = new LiveTelemetryFeed();
   private readonly evaluator = new DerivedSourceEvaluator();

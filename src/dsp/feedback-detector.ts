@@ -87,6 +87,7 @@ interface InternalTrack {
   pitchStats: TrackPitchStatsBuffer;
 }
 
+/** Input frame parameters passed to `FeedbackDetector.processFrame`. */
 export interface FeedbackDetectorProcessParams {
   readonly slotId: string;
   readonly slotName: string;
@@ -111,6 +112,7 @@ export interface FeedbackDetectorProcessParams {
   readonly nowTimeStr?: string;
 }
 
+/** Stateful multi-stage real-time acoustic feedback and ringing track detector. */
 export class FeedbackDetector {
   private mode: FeedbackSensitivityMode = 'foh-normal';
   private refMode: FeedbackReferenceMode | undefined;

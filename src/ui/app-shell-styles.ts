@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Root shell CSS styles for `<web-sound-meter-app>`.
+ */
+
 import { fohControlsCss, fohTokensCss } from '@foh/ui';
 import { css } from 'lit';
 

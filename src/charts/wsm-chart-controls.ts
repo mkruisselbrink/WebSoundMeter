@@ -1,14 +1,20 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Lit header toolbar template and props for `<chart-panel>` plot, RTA, coherence, and SPL controls.
+ */
+
 import type { CoherenceBlankingMode } from '@foh/charts';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { SplHistoryTraceMode, SplHistoryWindowSec } from '../dsp/spl-history.js';
 import { PLOT_METADATA, type PlotType } from './plot-types.js';
 import type { RtaDisplayMode } from './wsm-chart-adapter.js';
 
+/** Preset coherence threshold values offered in the chart header selector. */
 export const COHERENCE_THRESHOLD_PRESETS: readonly number[] = [0.2, 0.35, 0.5, 0.7, 0.85, 0.95];
 
+/** Props and callbacks driving the WebSoundMeter chart panel header controls. */
 export interface WsmChartHeaderProps {
   readonly plotType: PlotType;
   readonly hidePlotTypeSelector?: boolean;
@@ -33,6 +39,7 @@ export interface WsmChartHeaderProps {
   readonly onResetZoom: () => void;
 }
 
+/** Renders the single-row `.chart-header` toolbar for a WebSoundMeter chart panel. */
 export function renderWsmChartHeader(props: WsmChartHeaderProps): TemplateResult {
   const meta = PLOT_METADATA[props.plotType];
 

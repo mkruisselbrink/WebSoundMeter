@@ -203,6 +203,10 @@ export function synthesizeRoomMatchEqBands(target: SourceData | null | undefined
   ];
 }
 
+/**
+ * Deduplicates incoming feedback detections against the existing ring log,
+ * retaining the highest severity state, prominence, peak level, Q, and culprit metadata.
+ */
 export function mergeFeedbackTracksIntoRingLog(
   currentLog: readonly DetectedFeedbackTrack[],
   tracks: readonly DetectedFeedbackTrack[],
@@ -255,6 +259,10 @@ export function mergeFeedbackTracksIntoRingLog(
   return log;
 }
 
+/**
+ * Adds or deepens a surgical peaking-notch filter for a detected feedback track
+ * on the matching culprit or slot Virtual EQ source, creating one if absent.
+ */
 export function applyFeedbackNotchToEqList(
   eqSources: readonly EqualizerSourceConfig[],
   track: DetectedFeedbackTrack,

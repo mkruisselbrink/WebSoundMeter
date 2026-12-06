@@ -29,6 +29,7 @@ const SIMULATOR_PRESET_CYCLE: readonly SimulatorPresetId[] = [
   'noisy-crowd',
 ];
 
+/** Creates a default live measurement slot configuration for the given index. */
 export function createDefaultLiveSlot(
   id: string = 'live-measurement',
   index: number = 0,
@@ -48,6 +49,7 @@ export function createDefaultLiveSlot(
   };
 }
 
+/** Builds an empty `SourceData` skeleton frame matching a live slot's FFT size and sample rate. */
 export function createSkeletonLiveFrame(slot: LiveMeasurementSlotConfig): SourceData {
   const N = slot.config.fftSize || 4096;
   const binCount = (N >>> 1) + 1;
@@ -70,6 +72,7 @@ export function createSkeletonLiveFrame(slot: LiveMeasurementSlotConfig): Source
   };
 }
 
+/** Manages the ordered list of live measurement slots, global reference channel, and calibration labels. */
 export class LiveSlotManager {
   private liveSlots: LiveMeasurementSlotConfig[] = [createDefaultLiveSlot()];
   private globalReferenceChannel = 1;

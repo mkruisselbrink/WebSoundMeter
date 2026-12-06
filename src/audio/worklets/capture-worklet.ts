@@ -17,6 +17,7 @@ import {
 
 declare const sampleRate: number;
 
+/** AudioWorkletProcessor that captures hardware tap channels and generator loopback into a ring buffer. */
 class CaptureTapProcessor extends AudioWorkletProcessor {
   private ringBuffer: MultiChannelRingBuffer | null = null;
   private readonly generator: SignalGenerator;

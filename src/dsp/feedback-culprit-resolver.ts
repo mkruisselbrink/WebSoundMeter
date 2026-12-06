@@ -20,6 +20,7 @@ import type {
   FeedbackTrackState,
 } from './feedback-detector.js';
 
+/** Per-track detection metadata from a single watched mixer channel. */
 export interface MixerChannelTrackDetail {
   readonly track: DetectedFeedbackTrack;
   /** Earliest frame sequence when this channel's track started */
@@ -28,6 +29,7 @@ export interface MixerChannelTrackDetail {
   readonly inPhaseBusShare?: number;
 }
 
+/** Aggregated feedback track observations and mix-bus coupling score for one mixer channel. */
 export interface MixerChannelFeedbackObservation {
   readonly channelIndex: number;
   readonly channelName: string;
@@ -35,6 +37,7 @@ export interface MixerChannelFeedbackObservation {
   readonly details: readonly MixerChannelTrackDetail[];
 }
 
+/** Inputs required to cluster mixer feedback observations and enrich measurement slot tracks. */
 export interface ResolveFeedbackEventsParams {
   readonly slotTracksBySlotId: ReadonlyMap<string, readonly DetectedFeedbackTrack[]>;
   readonly mixerObservations: readonly MixerChannelFeedbackObservation[];
@@ -44,6 +47,7 @@ export interface ResolveFeedbackEventsParams {
   readonly enabledWatchChannelCount: number;
 }
 
+/** Culprit-enriched measurement slot tracks alongside stage-only mixer feedback tracks. */
 export interface ResolvedFeedbackEvents {
   readonly enrichedSlotTracksBySlotId: Map<string, DetectedFeedbackTrack[]>;
   readonly mixerOnlyTracks: DetectedFeedbackTrack[];
@@ -252,6 +256,7 @@ function buildMixerClusters(
   });
 }
 
+/** Clusters simultaneous mixer feedback detections, ranks culprit channels, and enriches slot tracks. */
 export function resolveFeedbackEvents(params: ResolveFeedbackEventsParams): ResolvedFeedbackEvents {
   const clusters = buildMixerClusters(
     params.mixerObservations,

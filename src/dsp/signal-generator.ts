@@ -15,6 +15,7 @@
 
 export type GeneratorSignalType = 'pink' | 'white' | 'brown' | 'sine' | 'sweep' | 'burst';
 
+/** Human-readable display labels for each `GeneratorSignalType`. */
 export const GENERATOR_SIGNAL_LABELS: Record<GeneratorSignalType, string> = {
   pink: 'Pink Noise (-3 dB/oct)',
   white: 'White Noise (Flat)',
@@ -24,6 +25,7 @@ export const GENERATOR_SIGNAL_LABELS: Record<GeneratorSignalType, string> = {
   burst: 'Burst Pink Noise',
 };
 
+/** Runtime configuration for the internal acoustic test signal generator. */
 export interface SignalGeneratorConfig {
   enabled: boolean;
   type: GeneratorSignalType;
@@ -35,6 +37,7 @@ export interface SignalGeneratorConfig {
   sweepDurationSec: number;
 }
 
+/** Default settings for the built-in test signal generator. */
 export const DEFAULT_GENERATOR_CONFIG: SignalGeneratorConfig = {
   enabled: true,
   type: 'pink',
@@ -43,6 +46,7 @@ export const DEFAULT_GENERATOR_CONFIG: SignalGeneratorConfig = {
   sweepDurationSec: 2.0,
 };
 
+/** Generates deterministic pink/white/brown noise, sine tones, log sweeps, and burst test signals. */
 export class SignalGenerator {
   private sampleRate: number;
   private config: SignalGeneratorConfig;

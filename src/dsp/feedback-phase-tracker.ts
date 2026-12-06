@@ -12,12 +12,14 @@
 const TWO_PI = 2.0 * Math.PI;
 const TRACK_FREQ_HISTORY_LEN = 8;
 
+/** Wraps an angle in radians into the principal interval `[-pi, pi)`. */
 export function wrapPhaseRad(angleRad: number): number {
   let w = (angleRad + Math.PI) % TWO_PI;
   if (w < 0) w += TWO_PI;
   return w - Math.PI;
 }
 
+/** Phase-vocoder instantaneous frequency and phase-prediction coherence for a spectral peak. */
 export interface PhaseRefinedEstimate {
   /** Phase-vocoder refined instantaneous frequency in Hz */
   readonly refinedFreqHz: number;
@@ -147,6 +149,7 @@ export interface TrackPitchStatsBuffer {
   phaseSampleCount: number;
 }
 
+/** Allocates a rolling per-track pitch and phase-coherence history buffer seeded at `initialFreqHz`. */
 export function createTrackPitchStatsBuffer(initialFreqHz: number): TrackPitchStatsBuffer {
   const freqRing = new Float64Array(TRACK_FREQ_HISTORY_LEN);
   const phaseCosRing = new Float32Array(TRACK_FREQ_HISTORY_LEN);
@@ -161,6 +164,7 @@ export function createTrackPitchStatsBuffer(initialFreqHz: number): TrackPitchSt
   };
 }
 
+/** Appends an instantaneous frequency and phase-coherence sample to a track's rolling buffer. */
 export function pushTrackPitchSample(
   buf: TrackPitchStatsBuffer,
   freqHz: number,

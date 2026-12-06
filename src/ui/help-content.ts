@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Help dialog summary, external documentation links, and keyboard shortcut definitions.
+ */
+
 import {
   FOH_GITHUB_ISSUES_URL,
   FOH_GITHUB_REPO_URL,
@@ -9,13 +13,17 @@ import {
   type HelpShortcutItem,
 } from '@foh/ui';
 
+/** Canonical URL to the WebSoundMeter user and controls guide. */
 export const WSM_USER_GUIDE_URL = `${FOH_GITHUB_REPO_URL}/blob/main/apps/WebSoundMeter/docs/user-guide.md`;
 
+/** Brief overview copy displayed at the top of the Help dialog. */
 export const WSM_HELP_SUMMARY =
   'Multi-channel dual-FFT acoustic analyzer for transfer function, phase, coherence, impulse response, virtual crossover & parametric EQ modeling, and Live Show SPL compliance + feedback watch.';
 
+/** Attribution line acknowledging Open Sound Meter inspiration. */
 export const WSM_HELP_ATTRIBUTION = 'Inspired by Open Sound Meter (OSM) by Pavel Smokotnin.';
 
+/** External documentation, tutorials, issue tracker, and repository links for the Help dialog. */
 export const WSM_HELP_RESOURCES: readonly HelpResourceLink[] = [
   {
     title: 'User & Controls Guide',
@@ -44,6 +52,7 @@ export const WSM_HELP_RESOURCES: readonly HelpResourceLink[] = [
   },
 ];
 
+/** Keyboard shortcut reference items displayed in the Help dialog. */
 export const WSM_HELP_SHORTCUTS: readonly HelpShortcutItem[] = [
   { keys: 'Space', action: 'Pause / Resume live measurement and signal generator' },
   {

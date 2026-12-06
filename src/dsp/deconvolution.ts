@@ -8,6 +8,7 @@
 
 import { Radix2FFT, WindowFunctionType } from '@foh/dsp';
 
+/** Estimated propagation delay, peak amplitude, and polarity from impulse deconvolution. */
 export interface DelayEstimate {
   /** Signed integer delay in samples (positive = Measurement arrives after Reference) */
   readonly delaySamples: number;
@@ -21,6 +22,7 @@ export interface DelayEstimate {
   readonly polarity: 1 | -1;
 }
 
+/** Computes regularized frequency-domain impulse/step responses and auto delay estimates. */
 export class DeconvolutionAnalyzer {
   readonly size: number;
   readonly halfSize: number;

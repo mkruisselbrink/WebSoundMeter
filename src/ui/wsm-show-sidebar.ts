@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Custom element `<wsm-show-sidebar>` encapsulating the desktop/tablet Live Show sidebar.
+ */
+
 import {
   StoreSubscriptionController,
   fohControlsCss,
@@ -18,6 +22,7 @@ import { wsmShowAndRingLogCss } from './styles/show-cards.css.js';
 import type { WorkspaceLayoutController } from './workspace-store.js';
 
 @customElement('wsm-show-sidebar')
+/** Live Show sidebar web component rendering mic watch, feedback ring log, and SPL limits. */
 export class WsmShowSidebar extends LitElement {
   static styles = [
     fohTokensCss,

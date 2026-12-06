@@ -48,19 +48,25 @@ export {
 };
 export type { AudioDeviceOption, LiveMeasurementSlotConfig };
 
+/** Latest per-channel mixer input levels and mixer-only feedback detections. */
 export interface MixerWatchTelemetry {
   readonly channelLevelsDbFs: Readonly<Record<number, number>>;
   readonly mixerOnlyFeedbackTracks: readonly DetectedFeedbackTrack[];
 }
 
+/** Listener invoked with updated live measurement frames and optional mixer watch telemetry. */
 export type LiveFramesCallback = (
   liveFrames: SourceData[],
   mixerTelemetry?: MixerWatchTelemetry,
 ) => void;
+/** Listener invoked when a measurement slot's pipeline configuration changes. */
 export type SlotConfigUpdateCallback = (slotId: string, config: MeasurementPipelineConfig) => void;
+/** Listener invoked with updated SPL history checkpoint summaries. */
 export type SplCheckpointsCallback = (checkpoints: readonly SplHistoryCheckpoint[]) => void;
+/** Listener invoked with CSV-formatted SPL history export text. */
 export type SplCsvExportCallback = (csv: string) => void;
 
+/** Coordinates the background DSP worker, live measurement slots, and dual-device audio capture. */
 export class AudioEngine {
   private readonly worker: Worker;
   private readonly capture: DualDeviceCaptureCoordinator;

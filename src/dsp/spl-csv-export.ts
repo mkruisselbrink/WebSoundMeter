@@ -8,6 +8,7 @@
 import { SPL_TIER_B_CAPACITY, energyToDb } from './spl-compliance.js';
 import type { TierBRingBuffers } from './spl-ring-buffers.js';
 
+/** Single 1-second chronological SPL and Leq row for CSV export. */
 export interface SplChronologicalRow {
   timestampIso: string;
   elapsedSec: number;
@@ -21,6 +22,7 @@ export interface SplChronologicalRow {
   lpeakDb: number;
 }
 
+/** Extracts chronological 1-second SPL/Leq rows from Tier B ring buffers. */
 export function extractChronologicalRows(
   tierB: TierBRingBuffers,
   splOffsetDb: number,
@@ -58,6 +60,7 @@ export function extractChronologicalRows(
   return rows;
 }
 
+/** Formats chronological 1-second SPL/Leq logs across measurement slots as a CSV string. */
 export function formatSplHistoryCsv(
   slots: ReadonlyArray<{
     slotId: string;

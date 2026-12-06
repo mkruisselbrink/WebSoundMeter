@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Memoized evaluator for Virtual EQ and Math Union derived sources.
+ */
+
 import { type EqualizerSourceConfig, computeEqualizerSourceData } from './eq-source.js';
 import type { SourceData } from './source-data.js';
 import { type UnionSourceConfig, computeUnionSourceData } from './union-source.js';

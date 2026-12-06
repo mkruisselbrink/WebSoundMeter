@@ -18,11 +18,13 @@ import { SignalGeneratorConfig } from '../dsp/signal-generator.js';
 import { MAX_CAPTURE_TAP_SLOTS, RingBufferStorage } from './ring-buffer.js';
 import CaptureWorkletUrl from './worklets/capture-worklet.ts?worker&url';
 
+/** Enumerated hardware audio input device descriptor. */
 export interface AudioDeviceOption {
   readonly deviceId: string;
   readonly label: string;
 }
 
+/** Configuration options for starting a hardware audio capture and generator stream. */
 export interface HardwareStreamStartOptions {
   readonly deviceId: string;
   readonly activePhysicalChannels: readonly number[];
@@ -33,6 +35,7 @@ export interface HardwareStreamStartOptions {
   readonly onFallbackChunk: (channels: Float32Array[]) => void;
 }
 
+/** Manages Web Audio device capture, channel routing, AudioWorklet taps, and generator output. */
 export class HardwareAudioRouter {
   private readonly maxTapSlots: number;
   private readonly inputOnly: boolean;

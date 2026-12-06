@@ -34,8 +34,10 @@ import {
   type PlotType,
 } from './plot-types.js';
 
+/** Display mode for Spectrum (RTA) plots: narrowband line or fractional-octave bars. */
 export type RtaDisplayMode = 'line' | 'bars-3' | 'bars-6' | 'bars-12';
 
+/** Input state required to construct a `ChartScene` for a WebSoundMeter chart panel. */
 export interface WsmChartSceneInput {
   readonly plotType: PlotType;
   readonly bounds: ChartAxisBounds;
@@ -309,6 +311,7 @@ function buildSplHistoryTraces(
   return traces;
 }
 
+/** Converts WebSoundMeter sources and display options into a `@foh/charts` `ChartScene`. */
 export function buildWsmChartScene(input: WsmChartSceneInput): ChartScene {
   const meta = PLOT_METADATA[input.plotType];
   const bounds: ChartAxisBounds = {
@@ -433,6 +436,7 @@ export function buildWsmChartScene(input: WsmChartSceneInput): ChartScene {
   };
 }
 
+/** Builds a `@foh/charts` `CursorReadoutModel` from active sources at the hovered domain X coordinate. */
 export function buildWsmCursorReadoutModel(
   plotType: PlotType,
   domainX: number,

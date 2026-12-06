@@ -31,10 +31,13 @@ import {
 } from './show-sidebar-view.js';
 import { evaluateMonitoredMetricDb, renderSplConfigPopover } from './topbar/spl-meter-group.js';
 
+/** Active tab identifier in the handheld phone Show deck. */
 export type MobileShowTab = 'rta' | 'history' | 'rings' | 'mics';
 
+/** Canonical tab order for keyboard navigation in the handheld phone Show deck. */
 export const MOBILE_SHOW_TAB_ORDER: readonly MobileShowTab[] = ['rta', 'history', 'rings', 'mics'];
 
+/** Resolves the next handheld Show tab for ArrowLeft, ArrowRight, Home, or End key presses. */
 export function nextMobileShowTabByKey(current: MobileShowTab, key: string): MobileShowTab | null {
   const idx = MOBILE_SHOW_TAB_ORDER.indexOf(current);
   if (idx < 0) return null;
@@ -55,6 +58,7 @@ export function nextMobileShowTabByKey(current: MobileShowTab, key: string): Mob
   return null;
 }
 
+/** Picks the highest-priority active feedback or ringing track for the mobile alert banner. */
 export function pickPrimaryActiveRing(
   feedbackRingLog: readonly DetectedFeedbackTrack[],
 ): DetectedFeedbackTrack | null {
@@ -74,6 +78,7 @@ export function pickPrimaryActiveRing(
   return best;
 }
 
+/** Props and callbacks for rendering the handheld phone Live Show workspace. */
 export interface MobileShowWorkspaceProps extends ShowSidebarViewProps {
   readonly activeTab: MobileShowTab;
   readonly splWeighting: WeightingCurve;
@@ -95,6 +100,7 @@ export interface MobileShowWorkspaceProps extends ShowSidebarViewProps {
   readonly onEqBandDragEnd: () => void;
 }
 
+/** Renders the handheld phone Live Show deck with SPL scoreboard, active tab, and bottom bar. */
 export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): TemplateResult {
   const { levels } = props;
   const currentSpl = levels ? levels.levelsDb[props.splWeighting][props.splTime] : -40.0;

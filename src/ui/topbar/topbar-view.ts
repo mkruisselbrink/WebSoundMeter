@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Topbar toolbar template combining workspace mode, undo/redo, layout, I/O, generator, and SPL.
+ */
+
 import {
   type PopoverParentRootLike,
   type WcoSafeInsets,
@@ -21,6 +25,7 @@ import { GeneratorGroupProps, renderGeneratorGroup } from './generator-group.js'
 import { InputRoutingGroupProps, renderInputRoutingGroup } from './input-routing-group.js';
 import { renderSplMeterGroup, SplMeterGroupProps } from './spl-meter-group.js';
 
+/** Combined props and callbacks for rendering the application topbar. */
 export interface TopbarViewProps
   extends InputRoutingGroupProps, GeneratorGroupProps, SplMeterGroupProps {
   readonly workspaceMode?: WorkspaceMode;
@@ -45,6 +50,7 @@ function layoutPanelCount(preset: LayoutPreset): 1 | 2 | 3 {
   return 2;
 }
 
+/** Renders the main application topbar toolbar with mode switch, routing, generator, and SPL. */
 export function renderTopbar(props: TopbarViewProps): TemplateResult {
   const mode = props.workspaceMode ?? 'tuning';
   const activeCount = layoutPanelCount(props.layoutPreset);

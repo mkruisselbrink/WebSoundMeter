@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Property inspector template for Math / Union derived trace sources.
+ */
+
 import { html, nothing, TemplateResult } from 'lit';
 import { SourceData } from '../../sources/source-data.js';
 import {
@@ -9,6 +13,7 @@ import {
   UnionSourceConfig,
 } from '../../sources/union-source.js';
 
+/** Callback handlers for Math / Union inspector actions. */
 export interface UnionInspectorHandlers {
   readonly onUpdateUnion: (
     unionId: string,
@@ -19,6 +24,7 @@ export interface UnionInspectorHandlers {
 
 const ORDERED_BINARY_OPS: ReadonlySet<UnionOperation> = new Set(['diff-db', 'subtract', 'apply']);
 
+/** Renders the property inspector for a Math / Union source. */
 export function renderUnionInspector(
   union: UnionSourceConfig,
   allSources: readonly SourceData[],

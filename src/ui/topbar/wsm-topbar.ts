@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Custom element `<wsm-topbar>` encapsulating the application toolbar and popovers.
+ */
+
 import {
   StoreSubscriptionController,
   type WcoSafeInsets,
@@ -18,6 +22,7 @@ import type { LayoutPreset, WorkspaceLayoutController } from '../workspace-store
 import { renderTopbar } from './topbar-view.js';
 
 @customElement('wsm-topbar')
+/** Topbar web component subscribed to audio, workspace, and source store state. */
 export class WsmTopbar extends LitElement {
   static styles = [
     fohTokensCss,

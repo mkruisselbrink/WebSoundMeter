@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Topbar signal generator toggle and configuration popover group.
+ */
+
 import {
   type PopoverParentRootLike,
   renderChevronDownSvg,
@@ -15,6 +19,7 @@ import {
   SignalGeneratorConfig,
 } from '../../dsp/signal-generator.js';
 
+/** Props and callbacks for the topbar signal generator control group. */
 export interface GeneratorGroupProps {
   readonly audioInputMode: InputSourceMode;
   readonly availableOutputChannels: number;
@@ -36,6 +41,7 @@ const SHORT_SIGNAL_NAMES: Record<GeneratorSignalType, string> = {
   sweep: 'Sweep',
 };
 
+/** Renders the topbar signal generator split button and configuration popover. */
 export function renderGeneratorGroup(props: GeneratorGroupProps): TemplateResult {
   const outputChannelIndices = Array.from({ length: props.availableOutputChannels }, (_, i) => i);
   const shortSig = SHORT_SIGNAL_NAMES[props.genConfig.type] ?? 'Pink';

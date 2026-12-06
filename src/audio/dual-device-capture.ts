@@ -24,11 +24,13 @@ import {
   createRingBufferStorage,
 } from './ring-buffer.js';
 
+/** Fallback chunk callbacks invoked when SharedArrayBuffer ring buffers are unavailable. */
 export interface DualDeviceCaptureCallbacks {
   readonly onPrimaryFallbackChunk: (channels: Float32Array[]) => void;
   readonly onMixerFallbackChunk: (channels: Float32Array[]) => void;
 }
 
+/** Coordinates primary analyzer capture and optional secondary mixer watch hardware audio streams. */
 export class DualDeviceCaptureCoordinator {
   public readonly primaryRouter = new HardwareAudioRouter(MAX_CAPTURE_TAP_SLOTS, false);
   public readonly secondaryMixerRouter = new HardwareAudioRouter(MIXER_CAPTURE_TAP_SLOTS, true);

@@ -11,19 +11,28 @@
 
 import { smoothMagnitudeOctave } from '@foh/dsp';
 
+/** Maximum concurrent active feedback tracks retained per measurement slot. */
 export const MAX_ACTIVE_TRACKS_PER_SLOT = 6;
+/** Maximum visible feedback callout flags rendered on spectrum overlays. */
 export const MAX_VISIBLE_CALLOUT_FLAGS = 8;
+/** Maximum historical ring log entries retained in the UI log. */
 export const MAX_RING_LOG_ENTRIES = 50;
+/** Default hold duration in milliseconds before a latched feedback track expires. */
 export const DEFAULT_LATCH_DURATION_MS = 5000;
 
+/** Sensitivity preset mode for the feedback detector. */
 export type FeedbackSensitivityMode = 'off' | 'foh-normal' | 'monitor-sensitive' | 'custom';
 
+/** Strategy governing how the Reference spectrum interacts with feedback detection. */
 export type FeedbackReferenceMode = 'closed-loop-mix' | 'playback-veto' | 'ignore';
 
+/** Classification of whether a feedback loop appears in the mix bus or only on stage. */
 export type FeedbackLoopLocation = 'in-mix' | 'stage-only';
 
+/** Lifecycle state of a tracked feedback frequency. */
 export type FeedbackTrackState = 'ringing' | 'feedback' | 'latched';
 
+/** Attributed mixer input channel and confidence score for a detected feedback track. */
 export interface FeedbackCulpritAttribution {
   readonly channelIndex: number;
   readonly channelName: string;
@@ -31,6 +40,7 @@ export interface FeedbackCulpritAttribution {
   readonly runnerUpLabel?: string;
 }
 
+/** Threshold and gating parameters defining a feedback sensitivity profile. */
 export interface FeedbackThresholdProfile {
   readonly ringingProminenceDb: number;
   readonly feedbackProminenceDb: number;
@@ -45,6 +55,7 @@ export interface FeedbackThresholdProfile {
   readonly latchDurationMs: number;
 }
 
+/** Built-in threshold profiles keyed by active `FeedbackSensitivityMode`. */
 export const FEEDBACK_PROFILES: Record<
   Exclude<FeedbackSensitivityMode, 'off'>,
   FeedbackThresholdProfile
@@ -90,6 +101,7 @@ export const FEEDBACK_PROFILES: Record<
   },
 };
 
+/** Public metadata and live telemetry for a tracked ringing or feedback frequency. */
 export interface DetectedFeedbackTrack {
   readonly id: string;
   readonly slotId: string;
@@ -115,6 +127,7 @@ export interface DetectedFeedbackTrack {
   readonly notchTargetLabel?: string;
 }
 
+/** Narrowband spectral peak candidate extracted before temporal and phase confirmation. */
 export interface CandidatePeak {
   readonly binIndex: number;
   readonly parabolicDelta: number;
@@ -128,6 +141,7 @@ export interface CandidatePeak {
   readonly loopLocation?: FeedbackLoopLocation;
 }
 
+/** Reusable TypedArray scratch buffers for zero-allocation spectral discrimination. */
 export interface FeedbackScratchBuffers {
   instModule: Float32Array;
   instRefModule: Float32Array;
@@ -138,11 +152,13 @@ export interface FeedbackScratchBuffers {
   promDbScratch: Float32Array;
 }
 
+/** Computes the frequency matching tolerance in Hz for associating peaks across frames. */
 export function computeTrackMatchToleranceHz(freqHz: number, binWidthHz: number): number {
   const oneThirtySixthOctave = freqHz * (Math.pow(2, 1 / 36) - 1);
   return Math.max(1.35 * binWidthHz, Math.min(oneThirtySixthOctave, 90.0));
 }
 
+/** Scales the minimum required peak Q factor to what the FFT bin width can resolve. */
 export function computeWindowAwareMinQ(
   targetMinQ: number,
   freqHz: number,
@@ -205,6 +221,7 @@ export function computeGuardExcludedBackground(
   return localBgRms;
 }
 
+/** Walks outward from `centerBin` to locate the -3 dB half-power crossing frequency in Hz. */
 export function findHalfPowerCrossingHz(
   module: Float32Array,
   centerBin: number,
@@ -331,6 +348,7 @@ export function detectHarmonicStructure(
   return false;
 }
 
+/** Scans an unaveraged magnitude spectrum for prominent narrowband feedback candidate peaks. */
 export function scanSpectrumForCandidates(params: {
   readonly module: Float32Array;
   readonly refModule: Float32Array | undefined;

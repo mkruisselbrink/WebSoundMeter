@@ -54,6 +54,7 @@ interface WatchedChannelRuntime {
   readonly detector: FeedbackDetector;
 }
 
+/** Scans watched mixer input channels and mix bus via FFT for levels, feedback tracks, and causal coupling. */
 export class MixerInputWatchScanner {
   private sampleRate: number;
   private config: MixerWatchSessionConfig = createDefaultMixerWatchSessionConfig();

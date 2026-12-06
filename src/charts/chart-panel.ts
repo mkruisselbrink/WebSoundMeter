@@ -36,6 +36,7 @@ import { renderWsmChartHeader } from './wsm-chart-controls.js';
 export type { RtaDisplayMode };
 
 @customElement('chart-panel')
+/** Interactive WebSoundMeter acoustic chart panel component backed by `FohChartPanelBase`. */
 export class ChartPanelElement extends FohChartPanelBase {
   static styles = [
     fohChartPanelStyles,

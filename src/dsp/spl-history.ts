@@ -52,6 +52,7 @@ export type {
   SplHistoryWindowSec,
 };
 
+/** Tracks 4-hour dual-resolution SPL history, rolling Leq windows, and checkpoints. */
 export class SplHistoryTracker {
   private sampleRate: number;
   private splOffsetDb: number;

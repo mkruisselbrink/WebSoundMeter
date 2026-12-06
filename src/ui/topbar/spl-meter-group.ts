@@ -1,6 +1,10 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+/**
+ * Topbar SPL meter readout pill, weighting/integration popover, and compliance metric evaluation.
+ */
+
 import {
   type PopoverParentRootLike,
   renderChevronDownSvg,
@@ -15,6 +19,7 @@ import {
 } from '../../dsp/weighting-meters.js';
 import { WorkspaceMode } from '../url-state.js';
 
+/** Props and callbacks for the topbar SPL meter readout and configuration popover. */
 export interface SplMeterGroupProps {
   readonly workspaceMode?: WorkspaceMode;
   readonly splWeighting: WeightingCurve;
@@ -33,6 +38,7 @@ const SHORT_TIME_LABELS: Record<MeterIntegrationTime, string> = {
   Leq: 'Leq',
 };
 
+/** Evaluates the active SPL or rolling Leq metric in dB for threshold warning and limit checks. */
 export function evaluateMonitoredMetricDb(
   levels: BroadbandLevelsSnapshot | undefined,
   thresholds: SplAlertThresholds,
@@ -63,6 +69,7 @@ export function evaluateMonitoredMetricDb(
   }
 }
 
+/** Renders the SPL meter frequency-weighting and integration-time configuration popover. */
 export function renderSplConfigPopover(
   props: Pick<
     SplMeterGroupProps,
@@ -123,6 +130,7 @@ export function renderSplConfigPopover(
   `;
 }
 
+/** Renders the topbar SPL readout bar, compliance status badge, and settings popover. */
 export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
   const { levels } = props;
   const currentSpl = levels ? levels.levelsDb[props.splWeighting][props.splTime] : -40.0;

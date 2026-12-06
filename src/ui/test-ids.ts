@@ -131,8 +131,10 @@ export const WSM_TEST_IDS = {
   wakeLockBadge: 'wake-lock-badge',
 } as const;
 
+/** Union of all static `data-testid` values defined in `WSM_TEST_IDS`. */
 export type WsmTestId = (typeof WSM_TEST_IDS)[keyof typeof WSM_TEST_IDS];
 
+/** Parameterized `data-testid` builders for dynamic chart panels, show mics, and ring log rows. */
 export const WSM_DYNAMIC_TEST_IDS = {
   chartPanel: (idx: number) => `chart-panel-${idx}` as const,
   showMic: (slotId: string) => `show-mic-${slotId}` as const,
