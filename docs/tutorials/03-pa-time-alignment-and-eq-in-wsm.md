@@ -182,7 +182,7 @@ Avoid equalizing an entire venue from a single FOH microphone—a narrow floor-b
    - **`Power Average (RMS)`** averages acoustic energy ($10 \log_{10}(\frac{1}{N}\sum 10^{L_i/10})$) across seats so localized comb ripples average out while true cabinet/room tonal imbalances remain clear.
    - Use **`Vector Average`** when averaging closely spaced microphones or inspecting phase-coherent low-frequency zones.
 
-![Simultaneous 3-Mic Measurements Combined via N-Input Power Spatial Average](../../apps/WebSoundMeter/docs/images/04-multi-mic-spatial-average.png)
+![Simultaneous 3-Mic Measurements Combined via N-Input Power Spatial Average](../images/04-multi-mic-spatial-average.png)
 
 ---
 

@@ -57,7 +57,7 @@ Main Thread (Lit 3 UI + Charts) ◄────┘
 
 - **[User & Controls Reference (`docs/user-guide.md`)](./docs/user-guide.md)** — Complete reference for every topbar control, plot mode, inspector setting, math operation, and shortcut.
 - **[Roadmap & Deferred Work (`docs/roadmap.md`)](./docs/roadmap.md)** — Planned DSP upgrades (Multi-Time-Window transfer function, Bessel LPF / Infinite averaging, IR windowing) and Spectrograph/Waterfall views.
-- **[Step-by-Step FOH Tutorials (`../../docs/tutorials/`)](../../docs/tutorials/README.md)** — Illustrated walkthroughs for hardware setup, PA alignment, Predict-to-Measure verification, Show SPL compliance, and troubleshooting.
+- **[Step-by-Step FOH Tutorials (`docs/tutorials/`)](./docs/tutorials/README.md)** — Illustrated walkthroughs for hardware setup, PA alignment, Predict-to-Measure verification, Show SPL compliance, and troubleshooting.
 - **Developer Design Docs (`docs/dev/`):**
   - [`01-overview-and-comparison.md`](./docs/dev/01-overview-and-comparison.md)
   - [`02-architecture-and-dsp-design.md`](./docs/dev/02-architecture-and-dsp-design.md)
@@ -65,7 +65,7 @@ Main Thread (Lit 3 UI + Charts) ◄────┘
   - [`04-testing-and-simulation-design.md`](./docs/dev/04-testing-and-simulation-design.md)
   - [`05-spl-history-and-logging.md`](./docs/dev/05-spl-history-and-logging.md)
   - [`06-feedback-detection-design.md`](./docs/dev/06-feedback-detection-design.md)
-  - [`../../docs/architecture/01-monorepo-and-packages.md`](../../docs/architecture/01-monorepo-and-packages.md) & [`../../docs/architecture/02-persistence-and-pwa.md`](../../docs/architecture/02-persistence-and-pwa.md)
+  - Shared DSP, UI, charting, state, and PWA foundation: [`stagebus`](https://github.com/mkruisselbrink/stagebus)
 
 ---
 
@@ -102,6 +102,6 @@ npm run test:e2e     # Playwright end-to-end browser suite
 
 ## License & Acknowledgements
 
-Licensed under the **MIT License** (`MIT`) — see [`LICENSE`](../../LICENSE).
+Licensed under the **MIT License** (`MIT`) — see [`LICENSE`](./LICENSE).
 
 Inspired by [Open Sound Meter (OSM)](https://opensoundmeter.com/) by Pavel Smokotnin (`GPL-3.0`).

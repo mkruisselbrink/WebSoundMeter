@@ -2,7 +2,7 @@
 
 **WebSoundMeter** is a browser-native multi-channel dual-FFT acoustic analyzer, virtual crossover/EQ modeler, and concert SPL compliance & feedback monitor. It runs offline as an installable Progressive Web App (PWA) or locally via `npm run dev:wsm` (`http://localhost:5173`).
 
-> **Looking for step-by-step field workflows?** See the **[FOH Tutorial Series (`docs/tutorials/`)](../../../docs/tutorials/README.md)** for physical cabling diagrams, preamp gain staging, PA time alignment, Predict-to-Measure verification, Show SPL compliance, and troubleshooting.
+> **Looking for step-by-step field workflows?** See the **[FOH Tutorial Series (`docs/tutorials/`)](./tutorials/README.md)** for physical cabling diagrams, preamp gain staging, PA time alignment, Predict-to-Measure verification, Show SPL compliance, and troubleshooting.
 
 <!-- screenshot
 app: wsm
