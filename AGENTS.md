@@ -1,13 +1,18 @@
-# AGENTS.md — `WebSoundMeter` (`apps/WebSoundMeter`)
+# AGENTS.md — `WebSoundMeter`
 
-Operational rules and architectural invariants for coding agents modifying `WebSoundMeter`. Also read the root [`AGENTS.md`](../../AGENTS.md) for monorepo-wide rules.
+Operational rules and architectural invariants for coding agents modifying the standalone `WebSoundMeter` repository. Shared DSP, acoustics, charting, state, PWA, UI, ESLint, and doc-tools primitives live in the `stagebus` dependency (`github:mkruisselbrink/stagebus`).
 
 ## Commands
 
-- **Dev server (with `COOP`/`COEP` headers on port `5173`):** `npm run dev:wsm` (from root) or `npm run dev` (in `apps/WebSoundMeter`)
-- **Typecheck:** `npm --workspace web-sound-meter run typecheck`
-- **Unit & integration tests:** `npx vitest run --project web-sound-meter`
-- **Playwright E2E tests (port `5173`):** `npm --workspace web-sound-meter run test:e2e`
+- **Dev server (with `COOP`/`COEP` headers on port `5173`):** `npm run dev`
+- **Dev server linked against a local `stagebus` checkout (instant HMR):** `LOCAL_STAGEBUS=../stagebus npm run dev`
+- **Typecheck:** `npm run typecheck`
+- **Lint:** `npm run lint`
+- **Format / Check:** `npm run format` / `npm run format:check`
+- **Unit & integration tests:** `npm test` (watch: `npm run test:watch`)
+- **Production build:** `npm run build`
+- **Playwright E2E tests (port `5173`):** `npm run test:e2e`
+- **Regenerate Retina documentation screenshots:** `npm run docs:screenshots`
 
 ## Real-Time 3-Thread Architecture
 
@@ -15,12 +20,12 @@ Operational rules and architectural invariants for coding agents modifying `WebS
    - Runs in `AudioWorkletGlobalScope` on 128-sample quanta (~2.67 ms at 48 kHz).
    - **Zero heap allocations** inside `process()`. Writes up to 8 physical hardware tap channels + 1 internal generator loopback channel (`slot 8`) into `MultiChannelRingBuffer` (`SharedArrayBuffer`), falling back to batched 1024-sample `MessagePort` chunks when cross-origin isolation is unavailable.
 2. **DSP Worker Thread (`src/dsp/dsp.worker.ts`, `src/dsp/dsp-worker-runtime.ts`):**
-   - Pure TypeScript + `@foh/dsp` + `@foh/acoustics` (zero DOM / Lit imports). `dsp.worker.ts` is a thin Web Worker host delegating all message handling, ring-buffer/simulator consumption, and 32-ch `MixerInputWatchScanner` sweeps to the directly unit-testable `DspWorkerRuntime` class.
+   - Pure TypeScript + `stagebus/dsp` + `stagebus/acoustics` (zero DOM / Lit imports). `dsp.worker.ts` is a thin Web Worker host delegating all message handling, ring-buffer/simulator consumption, and 32-ch `MixerInputWatchScanner` sweeps to the directly unit-testable `DspWorkerRuntime` class.
    - Drives `MeasurementPipeline` instances across simultaneous live measurement slots (`SHARED_MEASUREMENT_CONFIG_KEYS` in `src/dsp/measurement-config.ts` synchronize FFT size, window, averaging, and octave smoothing across slots so `Math Union` traces always share identical frequency bins).
-   - Stateful time-domain `BroadbandMeterBank` (`src/dsp/weighting-meters.ts`) uses explicit runtime `sampleRateHz` (`createWeightingBiquadCoeffs` from `@foh/acoustics`) and preserves `consumeEpochEnergy()` for SPL/Leq logging.
+   - Stateful time-domain `BroadbandMeterBank` (`src/dsp/weighting-meters.ts`) uses explicit runtime `sampleRateHz` (`createWeightingBiquadCoeffs` from `stagebus/acoustics`) and preserves `consumeEpochEnergy()` for SPL/Leq logging.
 3. **UI & Rendering Thread (`src/ui/`, `src/charts/`, `src/sources/`):**
    - `AudioSessionController` (`src/ui/controllers/audio-session-controller.ts`), `MixerWatchController` (`src/ui/controllers/mixer-watch-controller.ts`), and `WorkspaceLayoutController` (`src/ui/workspace-store.ts`) own audio lifecycle, dual-device Mixer Input Watch (`DualDeviceCaptureCoordinator`), Tuning vs. Show mode layouts, routing, SPL alerts, and URL / `localStorage` autosave, feeding `<wsm-topbar>`, `<wsm-tuning-sidebar>`, `<wsm-show-sidebar>`, `<wsm-mobile-show-deck>`, and `<wsm-mixer-watch-modal>`.
-   - `SourceStore` (`src/sources/source-store.ts`) composes `@foh/state`'s `ReactiveUndoStore` **strictly around user-authored state** (`storedSources`, `eqSources`, `unionSources`, and live slot user metadata) while delegating 25 FPS telemetry to `LiveTelemetryFeed` (`src/sources/live-telemetry-feed.ts`) and virtual EQ/Union evaluation to `DerivedSourceEvaluator` (`src/sources/derived-source-evaluator.ts`), emitting `'live' | 'authored' | 'selection'` change kinds. **Never** store 25 FPS telemetry (`liveSourcesById`, `feedbackRingLog`, or `Float32Array` bins) inside undo snapshots.
+   - `SourceStore` (`src/sources/source-store.ts`) composes `stagebus/state`'s `ReactiveUndoStore` **strictly around user-authored state** (`storedSources`, `eqSources`, `unionSources`, and live slot user metadata) while delegating 25 FPS telemetry to `LiveTelemetryFeed` (`src/sources/live-telemetry-feed.ts`) and virtual EQ/Union evaluation to `DerivedSourceEvaluator` (`src/sources/derived-source-evaluator.ts`), emitting `'live' | 'authored' | 'selection'` change kinds. **Never** store 25 FPS telemetry (`liveSourcesById`, `feedbackRingLog`, or `Float32Array` bins) inside undo snapshots.
 
 ## Browser Persistence Invariants (Do Not Rename)
 
@@ -33,15 +38,15 @@ Renaming any of these constants will wipe existing user calibrations, stored tra
   - `'union-sources'` — Multi-trace Math / Union configurations (`UnionSourceConfig`)
   - `'calibration-curves'` — Microphone calibration files (`.cal` / `.frd` / `.txt`)
   - `'spl-show-logs'` — Rolling SPL / Leq compliance checkpoints
-- **Service Worker Cache Prefix:** `'wsm-precache-'`, version `'v2'` (`vite.config.ts`)
+- **Service Worker Cache Prefix:** `'wsm-precache-'`, version `'v3'` (`vite.config.ts`)
 
 ## UI, DSP & Testing Guardrails
 
-- **Tuning Mode vs. Show Mode Sidebars:** **🛠 Tuning** mode uses `@foh/ui`'s grouped `renderEntityTree` sidebar (`src/ui/sidebar-view.ts`), while **🎚 Show** mode uses its dedicated compliance & feedback watch view (`src/ui/show-sidebar-view.ts`). Keep both workflows intact.
-- **Virtual EQ (`src/sources/eq-source.ts`):** Evaluates the full `@foh/dsp` `SourceDspConfig` chain (Gain, Electronic Delay $e^{-j\omega\tau}$, Polarity, Mute, Butterworth / Linkwitz-Riley HPF & LPF crossovers, and Parametric EQ bands at `DSP_REFERENCE_SAMPLE_RATE_HZ = 192000`). On-chart EQ handle dragging, Auto-Flatten Room Modes (`auto-eq-matcher.ts`), and Feedback Watch notch insertion index strictly into `eqBands[]` independent of active crossover sections.
-- **Chart Rendering (`src/charts/chart-panel.ts`, `src/charts/wsm-chart-adapter.ts`):** `<chart-panel>` subclasses `@foh/charts`'s `FohChartPanelBase`, mapping `SourceData[]` directly to `ChartScene` TypedArrays (`Float32Array`) with `WeakMap` RTA bar caching (`1/3`, `1/6`, `1/12` octave) so 25 FPS frames allocate zero per-bin objects.
+- **Tuning Mode vs. Show Mode Sidebars:** **🛠 Tuning** mode uses `stagebus/ui`'s grouped `renderEntityTree` sidebar (`src/ui/sidebar-view.ts`), while **🎚 Show** mode uses its dedicated compliance & feedback watch view (`src/ui/show-sidebar-view.ts`). Keep both workflows intact.
+- **Virtual EQ (`src/sources/eq-source.ts`):** Evaluates the full `stagebus/dsp` `SourceDspConfig` chain (Gain, Electronic Delay $e^{-j\omega\tau}$, Polarity, Mute, Butterworth / Linkwitz-Riley HPF & LPF crossovers, and Parametric EQ bands at `DSP_REFERENCE_SAMPLE_RATE_HZ = 192000`) and renders its editor via `stagebus/audio-ui`'s `renderDspChainEditor`. On-chart EQ handle dragging, Auto-Flatten Room Modes (`auto-eq-matcher.ts`), and Feedback Watch notch insertion index strictly into `eqBands[]` independent of active crossover sections.
+- **Chart Rendering (`src/charts/chart-panel.ts`, `src/charts/wsm-chart-adapter.ts`):** `<chart-panel>` subclasses `stagebus/charts`'s `SbusChartPanelBase`, mapping `SourceData[]` directly to `ChartScene` TypedArrays (`Float32Array`) with `WeakMap` RTA bar caching (`1/3`, `1/6`, `1/12` octave) so 25 FPS frames allocate zero per-bin objects.
 - **Test Layout & Selectors:** Co-locate unit tests alongside source files (`src/**/*.test.ts`). Keep `tests/integration/` and `tests/e2e/demo-simulator.spec.ts` intact, and preserve all `data-testid` attributes.
-- **SPDX Header:** Start every `.ts` file in `apps/WebSoundMeter/` with:
+- **SPDX Header:** Start every `.ts` / `.js` file with:
   ```ts
   // Copyright (C) 2026 WebSoundMeter Contributors
   // SPDX-License-Identifier: MIT

@@ -8,8 +8,8 @@
  */
 
 import type { Browser } from '@playwright/test';
-import { WsmPageDriver } from '../../apps/WebSoundMeter/tests/e2e/wsm-page-driver.ts';
-import { createRetinaPage, createTouchRetinaPage, type SceneCapturer } from './session-helpers.ts';
+import { createRetinaPage, createTouchRetinaPage, type SceneCapturer } from 'stagebus/doc-tools';
+import { WsmPageDriver } from '../../tests/e2e/wsm-page-driver.ts';
 
 export const WSM_GUIDE_SCENE_IDS = [
   'wsm-guide-01-tuning-overview',
