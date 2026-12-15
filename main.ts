@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Application entry point registering the offline service worker and mounting the WebSoundMeter shell.
+ * Application entry point registering the offline service worker, requesting persistent
+ * browser storage, and mounting the WebSoundMeter shell.
  */
 
-import { registerOfflineServiceWorker } from 'stagebus/pwa/client';
+import { registerOfflineServiceWorker, requestPersistentStorage } from 'stagebus/pwa/client';
 import './src/ui/app-shell.js';
 
 void registerOfflineServiceWorker();
+void requestPersistentStorage();

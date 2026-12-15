@@ -7,7 +7,8 @@
  */
 
 import { BiquadSpec } from 'stagebus/dsp';
-import { ReactiveUndoStore } from 'stagebus/state';
+import { DebouncedAutosave, ReactiveUndoStore } from 'stagebus/state';
+import { createId } from 'stagebus/utils';
 import { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import { applyFeedbackNotchToEqList, synthesizeRoomMatchEqBands } from './auto-eq-matcher.js';
 import { DerivedSourceEvaluator } from './derived-source-evaluator.js';
@@ -81,11 +82,7 @@ function deleteUnionSourceToDbFallback(id: string): Promise<void> {
 }
 
 function generateShortId(prefix: string): string {
-  const uid =
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID().slice(0, 8)
-      : `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  return `${prefix}-${uid}`;
+  return createId(prefix);
 }
 
 /** Returns `true` when `id` identifies a live measurement slot source. */
@@ -140,12 +137,23 @@ export class SourceStore {
 
   private readonly persistence: SourcePersistenceAdapter;
   private readonly listeners = new Set<SourceStoreListener>();
-  private eqDragSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly eqDragAutosave: DebouncedAutosave;
   private pendingDraggedEq: EqualizerSourceConfig | null = null;
   private authoredRevision = 0;
 
   constructor(persistence: SourcePersistenceAdapter = defaultPersistenceAdapter) {
     this.persistence = persistence;
+    this.eqDragAutosave = new DebouncedAutosave({
+      delayMs: 150,
+      save: () => {
+        const toSave = this.pendingDraggedEq;
+        this.pendingDraggedEq = null;
+        if (toSave) {
+          return this.persistence.saveEq?.(toSave);
+        }
+        return undefined;
+      },
+    });
   }
 
   public get revision(): number {
@@ -542,10 +550,7 @@ export class SourceStore {
 
   deleteEqSource(id: string): void {
     if (this.pendingDraggedEq?.id === id) {
-      if (this.eqDragSaveTimer !== null) {
-        clearTimeout(this.eqDragSaveTimer);
-        this.eqDragSaveTimer = null;
-      }
+      this.eqDragAutosave.cancel();
       this.pendingDraggedEq = null;
     }
     this.authoredStore.update((s) => ({
@@ -657,29 +662,14 @@ export class SourceStore {
 
   flushPendingPersistence(): void {
     this.authoredStore.endTransaction();
-    if (this.eqDragSaveTimer !== null) {
-      clearTimeout(this.eqDragSaveTimer);
-      this.eqDragSaveTimer = null;
-    }
-    if (this.pendingDraggedEq) {
-      const toSave = this.pendingDraggedEq;
-      this.pendingDraggedEq = null;
-      void this.persistence.saveEq?.(toSave);
-    }
+    void this.eqDragAutosave.flush();
   }
 
   private scheduleDebouncedEqSave(updated: EqualizerSourceConfig): void {
-    if (this.eqDragSaveTimer === null) {
+    if (!this.eqDragAutosave.pending) {
       void this.persistence.saveEq?.(updated);
       this.pendingDraggedEq = null;
-      this.eqDragSaveTimer = setTimeout(() => {
-        this.eqDragSaveTimer = null;
-        const toSave = this.pendingDraggedEq;
-        this.pendingDraggedEq = null;
-        if (toSave) {
-          void this.persistence.saveEq?.(toSave);
-        }
-      }, 150);
+      this.eqDragAutosave.schedule();
     } else {
       this.pendingDraggedEq = updated;
     }

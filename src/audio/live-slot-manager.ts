@@ -5,6 +5,7 @@
  * Multi-slot Live Measurement configuration state and skeleton frame builder for `AudioEngine`.
  */
 
+import { createId } from 'stagebus/utils';
 import {
   DEFAULT_MEASUREMENT_CONFIG,
   MeasurementPipelineConfig,
@@ -102,11 +103,7 @@ export class LiveSlotManager {
 
   addSlot(partial?: Partial<LiveMeasurementSlotConfig>): LiveMeasurementSlotConfig {
     const idx = this.liveSlots.length;
-    const uid =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID().slice(0, 6)
-        : `${Date.now().toString(36)}-${idx}`;
-    const base = createDefaultLiveSlot(`live-${uid}`, idx);
+    const base = createDefaultLiveSlot(createId('live'), idx);
     const primaryCfg = this.liveSlots[0]?.config ?? DEFAULT_MEASUREMENT_CONFIG;
     const { sharedPartial } = splitMeasurementConfigPartial(primaryCfg);
     const created: LiveMeasurementSlotConfig = {

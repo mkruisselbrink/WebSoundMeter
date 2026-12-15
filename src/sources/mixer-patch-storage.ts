@@ -11,6 +11,7 @@
  */
 
 import { type StorageLike, readStorageJson, writeStorageJson } from 'stagebus/state';
+import { createId } from 'stagebus/utils';
 
 /** `localStorage` key for persisting saved mixer patch profiles and device affinities. */
 export const MIXER_PATCH_STORAGE_KEY = 'web-sound-meter:mixer-patches:v1';
@@ -318,11 +319,7 @@ export function upsertMixerPatchProfile(
     readonly deviceLabel?: string;
   },
 ): { readonly library: MixerPatchLibraryState; readonly profile: MixerPatchProfile } {
-  const id =
-    params.id ??
-    (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? `patch-${crypto.randomUUID().slice(0, 8)}`
-      : `patch-${Date.now().toString(36)}`);
+  const id = params.id ?? createId('patch');
   const cleanName = params.name.trim().slice(0, 48) || 'Mixer Patch';
   const cleanPatch = hydrateMixerPatchData(
     params.patch,
