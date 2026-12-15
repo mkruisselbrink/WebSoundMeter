@@ -10,7 +10,6 @@
  *   npm run docs:screenshots
  */
 
-import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,7 +17,9 @@ import { chromium, type Browser } from '@playwright/test';
 import {
   createSceneCapturer,
   parseAllMarkdownScreenshotSpecs,
+  startVitePreviewServer,
   syncPwaManifestScreenshots,
+  validateRegisteredScenes,
   type ManifestScreenshotGroup,
 } from 'stagebus/doc-tools';
 import { TUTORIAL_SCENE_IDS, captureTutorialScenes } from './tutorial-scenes.ts';
@@ -58,46 +59,6 @@ const WSM_MANIFEST_GROUPS: readonly ManifestScreenshotGroup[] = [
   },
 ];
 
-function startPreviewServer(port: number): Promise<ChildProcess> {
-  const viteBin = path.join(REPO_ROOT, 'node_modules/.bin/vite');
-  const proc = spawn(
-    process.execPath,
-    [viteBin, 'preview', '--port', String(port), '--strictPort'],
-    {
-      cwd: REPO_ROOT,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    },
-  );
-
-  return new Promise((resolve, reject) => {
-    let stderrBuf = '';
-    const timer = setTimeout(() => {
-      proc.kill('SIGTERM');
-      reject(new Error(`Timed out starting WebSoundMeter preview on port ${port}: ${stderrBuf}`));
-    }, 15000);
-
-    proc.stdout?.on('data', (chunk: Buffer) => {
-      if (chunk.toString().includes(String(port))) {
-        clearTimeout(timer);
-        resolve(proc);
-      }
-    });
-    proc.stderr?.on('data', (chunk: Buffer) => {
-      stderrBuf += chunk.toString();
-    });
-    proc.on('error', (err) => {
-      clearTimeout(timer);
-      reject(err);
-    });
-    proc.on('exit', (code) => {
-      if (code !== null && code !== 0) {
-        clearTimeout(timer);
-        reject(new Error(`WebSoundMeter preview exited early (${code}): ${stderrBuf}`));
-      }
-    });
-  });
-}
-
 function cleanGeneratedPngs(specs: readonly { readonly outputAbsPath: string }[]): void {
   for (const spec of specs) {
     if (fs.existsSync(spec.outputAbsPath)) {
@@ -124,17 +85,7 @@ function writeSyntheticPredictedFrd(tmpDir: string): string {
 export async function runScreenshotGeneration(): Promise<void> {
   const allSpecs = parseAllMarkdownScreenshotSpecs(REPO_ROOT, { includeDirs: ['docs'] });
   const specs = allSpecs.filter((s) => !s.app || s.app === 'wsm');
-  const specScenes = new Set(specs.map((s) => s.scene).filter((s): s is string => Boolean(s)));
-  for (const s of specScenes) {
-    if (!ALL_REGISTERED_SCENE_IDS.has(s)) {
-      throw new Error(`Unknown scene "${s}" in Markdown <!-- screenshot --> spec`);
-    }
-  }
-  for (const reg of ALL_REGISTERED_SCENE_IDS) {
-    if (!specScenes.has(reg)) {
-      throw new Error(`Registered scene "${reg}" has no Markdown <!-- screenshot --> spec`);
-    }
-  }
+  validateRegisteredScenes(specs, ALL_REGISTERED_SCENE_IDS);
   console.log(
     `Parsed and verified ${specs.length} WebSoundMeter Markdown <!-- screenshot --> specs (${allSpecs.length - specs.length} external-app specs skipped).`,
   );
@@ -144,8 +95,11 @@ export async function runScreenshotGeneration(): Promise<void> {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wsm-screenshots-'));
   const exportedFrdPath = writeSyntheticPredictedFrd(tmpDir);
   console.log('Starting Vite preview server for WebSoundMeter...');
-  const wsmServer = await startPreviewServer(WSM_PORT);
-  const wsmUrl = `http://localhost:${WSM_PORT}`;
+  const wsmServer = await startVitePreviewServer({
+    cwd: REPO_ROOT,
+    port: WSM_PORT,
+    label: 'WebSoundMeter',
+  });
 
   let browser: Browser | undefined;
   try {
@@ -153,14 +107,14 @@ export async function runScreenshotGeneration(): Promise<void> {
 
     await captureWsmGuideScenes({
       browser,
-      wsmUrl,
+      wsmUrl: wsmServer.url,
       exportedFrdPath,
       capturer,
     });
 
     await captureTutorialScenes({
       browser,
-      wsmUrl,
+      wsmUrl: wsmServer.url,
       exportedFrdPath,
       capturer,
     });
@@ -175,7 +129,7 @@ export async function runScreenshotGeneration(): Promise<void> {
     if (browser) {
       await browser.close();
     }
-    wsmServer.kill('SIGTERM');
+    wsmServer.stop();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }

@@ -7,6 +7,7 @@
  */
 
 import type { CoherenceBlankingMode } from 'stagebus/charts';
+import { SbusPageDriverBase } from 'stagebus/doc-tools';
 import type { CrossoverTopology, OctaveSmoothingType } from 'stagebus/dsp';
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { PlotType } from '../../src/charts/plot-types.js';
@@ -18,16 +19,15 @@ import type { LayoutPreset } from '../../src/ui/workspace-store.js';
 
 export { WSM_TEST_IDS, type WsmTestId };
 
-export class WsmPageDriver {
-  readonly page: Page;
+export class WsmPageDriver extends SbusPageDriverBase<WsmTestId> {
   readonly app: Locator;
 
   constructor(page: Page) {
-    this.page = page;
+    super(page);
     this.app = page.locator('web-sound-meter-app');
   }
 
-  byTestId(id: WsmTestId): Locator {
+  override byTestId(id: WsmTestId): Locator {
     return this.app.getByTestId(id);
   }
 
@@ -40,31 +40,6 @@ export class WsmPageDriver {
     const splValue = this.byTestId(WSM_TEST_IDS.splMainValue);
     await expect(splValue).not.toHaveText('0.0', { timeout: 6000 });
     await this.waitForFrames(8);
-  }
-
-  async waitForUiSettled(): Promise<void> {
-    await this.page.evaluate(async () => {
-      if (document.fonts?.ready) {
-        await document.fonts.ready;
-      }
-      const flushLit = async (root: ParentNode): Promise<void> => {
-        const els = Array.from(root.querySelectorAll('*'));
-        for (const el of els) {
-          const litEl = el as Element & { updateComplete?: Promise<boolean> };
-          if (litEl.updateComplete) {
-            await litEl.updateComplete;
-          }
-          if (el.shadowRoot) {
-            await flushLit(el.shadowRoot);
-          }
-        }
-      };
-      await flushLit(document);
-      await flushLit(document);
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      );
-    });
   }
 
   async waitForFrames(count: number = 10, timeoutMs: number = 4000): Promise<void> {
