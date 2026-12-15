@@ -49,7 +49,7 @@ export class WsmMixerWatchModal extends LitElement {
         padding: 4px 7px;
         background: #090d16;
         border-radius: 4px;
-        border-left: 2px solid #38bdf8;
+        border-left: 2px solid var(--_sbus-accent-bright);
       }
 
       .mixer-watch-modal-content {

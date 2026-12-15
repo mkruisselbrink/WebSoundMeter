@@ -66,10 +66,10 @@ export function renderSplCalibratorPopover(params: {
       <div class="sbus-popover-title">SPL Calibration · ${slotName}</div>
       <div class="sbus-popover-grid">
         <div
-          style="display:flex;justify-content:space-between;padding:4px 7px;background:#050811;border:1px solid #1e293b;border-radius:4px;font-family:var(--_sbus-font-mono,monospace);font-size:10.5px;"
+          style="display:flex;justify-content:space-between;padding:4px 7px;background:var(--_sbus-bg-input);border:1px solid var(--_sbus-border-subtle);border-radius:var(--_sbus-radius-sm,3px);font-family:var(--_sbus-font-mono,monospace);font-size:10.5px;"
         >
-          <span style="color:#94a3b8;">Live (${curve}·Fast)</span>
-          <strong style="color:${hasSignal ? '#38bdf8' : '#64748b'};">
+          <span style="color:var(--_sbus-text-muted);">Live (${curve}·Fast)</span>
+          <strong style="color:${hasSignal ? 'var(--_sbus-accent-bright)' : 'var(--_sbus-text-muted)'};">
             ${
               hasSignal
                 ? `${currentFastDb.toFixed(1)} dB${curve} (${uncalDb.toFixed(1)} dBFS)`
@@ -283,9 +283,9 @@ export function renderAdvancedMeasurementSettings(params: {
 
     <div
       class="sbus-mini-field full-width"
-      style="margin-top:4px;padding-top:6px;border-top:1px solid #1e293b;"
+      style="margin-top:4px;padding-top:6px;border-top:1px solid var(--_sbus-border-subtle);"
     >
-      <span style="color:#38bdf8;font-weight:600;text-transform:uppercase;">
+      <span style="color:var(--_sbus-accent-bright);font-weight:600;text-transform:uppercase;">
         Shared Transform & Averaging (All Live Measurements)
       </span>
     </div>
@@ -410,7 +410,7 @@ export function renderAdvancedMeasurementSettings(params: {
 
     <div
       class="sbus-mini-field full-width"
-      style="margin-top:4px;padding-top:6px;border-top:1px solid #1e293b;"
+      style="margin-top:4px;padding-top:6px;border-top:1px solid var(--_sbus-border-subtle);"
     >
       <span style="color:#94a3b8;font-weight:600;text-transform:uppercase;">
         Channel Pre-Filter & Calibration Upload
