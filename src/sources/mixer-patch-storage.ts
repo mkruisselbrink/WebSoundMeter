@@ -10,7 +10,7 @@
  *     so browser UUID rotation never loses a console's channel names).
  */
 
-import { type StorageLike, readStorageJson, writeStorageJson } from '@foh/state';
+import { type StorageLike, readStorageJson, writeStorageJson } from 'stagebus/state';
 
 /** `localStorage` key for persisting saved mixer patch profiles and device affinities. */
 export const MIXER_PATCH_STORAGE_KEY = 'web-sound-meter:mixer-patches:v1';

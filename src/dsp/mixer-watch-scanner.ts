@@ -13,7 +13,7 @@
  *  - Narrowband in-phase loop projection (`Re(<R* Y_i>) / <|R|^2>`) for Post-Fader attribution
  */
 
-import { Radix2FFT } from '@foh/dsp';
+import { Radix2FFT } from 'stagebus/dsp';
 import {
   MAX_MIXER_WATCH_CHANNELS,
   MixerWatchChannelConfig,

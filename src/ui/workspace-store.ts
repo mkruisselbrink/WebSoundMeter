@@ -6,7 +6,7 @@
  * state controller for `<web-sound-meter-app>`.
  */
 
-import { downloadTextFile } from '@foh/ui';
+import { downloadTextFile } from 'stagebus/ui';
 import { PlotType } from '../charts/plot-types.js';
 import type { InputSourceMode, LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
 import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';

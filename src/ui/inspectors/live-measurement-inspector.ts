@@ -6,7 +6,7 @@
  * feedback watch mode, mic calibration, and collapsible FFT/averaging settings).
  */
 
-import type { PopoverParentRootLike } from '@foh/ui';
+import type { PopoverParentRootLike } from 'stagebus/ui';
 import { html, nothing, TemplateResult } from 'lit';
 import { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
 import { DelayEstimate } from '../../dsp/deconvolution.js';
@@ -115,11 +115,11 @@ export function renderLiveMeasurementInspector(
 
   return html`
     <div
-      class="foh-form-section"
+      class="sbus-form-section"
       data-testid="inspector-live-measurement"
       data-doc-region="live-inspector"
     >
-      <div class="foh-form-section-title">
+      <div class="sbus-form-section-title">
         <span>${slot ? `${slot.name} Settings` : 'Live Measurement Settings'}</span>
         <div style="display:flex;gap:4px;">
           ${
@@ -127,7 +127,7 @@ export function renderLiveMeasurementInspector(
               ? html`
                   <button
                     type="button"
-                    class="foh-btn foh-btn-xs"
+                    class="sbus-btn sbus-btn-xs"
                     data-testid="btn-capture-trace"
                     title="Capture current trace into Stored Sources (Shortcut: C)"
                     @click=${handlers.onCaptureTrace}
@@ -137,7 +137,7 @@ export function renderLiveMeasurementInspector(
                 `
               : nothing
           }
-          <button type="button" class="foh-btn foh-btn-xs" @click=${handlers.onResetAveraging}>
+          <button type="button" class="sbus-btn sbus-btn-xs" @click=${handlers.onResetAveraging}>
             Reset Avg
           </button>
           ${
@@ -145,7 +145,7 @@ export function renderLiveMeasurementInspector(
               ? html`
                   <button
                     type="button"
-                    class="foh-btn foh-btn-xs foh-btn-danger"
+                    class="sbus-btn sbus-btn-xs sbus-btn-danger"
                     data-testid="btn-delete-live-slot"
                     title="Remove this Live Measurement source"
                     @click=${handlers.onDeleteSlot}
@@ -158,11 +158,11 @@ export function renderLiveMeasurementInspector(
         </div>
       </div>
 
-      <div class="foh-xy-grid">
+      <div class="sbus-xy-grid">
         ${
           slot
             ? html`
-                <div class="foh-mini-field full-width">
+                <div class="sbus-mini-field full-width">
                   <label for="wsm-live-slot-name">Measurement Name</label>
                   <input
                     type="text"
@@ -181,7 +181,7 @@ export function renderLiveMeasurementInspector(
                 ${
                   inputMode === 'simulator'
                     ? html`
-                        <div class="foh-mini-field full-width">
+                        <div class="sbus-mini-field full-width">
                           <label for="wsm-live-slot-preset">Simulator Rig Preset</label>
                           <select
                             id="wsm-live-slot-preset"
@@ -211,7 +211,7 @@ export function renderLiveMeasurementInspector(
                         </div>
                       `
                     : html`
-                        <div class="foh-mini-field full-width">
+                        <div class="sbus-mini-field full-width">
                           <label for="wsm-live-slot-meas-ch">Meas Channel (M)</label>
                           <select
                             id="wsm-live-slot-meas-ch"
@@ -241,7 +241,7 @@ export function renderLiveMeasurementInspector(
             : nothing
         }
 
-        <div class="foh-mini-field full-width">
+        <div class="sbus-mini-field full-width">
           <span>Preamp Headroom (dBFS)</span>
           <div class="dbfs-meter-strip" data-testid="input-dbfs-meter-strip">
             ${renderDbfsMeterRow(
@@ -265,7 +265,7 @@ export function renderLiveMeasurementInspector(
           </div>
         </div>
 
-        <div class="foh-mini-field">
+        <div class="sbus-mini-field">
           <label for="wsm-ref-delay-ms">Ref Delay (ms)</label>
           <input
             type="number"
@@ -282,7 +282,7 @@ export function renderLiveMeasurementInspector(
           />
         </div>
 
-        <div class="foh-mini-field">
+        <div class="sbus-mini-field">
           <span
             data-testid="delay-estimate-readout"
             style="font-variant-numeric:tabular-nums;white-space:nowrap;"
@@ -299,7 +299,7 @@ export function renderLiveMeasurementInspector(
           </span>
           <button
             type="button"
-            class="foh-btn foh-btn-primary"
+            class="sbus-btn sbus-btn-primary"
             data-testid="btn-apply-delay"
             title="Find propagation delay via cross-correlation and apply to Reference channel (Shortcut: D)"
             @click=${handlers.onFindAndApplyDelay}
@@ -308,7 +308,7 @@ export function renderLiveMeasurementInspector(
           </button>
         </div>
 
-        <div class="foh-mini-field">
+        <div class="sbus-mini-field">
           <label for="wsm-input-gain-db">Input Gain (dB)</label>
           <input
             type="number"
@@ -324,18 +324,18 @@ export function renderLiveMeasurementInspector(
           />
         </div>
 
-        <div class="foh-mini-field">
+        <div class="sbus-mini-field">
           <span>Polarity</span>
           <button
             type="button"
-            class="foh-btn ${cfg.invertPolarity ? 'foh-btn-active' : ''}"
+            class="sbus-btn ${cfg.invertPolarity ? 'sbus-btn-active' : ''}"
             @click=${() => handlers.onUpdateConfig({ invertPolarity: !cfg.invertPolarity })}
           >
             ${cfg.invertPolarity ? 'Inverted (−180°)' : 'Normal (+)'}
           </button>
         </div>
 
-        <div class="foh-mini-field">
+        <div class="sbus-mini-field">
           <label
             for="wsm-spl-offset-db"
             title="Acoustic SPL corresponding to 0 dBFS — shifts SPL & Show Leq readouts without moving Transfer Function or RTA dBFS traces"
@@ -357,11 +357,11 @@ export function renderLiveMeasurementInspector(
           />
         </div>
 
-        <div class="foh-mini-field">
+        <div class="sbus-mini-field">
           <span>Acoustic SPL Cal</span>
           <button
             type="button"
-            class="foh-btn"
+            class="sbus-btn"
             data-testid="btn-calibrate-spl"
             data-popover-trigger="wsm-inspector-cal-pop"
             popovertarget="wsm-inspector-cal-pop"
@@ -381,7 +381,7 @@ export function renderLiveMeasurementInspector(
           })}
         </div>
 
-        <div class="foh-mini-field">
+        <div class="sbus-mini-field">
           <label for="wsm-feedback-mode">Feedback Watch Mode</label>
           <select
             id="wsm-feedback-mode"
@@ -401,7 +401,7 @@ export function renderLiveMeasurementInspector(
           </select>
         </div>
 
-        <div class="foh-mini-field">
+        <div class="sbus-mini-field">
           <label
             for="wsm-feedback-ref-mode"
             title="How Reference (R) relates to single-mic Feedback Watch"
@@ -428,10 +428,10 @@ export function renderLiveMeasurementInspector(
         ${
           handlers.onOpenMixerWatch
             ? html`
-                <div class="foh-mini-field full-width">
+                <div class="sbus-mini-field full-width">
                   <button
                     type="button"
-                    class="foh-btn ${handlers.mixerWatchEnabled ? 'foh-btn-accent' : ''}"
+                    class="sbus-btn ${handlers.mixerWatchEnabled ? 'sbus-btn-accent' : ''}"
                     data-testid="btn-tuning-mixer-watch"
                     style="width:100%;justify-content:space-between;"
                     title="Watch up to 32 mixer USB inputs to pinpoint which channel is feeding back"
@@ -457,10 +457,10 @@ export function renderLiveMeasurementInspector(
           onDeleteCalibration: handlers.onDeleteCalibration,
         })}
 
-        <div class="foh-mini-field full-width" style="margin-top:4px;">
+        <div class="sbus-mini-field full-width" style="margin-top:4px;">
           <button
             type="button"
-            class="foh-btn"
+            class="sbus-btn"
             data-testid="btn-toggle-advanced-meas"
             aria-expanded=${String(showAdvanced)}
             style="width:100%;justify-content:space-between;"

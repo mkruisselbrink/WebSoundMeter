@@ -6,7 +6,7 @@
  * and Cross-Correlation / Deconvolution Auto Delay Finder with Sub-Sample Parabolic Interpolation.
  */
 
-import { Radix2FFT, WindowFunctionType } from '@foh/dsp';
+import { Radix2FFT, WindowFunctionType } from 'stagebus/dsp';
 
 /** Estimated propagation delay, peak amplitude, and polarity from impulse deconvolution. */
 export interface DelayEstimate {

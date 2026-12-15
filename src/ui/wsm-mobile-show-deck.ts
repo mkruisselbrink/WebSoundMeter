@@ -7,11 +7,11 @@
 
 import {
   StoreSubscriptionController,
-  fohControlsCss,
-  fohPanelsCss,
-  fohTokensCss,
-  fohTopbarCss,
-} from '@foh/ui';
+  sbusControlsCss,
+  sbusPanelsCss,
+  sbusTokensCss,
+  sbusTopbarCss,
+} from 'stagebus/ui';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import '../charts/chart-panel.js';
@@ -26,10 +26,10 @@ import type { WorkspaceLayoutController } from './workspace-store.js';
 /** Handheld Show Mode web component presenting SPL scoreboard, tab panel, and ring alerts. */
 export class WsmMobileShowDeck extends LitElement {
   static styles = [
-    fohTokensCss,
-    fohControlsCss,
-    fohPanelsCss,
-    fohTopbarCss,
+    sbusTokensCss,
+    sbusControlsCss,
+    sbusPanelsCss,
+    sbusTopbarCss,
     wsmShowAndRingLogCss,
     css`
       :host {
@@ -51,7 +51,7 @@ export class WsmMobileShowDeck extends LitElement {
         flex: 1;
         min-height: 0;
         overflow: hidden;
-        background: var(--_foh-bg-app, #060911);
+        background: var(--_sbus-bg-app, #060911);
       }
 
       .mobile-spl-hero {
@@ -91,7 +91,7 @@ export class WsmMobileShowDeck extends LitElement {
       }
 
       .mobile-spl-hero-value {
-        font-family: var(--_foh-font-mono, monospace);
+        font-family: var(--_sbus-font-mono, monospace);
         font-variant-numeric: tabular-nums;
         font-size: 28px;
         line-height: 1.08;
@@ -164,7 +164,7 @@ export class WsmMobileShowDeck extends LitElement {
         gap: 6px;
         padding-top: 7px;
         border-top: 1px solid #1e293b;
-        font-family: var(--_foh-font-mono, monospace);
+        font-family: var(--_sbus-font-mono, monospace);
         font-variant-numeric: tabular-nums;
       }
 
@@ -175,7 +175,7 @@ export class WsmMobileShowDeck extends LitElement {
       }
 
       .mobile-spl-kpi span {
-        font-family: var(--_foh-font-sans, sans-serif);
+        font-family: var(--_sbus-font-sans, sans-serif);
         font-size: 9.5px;
         font-weight: 600;
         text-transform: uppercase;
@@ -261,7 +261,7 @@ export class WsmMobileShowDeck extends LitElement {
         max-height: none;
       }
 
-      .mobile-show-scroll-pane > .foh-form-section {
+      .mobile-show-scroll-pane > .sbus-form-section {
         margin-bottom: 0;
       }
 
@@ -321,7 +321,7 @@ export class WsmMobileShowDeck extends LitElement {
         min-inline-size: 18px;
         padding: 0 5px;
         border-radius: 999px;
-        font-family: var(--_foh-font-mono, monospace);
+        font-family: var(--_sbus-font-mono, monospace);
         font-size: 10.5px;
         background: #1e293b;
         color: #cbd5e1;

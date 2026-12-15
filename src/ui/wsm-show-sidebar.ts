@@ -7,11 +7,11 @@
 
 import {
   StoreSubscriptionController,
-  fohControlsCss,
-  fohPanelsCss,
-  fohPopoverCss,
-  fohTokensCss,
-} from '@foh/ui';
+  sbusControlsCss,
+  sbusPanelsCss,
+  sbusPopoverCss,
+  sbusTokensCss,
+} from 'stagebus/ui';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { SourceStore } from '../sources/source-store.js';
@@ -25,10 +25,10 @@ import type { WorkspaceLayoutController } from './workspace-store.js';
 /** Live Show sidebar web component rendering mic watch, feedback ring log, and SPL limits. */
 export class WsmShowSidebar extends LitElement {
   static styles = [
-    fohTokensCss,
-    fohControlsCss,
-    fohPanelsCss,
-    fohPopoverCss,
+    sbusTokensCss,
+    sbusControlsCss,
+    sbusPanelsCss,
+    sbusPopoverCss,
     wsmShowAndRingLogCss,
     css`
       :host {
@@ -47,8 +47,8 @@ export class WsmShowSidebar extends LitElement {
         width: 340px;
         flex: 1;
         min-height: 0;
-        background: var(--_foh-bg-header, #0f172a);
-        border-left: 1px solid var(--_foh-border-subtle, #1e293b);
+        background: var(--_sbus-bg-header, #0f172a);
+        border-left: 1px solid var(--_sbus-border-subtle, #1e293b);
         display: flex;
         flex-direction: column;
         overflow-y: auto;
@@ -65,7 +65,7 @@ export class WsmShowSidebar extends LitElement {
         .sidebar.show-sidebar {
           width: 100%;
           border-left: 0;
-          border-top: 1px solid var(--_foh-border-subtle, #1e293b);
+          border-top: 1px solid var(--_sbus-border-subtle, #1e293b);
           display: grid;
           grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
           grid-auto-rows: min-content;
@@ -74,7 +74,7 @@ export class WsmShowSidebar extends LitElement {
           overflow-y: auto;
         }
 
-        .sidebar.show-sidebar > .foh-form-section {
+        .sidebar.show-sidebar > .sbus-form-section {
           margin-bottom: 0;
         }
 

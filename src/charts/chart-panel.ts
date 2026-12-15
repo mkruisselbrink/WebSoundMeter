@@ -3,18 +3,18 @@
 
 /**
  * Interactive Acoustic Chart Panel (`<chart-panel>` Lit 3 Web Component)
- * powered by `@foh/charts`'s `FohChartPanelBase`.
+ * powered by `stagebus/charts`'s `SbusChartPanelBase`.
  */
 
 import {
-  FohChartPanelBase,
+  SbusChartPanelBase,
   computeZoomedYRange,
-  fohChartPanelStyles,
+  sbusChartPanelStyles,
   type ChartScene,
   type CoherenceBlankingMode,
   type CursorReadoutModel,
-} from '@foh/charts';
-import type { BiquadSpec } from '@foh/dsp';
+} from 'stagebus/charts';
+import type { BiquadSpec } from 'stagebus/dsp';
 import { css, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
@@ -36,10 +36,10 @@ import { renderWsmChartHeader } from './wsm-chart-controls.js';
 export type { RtaDisplayMode };
 
 @customElement('chart-panel')
-/** Interactive WebSoundMeter acoustic chart panel component backed by `FohChartPanelBase`. */
-export class ChartPanelElement extends FohChartPanelBase {
+/** Interactive WebSoundMeter acoustic chart panel component backed by `SbusChartPanelBase`. */
+export class ChartPanelElement extends SbusChartPanelBase {
   static styles = [
-    fohChartPanelStyles,
+    sbusChartPanelStyles,
     css`
       :host {
         min-height: 190px;

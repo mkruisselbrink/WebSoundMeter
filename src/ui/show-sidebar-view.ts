@@ -5,7 +5,7 @@
  * Live Show mode sidebar cards for microphone watch, feedback ring log, and SPL compliance limits.
  */
 
-import type { PopoverParentRootLike } from '@foh/ui';
+import type { PopoverParentRootLike } from 'stagebus/ui';
 import { html, nothing, TemplateResult } from 'lit';
 import { MeasurementPipelineConfig, REFERENCE_CHANNEL_GLOBAL } from '../dsp/analyzer-pipeline.js';
 import { InputSourceMode, LiveMeasurementSlotConfig } from '../dsp/dsp.worker.js';
@@ -71,11 +71,11 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
 
   return html`
     <div
-      class="foh-form-section card-live-mics"
+      class="sbus-form-section card-live-mics"
       data-testid="card-live-mics-watch"
       data-doc-region="show-live-mics"
     >
-      <div class="foh-form-section-title">
+      <div class="sbus-form-section-title">
         <span>Live Mics & SPL Watch (${props.liveSlots.length})</span>
         <div style="display:flex;align-items:center;gap:4px;">
           ${
@@ -83,7 +83,7 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
               ? html`
                   <button
                     type="button"
-                    class="foh-btn foh-btn-xs ${props.mixerWatchEnabled ? 'foh-btn-accent' : ''}"
+                    class="sbus-btn sbus-btn-xs ${props.mixerWatchEnabled ? 'sbus-btn-accent' : ''}"
                     data-testid="btn-open-mixer-watch"
                     title="Configure up to 32 watched mixer USB inputs & patch presets for culprit attribution"
                     @click=${props.onOpenMixerWatch}
@@ -102,7 +102,7 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
               ? html`
                   <button
                     type="button"
-                    class="foh-btn foh-btn-xs"
+                    class="sbus-btn sbus-btn-xs"
                     data-testid="btn-show-add-meas"
                     title="Add Live Measurement Microphone"
                     @click=${props.onAddLiveSource}
@@ -154,7 +154,7 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
                       ? html`
                           <button
                             type="button"
-                            class="foh-btn foh-btn-xs foh-btn-danger"
+                            class="sbus-btn sbus-btn-xs sbus-btn-danger"
                             title="Remove ${slot.name}"
                             @click=${(e: Event) => {
                               e.stopPropagation();
@@ -305,7 +305,7 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
                   </label>
                   <button
                     type="button"
-                    class="foh-btn foh-btn-xs show-cal-btn"
+                    class="sbus-btn sbus-btn-xs show-cal-btn"
                     data-testid="btn-show-cal-${slot.id}"
                     data-popover-trigger="show-cal-pop-${slot.id}"
                     popovertarget="show-cal-pop-${slot.id}"
@@ -362,15 +362,15 @@ export function renderFeedbackRingLogCard(
 ): TemplateResult {
   return html`
     <div
-      class="foh-form-section card-ring-log"
+      class="sbus-form-section card-ring-log"
       data-testid="card-feedback-ring-log"
       data-doc-region="show-ring-log"
     >
-      <div class="foh-form-section-title">
+      <div class="sbus-form-section-title">
         <span>Feedback Ring Log (${props.feedbackRingLog.length})</span>
         <button
           type="button"
-          class="foh-btn foh-btn-xs"
+          class="sbus-btn sbus-btn-xs"
           data-testid="btn-clear-ring-log"
           ?disabled=${props.feedbackRingLog.length === 0}
           @click=${props.onClearFeedbackRingLog}
@@ -453,7 +453,7 @@ export function renderFeedbackRingLogCard(
                       </div>
                       <button
                         type="button"
-                        class="foh-btn foh-btn-xs btn-notch-eq"
+                        class="sbus-btn sbus-btn-xs btn-notch-eq"
                         data-testid="btn-notch-eq-${track.id}"
                         title="Insert or deepen surgical peaking notch in Virtual EQ for ${track.notchTargetLabel ?? track.slotName}"
                         @click=${() => props.onApplyFeedbackNotch(track)}
@@ -479,16 +479,16 @@ export function renderShowLimitsExportCard(
 ): TemplateResult {
   return html`
     <div
-      class="foh-form-section card-show-limits"
+      class="sbus-form-section card-show-limits"
       data-testid="card-show-limits-export"
       data-doc-region="show-limits"
     >
-      <div class="foh-form-section-title">
+      <div class="sbus-form-section-title">
         <span>Show Limits & Log</span>
         <div style="display:flex;gap:4px;">
           <button
             type="button"
-            class="foh-btn foh-btn-xs"
+            class="sbus-btn sbus-btn-xs"
             data-testid="btn-reset-show-log"
             title="Clear 4-hour SPL history and IndexedDB show checkpoint"
             @click=${props.onResetShowLog}
@@ -497,7 +497,7 @@ export function renderShowLimitsExportCard(
           </button>
           <button
             type="button"
-            class="foh-btn foh-btn-xs foh-btn-primary"
+            class="sbus-btn sbus-btn-xs sbus-btn-primary"
             data-testid="btn-export-spl-csv"
             title="Download 1-second SPL & Rolling Leq CSV log"
             @click=${props.onExportSplCsv}
@@ -507,8 +507,8 @@ export function renderShowLimitsExportCard(
         </div>
       </div>
 
-      <div class="foh-xy-grid">
-        <div class="foh-mini-field full-width">
+      <div class="sbus-xy-grid">
+        <div class="sbus-mini-field full-width">
           <label for="wsm-spl-alert-metric">Compliance Alert Metric</label>
           <select
             id="wsm-spl-alert-metric"
@@ -531,7 +531,7 @@ export function renderShowLimitsExportCard(
           </select>
         </div>
 
-        <div class="foh-mini-field">
+        <div class="sbus-mini-field">
           <label for="wsm-spl-warn-db">▲ Warn Threshold (dB)</label>
           <input
             type="number"
@@ -550,7 +550,7 @@ export function renderShowLimitsExportCard(
           />
         </div>
 
-        <div class="foh-mini-field">
+        <div class="sbus-mini-field">
           <label for="wsm-spl-limit-db">◆ Limit Threshold (dB)</label>
           <input
             type="number"

@@ -16,8 +16,8 @@ import {
   valueToNormY,
   type CoherenceBlankingMode,
   type TraceVertexBuffer,
-} from '@foh/charts';
-import { computeBinGroupDelayMs } from '@foh/dsp';
+} from 'stagebus/charts';
+import { computeBinGroupDelayMs } from 'stagebus/dsp';
 import { type SourceData, getEffectiveBinResponse } from '../sources/source-data.js';
 
 export {

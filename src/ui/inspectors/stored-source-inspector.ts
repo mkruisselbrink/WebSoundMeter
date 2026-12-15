@@ -27,11 +27,11 @@ export function renderStoredInspector(
 ): TemplateResult {
   return html`
     <div
-      class="foh-form-section"
+      class="sbus-form-section"
       data-testid="inspector-stored-source"
       data-doc-region="stored-inspector"
     >
-      <div class="foh-form-section-title">
+      <div class="sbus-form-section-title">
         <span>Stored Trace</span>
         <div style="display:flex;gap:4px;">
           ${
@@ -39,7 +39,7 @@ export function renderStoredInspector(
               ? html`
                   <button
                     type="button"
-                    class="foh-btn foh-btn-xs"
+                    class="sbus-btn sbus-btn-xs"
                     data-testid="btn-export-stored-frd"
                     title="Export Magnitude + Phase trace as .frd file"
                     @click=${() => handlers.onExportFrd?.(stored)}
@@ -51,7 +51,7 @@ export function renderStoredInspector(
           }
           <button
             type="button"
-            class="foh-btn foh-btn-xs foh-btn-danger"
+            class="sbus-btn sbus-btn-xs sbus-btn-danger"
             @click=${() => handlers.onDelete(stored.id)}
           >
             Delete
@@ -59,8 +59,8 @@ export function renderStoredInspector(
         </div>
       </div>
 
-      <div class="foh-xy-grid">
-        <div class="foh-mini-field full-width">
+      <div class="sbus-xy-grid">
+        <div class="sbus-mini-field full-width">
           <label for="wsm-stored-name">Trace Name</label>
           <input
             type="text"
@@ -75,7 +75,7 @@ export function renderStoredInspector(
           />
         </div>
 
-        <div class="foh-mini-field">
+        <div class="sbus-mini-field">
           <label for="wsm-stored-gain">Gain Offset (dB)</label>
           <input
             type="number"
@@ -91,7 +91,7 @@ export function renderStoredInspector(
           />
         </div>
 
-        <div class="foh-mini-field">
+        <div class="sbus-mini-field">
           <label for="wsm-stored-delay">Delay Offset (ms)</label>
           <input
             type="number"
@@ -107,7 +107,7 @@ export function renderStoredInspector(
           />
         </div>
       </div>
-      ${stored.notes ? html`<div class="foh-insp-subtitle">${stored.notes}</div>` : nothing}
+      ${stored.notes ? html`<div class="sbus-insp-subtitle">${stored.notes}</div>` : nothing}
     </div>
   `;
 }

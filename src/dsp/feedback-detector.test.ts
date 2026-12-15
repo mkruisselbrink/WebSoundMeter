@@ -1,7 +1,7 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
-import { Radix2FFT } from '@foh/dsp';
+import { Radix2FFT } from 'stagebus/dsp';
 import { describe, expect, it } from 'vitest';
 import { MeasurementPipeline } from './analyzer-pipeline.js';
 import {

@@ -6,8 +6,12 @@
  * inspector sections for Live Measurement slots.
  */
 
-import { OctaveSmoothingType, WINDOW_FUNCTION_LABELS, WindowFunctionType } from '@foh/dsp';
-import { type PopoverParentRootLike, closePopoverById, syncAnchoredPopoverToggle } from '@foh/ui';
+import { OctaveSmoothingType, WINDOW_FUNCTION_LABELS, WindowFunctionType } from 'stagebus/dsp';
+import {
+  type PopoverParentRootLike,
+  closePopoverById,
+  syncAnchoredPopoverToggle,
+} from 'stagebus/ui';
 import { html, nothing, TemplateResult } from 'lit';
 import {
   InputPreFilterType,
@@ -52,17 +56,17 @@ export function renderSplCalibratorPopover(params: {
     <div
       id=${popoverId}
       popover="auto"
-      class="foh-popover"
+      class="sbus-popover"
       data-doc-region="cal-popover"
       @click=${(e: Event) => e.stopPropagation()}
       @toggle=${(ev: Event) => {
         if (popoverRoot) syncAnchoredPopoverToggle(ev, popoverRoot);
       }}
     >
-      <div class="foh-popover-title">SPL Calibration · ${slotName}</div>
-      <div class="foh-popover-grid">
+      <div class="sbus-popover-title">SPL Calibration · ${slotName}</div>
+      <div class="sbus-popover-grid">
         <div
-          style="display:flex;justify-content:space-between;padding:4px 7px;background:#050811;border:1px solid #1e293b;border-radius:4px;font-family:var(--_foh-font-mono,monospace);font-size:10.5px;"
+          style="display:flex;justify-content:space-between;padding:4px 7px;background:#050811;border:1px solid #1e293b;border-radius:4px;font-family:var(--_sbus-font-mono,monospace);font-size:10.5px;"
         >
           <span style="color:#94a3b8;">Live (${curve}·Fast)</span>
           <strong style="color:${hasSignal ? '#38bdf8' : '#64748b'};">
@@ -74,7 +78,7 @@ export function renderSplCalibratorPopover(params: {
           </strong>
         </div>
 
-        <div class="foh-popover-row">
+        <div class="sbus-popover-row">
           <label for="${popoverId}-offset">
             0 dBFS Full-Scale SPL (dB) — shifts SPL &amp; Leq only
           </label>
@@ -92,7 +96,7 @@ export function renderSplCalibratorPopover(params: {
           />
         </div>
 
-        <div class="foh-popover-row">
+        <div class="sbus-popover-row">
           <label for=${refInputId}> Match Calibrator / Reference Meter (dB${curve}) </label>
           <div style="display:flex;gap:5px;">
             <input
@@ -106,7 +110,7 @@ export function renderSplCalibratorPopover(params: {
             />
             <button
               type="button"
-              class="foh-btn foh-btn-primary"
+              class="sbus-btn sbus-btn-primary"
               ?disabled=${!hasSignal}
               title="Set SPL Offset so current live signal reads this exact dB SPL"
               @click=${(e: Event) => {
@@ -121,10 +125,10 @@ export function renderSplCalibratorPopover(params: {
           </div>
         </div>
 
-        <div class="foh-popover-actions" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="sbus-popover-actions" style="grid-template-columns:1fr 1fr 1fr;">
           <button
             type="button"
-            class="foh-btn"
+            class="sbus-btn"
             ?disabled=${!hasSignal}
             title="Calibrate to 94.0 dB SPL pistonphone"
             @click=${() => applyMatch(94.0)}
@@ -133,7 +137,7 @@ export function renderSplCalibratorPopover(params: {
           </button>
           <button
             type="button"
-            class="foh-btn"
+            class="sbus-btn"
             ?disabled=${!hasSignal}
             title="Calibrate to 114.0 dB SPL high-level pistonphone"
             @click=${() => applyMatch(114.0)}
@@ -142,7 +146,7 @@ export function renderSplCalibratorPopover(params: {
           </button>
           <button
             type="button"
-            class="foh-btn"
+            class="sbus-btn"
             title="Reset SPL Offset to default (0 dBFS = 100 dB SPL)"
             @click=${() => {
               onUpdateConfig({ splOffsetDb: 100.0 });
@@ -168,7 +172,7 @@ export function renderCalibrationSelectorSection(params: {
     params;
 
   return html`
-    <div class="foh-mini-field full-width">
+    <div class="sbus-mini-field full-width">
       <label for="wsm-calibration-curve">Mic Calibration Curve</label>
       <div style="display:flex;gap:4px;align-items:center;">
         <select
@@ -196,7 +200,7 @@ export function renderCalibrationSelectorSection(params: {
             ? html`
                 <button
                   type="button"
-                  class="foh-btn foh-btn-xs foh-btn-danger"
+                  class="sbus-btn sbus-btn-xs sbus-btn-danger"
                   title="Delete selected calibration curve"
                   @click=${() => onDeleteCalibration?.(activeCalibrationId)}
                 >
@@ -243,7 +247,7 @@ export function renderAdvancedMeasurementSettings(params: {
     ${
       slot && inputMode === 'hardware'
         ? html`
-            <div class="foh-mini-field full-width">
+            <div class="sbus-mini-field full-width">
               <label for="wsm-live-slot-ref-ch">Ref Channel (R) Override</label>
               <select
                 id="wsm-live-slot-ref-ch"
@@ -278,7 +282,7 @@ export function renderAdvancedMeasurementSettings(params: {
     }
 
     <div
-      class="foh-mini-field full-width"
+      class="sbus-mini-field full-width"
       style="margin-top:4px;padding-top:6px;border-top:1px solid #1e293b;"
     >
       <span style="color:#38bdf8;font-weight:600;text-transform:uppercase;">
@@ -286,7 +290,7 @@ export function renderAdvancedMeasurementSettings(params: {
       </span>
     </div>
 
-    <div class="foh-mini-field">
+    <div class="sbus-mini-field">
       <label for="wsm-fft-size">FFT Size</label>
       <select
         id="wsm-fft-size"
@@ -308,7 +312,7 @@ export function renderAdvancedMeasurementSettings(params: {
       </select>
     </div>
 
-    <div class="foh-mini-field">
+    <div class="sbus-mini-field">
       <label for="wsm-window-type">Window Function</label>
       <select
         id="wsm-window-type"
@@ -326,7 +330,7 @@ export function renderAdvancedMeasurementSettings(params: {
       </select>
     </div>
 
-    <div class="foh-mini-field">
+    <div class="sbus-mini-field">
       <label for="wsm-averaging-mode">Averaging Mode</label>
       <select
         id="wsm-averaging-mode"
@@ -344,7 +348,7 @@ export function renderAdvancedMeasurementSettings(params: {
       </select>
     </div>
 
-    <div class="foh-mini-field">
+    <div class="sbus-mini-field">
       <label for="wsm-fifo-depth">FIFO Averages</label>
       <select
         id="wsm-fifo-depth"
@@ -364,7 +368,7 @@ export function renderAdvancedMeasurementSettings(params: {
       </select>
     </div>
 
-    <div class="foh-mini-field">
+    <div class="sbus-mini-field">
       <label for="wsm-octave-smoothing">Octave Smoothing</label>
       <select
         id="wsm-octave-smoothing"
@@ -387,7 +391,7 @@ export function renderAdvancedMeasurementSettings(params: {
       </select>
     </div>
 
-    <div class="foh-mini-field">
+    <div class="sbus-mini-field">
       <label for="wsm-tf-estimator">TF Estimator</label>
       <select
         id="wsm-tf-estimator"
@@ -405,7 +409,7 @@ export function renderAdvancedMeasurementSettings(params: {
     </div>
 
     <div
-      class="foh-mini-field full-width"
+      class="sbus-mini-field full-width"
       style="margin-top:4px;padding-top:6px;border-top:1px solid #1e293b;"
     >
       <span style="color:#94a3b8;font-weight:600;text-transform:uppercase;">
@@ -413,7 +417,7 @@ export function renderAdvancedMeasurementSettings(params: {
       </span>
     </div>
 
-    <div class="foh-mini-field full-width">
+    <div class="sbus-mini-field full-width">
       <label for="wsm-input-filter">Input Filter</label>
       <select
         id="wsm-input-filter"
@@ -432,7 +436,7 @@ export function renderAdvancedMeasurementSettings(params: {
       </select>
     </div>
 
-    <div class="foh-mini-field full-width">
+    <div class="sbus-mini-field full-width">
       <label for="wsm-calibration-upload">Upload New Calibration (.cal / .txt / .frd)</label>
       <input
         type="file"

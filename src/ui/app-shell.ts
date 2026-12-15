@@ -7,9 +7,9 @@
  * `SourceStore`, and coarse-grained region custom elements.
  */
 
-import { observeServiceWorkerUpdate, observeWindowControlsOverlay } from '@foh/pwa/client';
-import '@foh/ui';
-import { ShellWindowController, StoreSubscriptionController, hasOpenPopover } from '@foh/ui';
+import { observeServiceWorkerUpdate, observeWindowControlsOverlay } from 'stagebus/pwa/client';
+import 'stagebus/ui';
+import { ShellWindowController, StoreSubscriptionController, hasOpenPopover } from 'stagebus/ui';
 import { LitElement, html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import '../charts/chart-panel.js';
@@ -216,14 +216,14 @@ export class WebSoundMeterApp extends LitElement {
           <div class="audio-status-actions">
             <button
               type="button"
-              class="foh-btn foh-btn-primary"
+              class="sbus-btn sbus-btn-primary"
               @click=${() => {
                 void this.audio.selectInputSource('hardware', this.audio.selectedDeviceId);
               }}
             >
               Retry Mic
             </button>
-            <button type="button" class="foh-btn" @click=${() => this.audio.dismissAudioError()}>
+            <button type="button" class="sbus-btn" @click=${() => this.audio.dismissAudioError()}>
               Dismiss
             </button>
           </div>
@@ -258,7 +258,7 @@ export class WebSoundMeterApp extends LitElement {
           <div class="audio-status-actions">
             <button
               type="button"
-              class="foh-btn foh-btn-primary"
+              class="sbus-btn sbus-btn-primary"
               @click=${() => {
                 void this.audio.togglePause();
               }}
@@ -267,7 +267,7 @@ export class WebSoundMeterApp extends LitElement {
             </button>
             <button
               type="button"
-              class="foh-btn"
+              class="sbus-btn"
               @click=${() => {
                 void this.audio.selectInputSource('simulator', '');
               }}
@@ -388,7 +388,7 @@ export class WebSoundMeterApp extends LitElement {
         .mixerWatch=${this.mixerWatch}
       ></wsm-mixer-watch-modal>
 
-      <foh-help-modal
+      <sbus-help-modal
         .open=${this.helpModalOpen}
         .updateReady=${this.shellWindow.swUpdateReady}
         appName="WebSoundMeter"
@@ -401,7 +401,7 @@ export class WebSoundMeterApp extends LitElement {
         @close-modal=${() => {
           this.helpModalOpen = false;
         }}
-      ></foh-help-modal>
+      ></sbus-help-modal>
     `;
   }
 }

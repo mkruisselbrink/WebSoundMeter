@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import { evaluateBiquadCascadeResponse } from '@foh/dsp';
+import { evaluateBiquadCascadeResponse } from 'stagebus/dsp';
 import {
   BroadbandMeterBank,
   computeCalibratedSplOffsetDb,

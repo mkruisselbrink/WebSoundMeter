@@ -6,7 +6,7 @@
  * and per-slot calibration application on `AudioEngine`.
  */
 
-import { parseCalibrationFile } from '@foh/acoustics';
+import { parseCalibrationFile } from 'stagebus/acoustics';
 import type { AudioEngine } from '../audio/audio-engine.js';
 import {
   StoredCalibrationFile,

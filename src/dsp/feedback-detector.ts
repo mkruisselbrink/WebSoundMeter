@@ -12,7 +12,7 @@ import {
   findNearestIso31Band,
   formatIsoBandLabel,
   frequencyToMusicalNote,
-} from '@foh/acoustics';
+} from 'stagebus/acoustics';
 import {
   DEFAULT_LATCH_DURATION_MS,
   DetectedFeedbackTrack,

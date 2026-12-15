@@ -19,7 +19,7 @@ import {
   CalibrationCurve,
   createWeightingBiquadCoeffs,
   interpolateCalibrationCurve,
-} from '@foh/acoustics';
+} from 'stagebus/acoustics';
 import {
   BiquadCascade,
   OCTAVE_SMOOTHING_FRACTIONS,
@@ -27,7 +27,7 @@ import {
   computeBiquadCoefficients,
   smoothMagnitudeOctave,
   smoothPhaseOctave,
-} from '@foh/dsp';
+} from 'stagebus/dsp';
 import { SourceData } from '../sources/source-data.js';
 import { DeconvolutionAnalyzer, DelayEstimate } from './deconvolution.js';
 import { DetectedFeedbackTrack, FeedbackDetector } from './feedback-detector.js';

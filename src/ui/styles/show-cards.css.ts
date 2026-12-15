@@ -84,7 +84,7 @@ export const wsmShowAndRingLogCss = css`
   }
 
   .show-mic-spl-badge {
-    font-family: var(--_foh-font-mono, monospace);
+    font-family: var(--_sbus-font-mono, monospace);
     font-variant-numeric: tabular-nums;
     font-size: 11px;
     color: #38bdf8;
@@ -207,7 +207,7 @@ export const wsmShowAndRingLogCss = css`
     border-radius: 3px;
     background: #1e293b;
     color: #38bdf8;
-    font-family: var(--_foh-font-mono, monospace);
+    font-family: var(--_sbus-font-mono, monospace);
   }
 
   .ring-loop-tag {

@@ -5,7 +5,7 @@
  * URL query-string parsing and serialization for shareable workspace view state.
  */
 
-import { formatQueryString, parseSearchParams, syncBrowserQueryString } from '@foh/state';
+import { formatQueryString, parseSearchParams, syncBrowserQueryString } from 'stagebus/state';
 import { PLOT_METADATA, PlotType } from '../charts/plot-types.js';
 import { InputSourceMode } from '../dsp/dsp.worker.js';
 import { SIMULATOR_PRESETS, SimulatorPresetId } from '../dsp/synthetic-rig.js';

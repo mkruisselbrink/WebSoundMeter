@@ -6,8 +6,8 @@
  * with Fast (125 ms), Slow (1000 ms), Impulse (35 ms), Peak, and true Leq integration.
  */
 
-import { WeightingCurve, createWeightingBiquadCoeffs } from '@foh/acoustics';
-import { BiquadCascade } from '@foh/dsp';
+import { WeightingCurve, createWeightingBiquadCoeffs } from 'stagebus/acoustics';
+import { BiquadCascade } from 'stagebus/dsp';
 
 export { type WeightingCurve, createWeightingBiquadCoeffs };
 /** IEC 61672-1 meter integration time constant mode. */

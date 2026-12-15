@@ -3,10 +3,10 @@
 
 /**
  * Pure scene adapter mapping WebSoundMeter `SourceData[]` and plot settings into
- * `@foh/charts` `ChartScene` and `CursorReadoutModel` descriptors.
+ * `stagebus/charts` `ChartScene` and `CursorReadoutModel` descriptors.
  */
 
-import { type OctaveBandData, aggregateFractionalOctaveBands } from '@foh/acoustics';
+import { type OctaveBandData, aggregateFractionalOctaveBands } from 'stagebus/acoustics';
 import {
   formatRelativeTimeLabel,
   type CalloutFlag,
@@ -17,8 +17,8 @@ import {
   type FractionalOctaveBarSeries,
   type ThresholdGuide,
   type TraceSeries,
-} from '@foh/charts';
-import type { BiquadSpec } from '@foh/dsp';
+} from 'stagebus/charts';
+import type { BiquadSpec } from 'stagebus/dsp';
 import { MAX_VISIBLE_CALLOUT_FLAGS, type DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import {
   DEFAULT_SPL_ALERT_THRESHOLDS,
@@ -311,7 +311,7 @@ function buildSplHistoryTraces(
   return traces;
 }
 
-/** Converts WebSoundMeter sources and display options into a `@foh/charts` `ChartScene`. */
+/** Converts WebSoundMeter sources and display options into a `stagebus/charts` `ChartScene`. */
 export function buildWsmChartScene(input: WsmChartSceneInput): ChartScene {
   const meta = PLOT_METADATA[input.plotType];
   const bounds: ChartAxisBounds = {
@@ -436,7 +436,7 @@ export function buildWsmChartScene(input: WsmChartSceneInput): ChartScene {
   };
 }
 
-/** Builds a `@foh/charts` `CursorReadoutModel` from active sources at the hovered domain X coordinate. */
+/** Builds a `stagebus/charts` `CursorReadoutModel` from active sources at the hovered domain X coordinate. */
 export function buildWsmCursorReadoutModel(
   plotType: PlotType,
   domainX: number,

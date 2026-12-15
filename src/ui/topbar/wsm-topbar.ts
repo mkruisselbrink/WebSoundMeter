@@ -8,10 +8,10 @@
 import {
   StoreSubscriptionController,
   type WcoSafeInsets,
-  fohControlsCss,
-  fohTokensCss,
-  fohTopbarCss,
-} from '@foh/ui';
+  sbusControlsCss,
+  sbusTokensCss,
+  sbusTopbarCss,
+} from 'stagebus/ui';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { GeneratorSignalType } from '../../dsp/signal-generator.js';
@@ -25,9 +25,9 @@ import { renderTopbar } from './topbar-view.js';
 /** Topbar web component subscribed to audio, workspace, and source store state. */
 export class WsmTopbar extends LitElement {
   static styles = [
-    fohTokensCss,
-    fohControlsCss,
-    fohTopbarCss,
+    sbusTokensCss,
+    sbusControlsCss,
+    sbusTopbarCss,
     css`
       :host {
         display: block;

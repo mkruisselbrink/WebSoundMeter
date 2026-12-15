@@ -6,8 +6,8 @@
  * and Retina documentation screenshot generators.
  */
 
-import type { CoherenceBlankingMode } from '@foh/charts';
-import type { CrossoverTopology, OctaveSmoothingType } from '@foh/dsp';
+import type { CoherenceBlankingMode } from 'stagebus/charts';
+import type { CrossoverTopology, OctaveSmoothingType } from 'stagebus/dsp';
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { PlotType } from '../../src/charts/plot-types.js';
 import type { SimulatorPresetId } from '../../src/dsp/synthetic-rig.js';
@@ -543,7 +543,7 @@ export class WsmPageDriver {
       fromMode === 'show' ? WSM_TEST_IDS.openMixerWatchBtn : WSM_TEST_IDS.tuningMixerWatchBtn;
     await this.byTestId(btnId).click();
     await expect(this.byTestId(WSM_TEST_IDS.mixerWatchModal)).toBeVisible();
-    return this.app.locator('foh-modal.mixer-watch-modal-host');
+    return this.app.locator('sbus-modal.mixer-watch-modal-host');
   }
 
   private async selectOptionMatching(selectLocator: Locator, pattern: RegExp): Promise<void> {

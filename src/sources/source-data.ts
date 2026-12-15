@@ -9,7 +9,11 @@
  * enabling any chart to plot any source interchangeably.
  */
 
-import { interpolateFrdCurveLogFreq, parseFrdCurveText, serializeFrdText } from '@foh/acoustics';
+import {
+  interpolateFrdCurveLogFreq,
+  parseFrdCurveText,
+  serializeFrdText,
+} from 'stagebus/acoustics';
 import { DelayEstimate } from '../dsp/deconvolution.js';
 import { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import { SplHistoryData } from '../dsp/spl-history.js';

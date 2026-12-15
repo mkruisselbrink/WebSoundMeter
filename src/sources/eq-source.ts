@@ -4,7 +4,7 @@
 /**
  * Virtual Parametric Equalizer, Delay, Polarity & Crossover Modeling Source (`src/sources/eq-source.ts`).
  *
- * Evaluates a complete `@foh/dsp` `SourceDspConfig` chain (Gain, Electronic Delay e^{-j*omega*tau},
+ * Evaluates a complete `stagebus/dsp` `SourceDspConfig` chain (Gain, Electronic Delay e^{-j*omega*tau},
  * Polarity Inversion, Mute, Butterworth/Linkwitz-Riley 12–48 dB/oct HPF/LPF Crossovers,
  * and Parametric EQ bands at 192 kHz reference sample rate) across any target source's frequency bins.
  */
@@ -20,7 +20,7 @@ import {
   compileDspChain,
   eqBandToBiquadSpec,
   evaluateCompiledDspAtFrequency,
-} from '@foh/dsp';
+} from 'stagebus/dsp';
 import {
   EffectiveBinResponse,
   SourceData,

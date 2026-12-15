@@ -5,7 +5,7 @@
  * Audio session, hardware routing, standby auto-release, calibration, and persistence controller.
  */
 
-import { downloadTextFile } from '@foh/ui';
+import { downloadTextFile } from 'stagebus/ui';
 import {
   AudioDeviceOption,
   AudioEngine,

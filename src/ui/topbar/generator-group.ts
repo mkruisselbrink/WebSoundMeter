@@ -10,7 +10,7 @@ import {
   renderChevronDownSvg,
   renderSineWaveIconSvg,
   syncAnchoredPopoverToggle,
-} from '@foh/ui';
+} from 'stagebus/ui';
 import { html, nothing, TemplateResult } from 'lit';
 import { InputSourceMode } from '../../dsp/dsp.worker.js';
 import {
@@ -55,8 +55,8 @@ export function renderGeneratorGroup(props: GeneratorGroupProps): TemplateResult
       : '';
 
   return html`
-    <div class="foh-topbar-zone" role="group" aria-label="Signal Generator">
-      <div class="foh-split-pill">
+    <div class="sbus-topbar-zone" role="group" aria-label="Signal Generator">
+      <div class="sbus-split-pill">
         <button
           type="button"
           class="wsm-gen-toggle-btn"
@@ -68,8 +68,8 @@ export function renderGeneratorGroup(props: GeneratorGroupProps): TemplateResult
           @click=${props.onToggleGenerator}
         >
           ${renderSineWaveIconSvg()}
-          <span class="foh-hide-below-narrow"
-            >Gen<span class="foh-hide-below-medium"
+          <span class="sbus-hide-below-narrow"
+            >Gen<span class="sbus-hide-below-medium"
               >${props.genConfig.enabled ? ' ON' : ''}</span
             ></span
           >
@@ -84,7 +84,7 @@ export function renderGeneratorGroup(props: GeneratorGroupProps): TemplateResult
           aria-expanded="false"
           title="Signal Generator Waveform, Level & Output Routing"
         >
-          <span class="foh-hide-below-xlarge"
+          <span class="sbus-hide-below-xlarge"
             >${shortSig} ${props.genConfig.levelDbFs}dB${outSummary}</span
           >
           ${renderChevronDownSvg()}
@@ -94,15 +94,15 @@ export function renderGeneratorGroup(props: GeneratorGroupProps): TemplateResult
       <div
         id="wsm-gen-popover"
         popover="auto"
-        class="foh-popover"
+        class="sbus-popover"
         data-doc-region="gen-popover"
         @toggle=${(ev: Event) => {
           if (props.popoverRoot) syncAnchoredPopoverToggle(ev, props.popoverRoot);
         }}
       >
-        <div class="foh-popover-title">Signal Generator</div>
-        <div class="foh-popover-grid">
-          <div class="foh-popover-row">
+        <div class="sbus-popover-title">Signal Generator</div>
+        <div class="sbus-popover-grid">
+          <div class="sbus-popover-row">
             <label for="wsm-select-generator-type">Signal Waveform</label>
             <select
               id="wsm-select-generator-type"
@@ -124,7 +124,7 @@ export function renderGeneratorGroup(props: GeneratorGroupProps): TemplateResult
             </select>
           </div>
 
-          <div class="foh-popover-row">
+          <div class="sbus-popover-row">
             <label for="wsm-select-generator-level">Output Level (dBFS)</label>
             <select
               id="wsm-select-generator-level"
@@ -147,7 +147,7 @@ export function renderGeneratorGroup(props: GeneratorGroupProps): TemplateResult
           ${
             props.audioInputMode === 'hardware'
               ? html`
-                  <div class="foh-popover-row">
+                  <div class="sbus-popover-row">
                     <label for="wsm-select-generator-output">Hardware Output Channel</label>
                     <select
                       id="wsm-select-generator-output"

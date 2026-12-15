@@ -36,18 +36,18 @@ export function renderUnionInspector(
 
   return html`
     <div
-      class="foh-form-section"
+      class="sbus-form-section"
       data-testid="inspector-union-source"
       data-doc-region="union-inspector"
     >
-      <div class="foh-form-section-title">
+      <div class="sbus-form-section-title">
         <span>${union.name}</span>
         ${
           handlers.onDelete
             ? html`
                 <button
                   type="button"
-                  class="foh-btn foh-btn-xs foh-btn-danger"
+                  class="sbus-btn sbus-btn-xs sbus-btn-danger"
                   @click=${() => handlers.onDelete?.(union.id)}
                 >
                   Delete
@@ -57,8 +57,8 @@ export function renderUnionInspector(
         }
       </div>
 
-      <div class="foh-xy-grid">
-        <div class="foh-mini-field full-width">
+      <div class="sbus-xy-grid">
+        <div class="sbus-mini-field full-width">
           <label for="wsm-union-operation">Math Operation</label>
           <select
             id="wsm-union-operation"
@@ -89,7 +89,7 @@ export function renderUnionInspector(
         ${
           isBinaryOp
             ? html`
-                <div class="foh-mini-field">
+                <div class="sbus-mini-field">
                   <label for="wsm-union-source-a">Source A</label>
                   <select
                     id="wsm-union-source-a"
@@ -112,7 +112,7 @@ export function renderUnionInspector(
                   </select>
                 </div>
 
-                <div class="foh-mini-field">
+                <div class="sbus-mini-field">
                   <label for="wsm-union-source-b">Source B</label>
                   <select
                     id="wsm-union-source-b"
@@ -136,7 +136,11 @@ export function renderUnionInspector(
                 </div>
               `
             : html`
-                <div class="foh-mini-field full-width" role="group" aria-label="Sources to Combine">
+                <div
+                  class="sbus-mini-field full-width"
+                  role="group"
+                  aria-label="Sources to Combine"
+                >
                   <span>Sources to Combine (${union.sourceIds.length} selected)</span>
                   <div class="union-source-checklist" data-testid="union-source-checklist">
                     ${candidates.map((s) => {
@@ -167,7 +171,7 @@ export function renderUnionInspector(
                               });
                             }}
                           />
-                          <span class="foh-swatch" style="background:${s.color}"></span>
+                          <span class="sbus-swatch" style="background:${s.color}"></span>
                           <span class="source-name">${s.name}</span>
                         </label>
                       `;

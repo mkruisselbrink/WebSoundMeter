@@ -5,7 +5,7 @@
  * Measurement pipeline configuration types, defaults, and shared-vs-per-slot key helpers.
  */
 
-import type { OctaveSmoothingType, WindowFunctionType } from '@foh/dsp';
+import type { OctaveSmoothingType, WindowFunctionType } from 'stagebus/dsp';
 import type { FeedbackReferenceMode, FeedbackSensitivityMode } from './feedback-detector.js';
 import type { AveragingType, TransferEstimatorType } from './transfer-function.js';
 

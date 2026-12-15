@@ -13,7 +13,7 @@ import {
 import { computeEqualizerSourceData, createDefaultEqBands } from '../../src/sources/eq-source.js';
 import { computeUnionSourceData } from '../../src/sources/union-source.js';
 import { buildTraceVertices, computeCursorReadout } from '../../src/charts/plot-types.js';
-import { parseCalibrationFile } from '@foh/acoustics';
+import { parseCalibrationFile } from 'stagebus/acoustics';
 
 describe('End-to-End Demo Simulator & PA Tuning Workflows', () => {
   it('verifies all 5 built-in simulator presets produce valid acoustic measurements', () => {

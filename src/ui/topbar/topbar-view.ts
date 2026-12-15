@@ -17,7 +17,7 @@ import {
   renderUndoIconSvg,
   renderWsmAppMarkSvg,
   syncAnchoredPopoverToggle,
-} from '@foh/ui';
+} from 'stagebus/ui';
 import { html, nothing, TemplateResult } from 'lit';
 import type { LayoutPreset } from '../app-shell.js';
 import { WorkspaceMode } from '../url-state.js';
@@ -71,12 +71,12 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
 
   const wcoStyle =
     props.wcoVisible && props.wcoInsets
-      ? `--foh-wco-left:${props.wcoInsets.left}px;--foh-wco-right:${props.wcoInsets.right}px;--foh-wco-top:${props.wcoInsets.top}px;--foh-wco-height:${props.wcoInsets.height}px`
+      ? `--sbus-wco-left:${props.wcoInsets.left}px;--sbus-wco-right:${props.wcoInsets.right}px;--sbus-wco-top:${props.wcoInsets.top}px;--sbus-wco-height:${props.wcoInsets.height}px`
       : '';
 
   return html`
     <header
-      class="foh-topbar"
+      class="sbus-topbar"
       role="toolbar"
       aria-label="WebSoundMeter Workspace Toolbar"
       data-testid="app-topbar"
@@ -84,18 +84,18 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
       data-wco-visible=${String(Boolean(props.wcoVisible))}
       style=${wcoStyle || nothing}
     >
-      <div class="foh-topbar-track">
+      <div class="sbus-topbar-track">
         <!-- Zone 1: Brand + Mode Switcher + History -->
-        <div class="foh-topbar-zone">
-          <div class="foh-brand">
-            <span class="foh-brand-mark">${renderWsmAppMarkSvg()}</span>
-            <span class="foh-brand-name">WebSoundMeter</span>
+        <div class="sbus-topbar-zone">
+          <div class="sbus-brand">
+            <span class="sbus-brand-mark">${renderWsmAppMarkSvg()}</span>
+            <span class="sbus-brand-name">WebSoundMeter</span>
           </div>
 
-          <div class="foh-segmented" role="group" aria-label="Workspace Mode">
+          <div class="sbus-segmented" role="group" aria-label="Workspace Mode">
             <button
               type="button"
-              class="foh-seg-btn"
+              class="sbus-seg-btn"
               aria-pressed=${String(mode === 'tuning')}
               data-testid="btn-mode-tuning"
               title="System Tuning & Alignment Mode"
@@ -106,7 +106,7 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
             </button>
             <button
               type="button"
-              class="foh-seg-btn"
+              class="sbus-seg-btn"
               data-variant="show"
               aria-pressed=${String(mode === 'show')}
               data-testid="btn-mode-show"
@@ -118,10 +118,10 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
             </button>
           </div>
 
-          <div class="foh-segmented foh-hide-below-wide" role="group" aria-label="Edit History">
+          <div class="sbus-segmented sbus-hide-below-wide" role="group" aria-label="Edit History">
             <button
               type="button"
-              class="foh-seg-btn"
+              class="sbus-seg-btn"
               data-testid="btn-undo"
               aria-label="Undo"
               aria-disabled=${String(!props.canUndo)}
@@ -134,7 +134,7 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
             </button>
             <button
               type="button"
-              class="foh-seg-btn"
+              class="sbus-seg-btn"
               data-testid="btn-redo"
               aria-label="Redo"
               aria-disabled=${String(!props.canRedo)}
@@ -148,10 +148,10 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
           </div>
         </div>
 
-        <div class="foh-topbar-spacer" aria-hidden="true"></div>
+        <div class="sbus-topbar-spacer" aria-hidden="true"></div>
 
         <!-- Zone 2: Transport, Audio Input & Reference, Signal Generator & Recessed SPL LCD -->
-        <div class="foh-topbar-zone">
+        <div class="sbus-topbar-zone">
           ${renderInputRoutingGroup(props)}
           ${
             mode === 'show' && props.audioInputMode === 'hardware'
@@ -161,18 +161,18 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
           ${props.isMobileShow ? nothing : renderSplMeterGroup(props)}
         </div>
 
-        <div class="foh-topbar-spacer" aria-hidden="true"></div>
+        <div class="sbus-topbar-spacer" aria-hidden="true"></div>
 
         <!-- Zone 3: Chart Stack Layout & Help -->
-        <div class="foh-topbar-zone">
+        <div class="sbus-topbar-zone">
           ${
             props.isMobileShow
               ? nothing
               : html`
-                  <div class="foh-segmented" role="group" aria-label="Chart Layout">
+                  <div class="sbus-segmented" role="group" aria-label="Chart Layout">
                     <button
                       type="button"
-                      class="foh-seg-btn foh-hide-below-narrow"
+                      class="sbus-seg-btn sbus-hide-below-narrow"
                       data-testid="btn-layout-1x"
                       aria-pressed=${String(activeCount === 1)}
                       title="Single Chart Layout (1)"
@@ -182,7 +182,7 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
                     </button>
                     <button
                       type="button"
-                      class="foh-seg-btn foh-hide-below-narrow"
+                      class="sbus-seg-btn sbus-hide-below-narrow"
                       data-testid="btn-layout-2x"
                       aria-pressed=${String(activeCount === 2)}
                       title="Dual Chart Layout (2)"
@@ -192,7 +192,7 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
                     </button>
                     <button
                       type="button"
-                      class="foh-seg-btn foh-hide-below-narrow"
+                      class="sbus-seg-btn sbus-hide-below-narrow"
                       data-testid="btn-layout-3x"
                       aria-pressed=${String(activeCount === 3)}
                       title="Triple Chart Layout (3)"
@@ -202,7 +202,7 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
                     </button>
                     <button
                       type="button"
-                      class="foh-seg-btn"
+                      class="sbus-seg-btn"
                       data-testid="btn-layout-popover"
                       data-popover-trigger="wsm-layout-popover"
                       popovertarget="wsm-layout-popover"
@@ -217,15 +217,15 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
                   <div
                     id="wsm-layout-popover"
                     popover="auto"
-                    class="foh-popover"
+                    class="sbus-popover"
                     data-doc-region="layout-popover"
                     @toggle=${(ev: Event) => {
                       if (props.popoverRoot) syncAnchoredPopoverToggle(ev, props.popoverRoot);
                     }}
                   >
-                    <div class="foh-popover-title">Chart Layout Preset</div>
-                    <div class="foh-popover-grid">
-                      <div class="foh-popover-row">
+                    <div class="sbus-popover-title">Chart Layout Preset</div>
+                    <div class="sbus-popover-grid">
+                      <div class="sbus-popover-row">
                         <label for="wsm-select-layout">Active Preset</label>
                         <select
                           id="wsm-select-layout"
@@ -280,7 +280,7 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
 
           <button
             type="button"
-            class="foh-tb-pill foh-tb-icon-btn"
+            class="sbus-tb-pill sbus-tb-icon-btn"
             data-testid="btn-help"
             data-update-ready=${String(Boolean(props.updateReady))}
             aria-label=${
@@ -298,7 +298,7 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
             ${renderHelpQuestionSvg()}
             ${
               props.updateReady
-                ? html`<span class="foh-update-dot" aria-hidden="true"></span>`
+                ? html`<span class="sbus-update-dot" aria-hidden="true"></span>`
                 : nothing
             }
           </button>

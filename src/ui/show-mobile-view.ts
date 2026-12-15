@@ -11,8 +11,8 @@
  * 4. Thumb-zone 4-tab bottom bar (`Spectrum` | `SPL Trend` | `Rings` | `Mics & Cal`)
  */
 
-import type { BiquadSpec } from '@foh/dsp';
-import { renderChevronDownSvg } from '@foh/ui';
+import type { BiquadSpec } from 'stagebus/dsp';
+import { renderChevronDownSvg } from 'stagebus/ui';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PlotType } from '../charts/plot-types.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
@@ -120,10 +120,10 @@ export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): Temp
   const isWarn = thresholds.enabled && !isLimit && monitoredDb >= thresholds.warningDb;
   const alertClass = isLimit ? 'alert-limit' : isWarn ? 'alert-warn' : '';
   const statusBadge = isLimit
-    ? html`<span class="foh-lcd-badge limit" data-testid="spl-status-badge">◆ LIMIT</span>`
+    ? html`<span class="sbus-lcd-badge limit" data-testid="spl-status-badge">◆ LIMIT</span>`
     : isWarn
-      ? html`<span class="foh-lcd-badge warn" data-testid="spl-status-badge">▲ WARN</span>`
-      : html`<span class="foh-lcd-badge ok" data-testid="spl-status-badge">● OK</span>`;
+      ? html`<span class="sbus-lcd-badge warn" data-testid="spl-status-badge">▲ WARN</span>`
+      : html`<span class="sbus-lcd-badge ok" data-testid="spl-status-badge">● OK</span>`;
 
   const laeq15m = rolling ? rolling.leq15m.A : currentLeq;
   const cMinusA = rolling
@@ -256,7 +256,7 @@ export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): Temp
                 </button>
                 <button
                   type="button"
-                  class="foh-btn foh-btn-xs btn-notch-eq"
+                  class="sbus-btn sbus-btn-xs btn-notch-eq"
                   @click=${() => props.onApplyFeedbackNotch(topActiveRing)}
                 >
                   Notch EQ

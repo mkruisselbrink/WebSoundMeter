@@ -5,7 +5,12 @@
  * Custom element `<wsm-mixer-watch-modal>` hosting the Mixer Input Watch dialog.
  */
 
-import { StoreSubscriptionController, fohControlsCss, fohPanelsCss, fohTokensCss } from '@foh/ui';
+import {
+  StoreSubscriptionController,
+  sbusControlsCss,
+  sbusPanelsCss,
+  sbusTokensCss,
+} from 'stagebus/ui';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { SourceStore } from '../sources/source-store.js';
@@ -18,9 +23,9 @@ import type { WorkspaceLayoutController } from './workspace-store.js';
 /** Modal web component for Mixer Input Watch routing, patch presets, and channel LEDs. */
 export class WsmMixerWatchModal extends LitElement {
   static styles = [
-    fohTokensCss,
-    fohControlsCss,
-    fohPanelsCss,
+    sbusTokensCss,
+    sbusControlsCss,
+    sbusPanelsCss,
     css`
       :host {
         display: contents;
@@ -79,7 +84,7 @@ export class WsmMixerWatchModal extends LitElement {
         border-radius: 999px;
         background: #1e293b;
         color: #94a3b8;
-        font-family: var(--_foh-font-mono, monospace);
+        font-family: var(--_sbus-font-mono, monospace);
         white-space: nowrap;
       }
 
@@ -169,7 +174,7 @@ export class WsmMixerWatchModal extends LitElement {
         color: #94a3b8;
         width: 34px;
         flex-shrink: 0;
-        font-family: var(--_foh-font-mono, monospace);
+        font-family: var(--_sbus-font-mono, monospace);
         cursor: pointer;
       }
 

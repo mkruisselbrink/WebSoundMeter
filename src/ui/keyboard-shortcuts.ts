@@ -9,7 +9,7 @@ import {
   dispatchKeyboardShortcut,
   isEditableShortcutTarget,
   type ShortcutEventLike,
-} from '@foh/ui';
+} from 'stagebus/ui';
 
 /** Action callbacks invoked by global keyboard shortcuts. */
 export interface AppShortcutActions {

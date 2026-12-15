@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Local Browser Session & Acoustic Library Persistence (`IndexedDB` v3) backed by `@foh/state`.
+ * Local Browser Session & Acoustic Library Persistence (`IndexedDB` v3) backed by `stagebus/state`.
  */
 
-import { IdbRepository } from '@foh/state';
+import { IdbRepository } from 'stagebus/state';
 import { SplHistoryCheckpoint } from '../dsp/spl-history.js';
 import { EqualizerSourceConfig } from './eq-source.js';
 import {

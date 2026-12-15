@@ -5,7 +5,7 @@
  * Tuning mode sidebar template combining the source tree, active inspector, and ring log.
  */
 
-import { renderEntityTreeSection } from '@foh/ui';
+import { renderEntityTreeSection } from 'stagebus/ui';
 import { html, nothing, TemplateResult } from 'lit';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import { SourceData } from '../sources/source-data.js';
@@ -32,7 +32,7 @@ export interface SidebarViewProps {
 export function renderSidebar(props: SidebarViewProps): TemplateResult {
   return html`
     <aside class="sidebar" data-doc-region="tuning-sidebar">
-      <div class="foh-form-section" data-doc-region="sources-card">
+      <div class="sbus-form-section" data-doc-region="sources-card">
         ${renderEntityTreeSection({
           title: `Sources (${props.allSources.length})`,
           listTestId: 'source-list',
@@ -41,7 +41,7 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
               props.onAddLiveSource
                 ? html`
                     <button
-                      class="foh-btn foh-btn-xs"
+                      class="sbus-btn sbus-btn-xs"
                       data-testid="btn-add-meas"
                       title="Add Simultaneous Live Measurement Source (M)"
                       @click=${props.onAddLiveSource}
@@ -52,7 +52,7 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
                 : nothing
             }
             <button
-              class="foh-btn foh-btn-xs"
+              class="sbus-btn sbus-btn-xs"
               data-testid="btn-add-eq"
               title="Add Virtual Parametric EQ & Crossover Source"
               @click=${props.onAddEqSource}
@@ -60,7 +60,7 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
               + EQ
             </button>
             <button
-              class="foh-btn foh-btn-xs"
+              class="sbus-btn sbus-btn-xs"
               data-testid="btn-add-union"
               title="Add Math / Union Source"
               @click=${props.onAddUnionSource}
@@ -91,7 +91,9 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
                           input.value = '';
                         }}
                       />
-                      <span class="foh-btn foh-btn-xs" data-testid="btn-import-frd"> + .FRD </span>
+                      <span class="sbus-btn sbus-btn-xs" data-testid="btn-import-frd">
+                        + .FRD
+                      </span>
                     </label>
                   `
                 : nothing

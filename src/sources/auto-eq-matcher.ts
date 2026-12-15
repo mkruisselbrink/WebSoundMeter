@@ -12,7 +12,7 @@ import {
   DSP_REFERENCE_SAMPLE_RATE_HZ,
   computeBiquadCoefficients,
   evaluateBiquadComplexResponse,
-} from '@foh/dsp';
+} from 'stagebus/dsp';
 import { DetectedFeedbackTrack, MAX_RING_LOG_ENTRIES } from '../dsp/feedback-detector.js';
 import {
   EqualizerSourceConfig,

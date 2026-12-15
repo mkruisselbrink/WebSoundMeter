@@ -7,11 +7,11 @@
 
 import {
   StoreSubscriptionController,
-  fohControlsCss,
-  fohPanelsCss,
-  fohPopoverCss,
-  fohTokensCss,
-} from '@foh/ui';
+  sbusControlsCss,
+  sbusPanelsCss,
+  sbusPopoverCss,
+  sbusTokensCss,
+} from 'stagebus/ui';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import {
@@ -30,10 +30,10 @@ import type { WorkspaceLayoutController } from './workspace-store.js';
 /** Tuning mode sidebar web component managing source selection and active property inspection. */
 export class WsmTuningSidebar extends LitElement {
   static styles = [
-    fohTokensCss,
-    fohControlsCss,
-    fohPanelsCss,
-    fohPopoverCss,
+    sbusTokensCss,
+    sbusControlsCss,
+    sbusPanelsCss,
+    sbusPopoverCss,
     wsmShowAndRingLogCss,
     css`
       :host {
@@ -52,8 +52,8 @@ export class WsmTuningSidebar extends LitElement {
         width: 340px;
         flex: 1;
         min-height: 0;
-        background: var(--_foh-bg-header, #0f172a);
-        border-left: 1px solid var(--_foh-border-subtle, #1e293b);
+        background: var(--_sbus-bg-header, #0f172a);
+        border-left: 1px solid var(--_sbus-border-subtle, #1e293b);
         display: flex;
         flex-direction: column;
         overflow-y: auto;
@@ -74,7 +74,7 @@ export class WsmTuningSidebar extends LitElement {
         background: #0f172a;
         border: 1px solid #1e293b;
         border-radius: 5px;
-        font-family: var(--_foh-font-mono, monospace);
+        font-family: var(--_sbus-font-mono, monospace);
         font-size: 10px;
         font-variant-numeric: tabular-nums;
       }

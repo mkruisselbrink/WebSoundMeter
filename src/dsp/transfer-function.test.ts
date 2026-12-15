@@ -7,7 +7,7 @@ import {
   Radix2FFT,
   computeBiquadCoefficients,
   evaluateBiquadComplexResponse,
-} from '@foh/dsp';
+} from 'stagebus/dsp';
 import { describe, expect, it } from 'vitest';
 import { TransferFunctionAnalyzer } from './transfer-function.js';
 

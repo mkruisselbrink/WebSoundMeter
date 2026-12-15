@@ -5,7 +5,7 @@
  * Lit header toolbar template and props for `<chart-panel>` plot, RTA, coherence, and SPL controls.
  */
 
-import type { CoherenceBlankingMode } from '@foh/charts';
+import type { CoherenceBlankingMode } from 'stagebus/charts';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { SplHistoryTraceMode, SplHistoryWindowSec } from '../dsp/spl-history.js';
 import { PLOT_METADATA, type PlotType } from './plot-types.js';

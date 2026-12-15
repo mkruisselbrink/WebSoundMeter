@@ -8,7 +8,7 @@
  * without requiring Web Worker globals or timers.
  */
 
-import { parseCalibrationFile } from '@foh/acoustics';
+import { parseCalibrationFile } from 'stagebus/acoustics';
 import {
   INTERNAL_LOOPBACK_SLOT_INDEX,
   MIXER_CAPTURE_TAP_SLOTS,

@@ -14,7 +14,7 @@ import {
   renderPlayIconSvg,
   renderStopSquareIconSvg,
   syncAnchoredPopoverToggle,
-} from '@foh/ui';
+} from 'stagebus/ui';
 import { html, nothing, TemplateResult } from 'lit';
 import { AudioDeviceOption } from '../../audio/audio-engine.js';
 import { InputSourceMode } from '../../dsp/dsp.worker.js';
@@ -83,17 +83,17 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
   const autoReleaseVal = props.autoReleaseMinutes ?? DEFAULT_AUTO_RELEASE_MINUTES;
   const pauseVariantClass = props.isPaused
     ? props.isHardwareDisconnected
-      ? 'foh-tb-standby'
-      : 'foh-tb-paused'
+      ? 'sbus-tb-standby'
+      : 'sbus-tb-paused'
     : '';
 
   return html`
-    <div class="foh-topbar-zone" role="group" aria-label="Audio Input and Reference">
+    <div class="sbus-topbar-zone" role="group" aria-label="Audio Input and Reference">
       ${
         props.audioInputMode === 'hardware'
           ? html`
               <div
-                class="foh-split-pill wsm-transport-split"
+                class="sbus-split-pill wsm-transport-split"
                 role="group"
                 aria-label="Hardware Capture Transport"
               >
@@ -115,7 +115,7 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
                   @click=${props.onTogglePause}
                 >
                   ${props.isPaused ? renderPlayIconSvg() : renderPauseIconSvg()}
-                  <span class=${props.isPaused ? 'foh-hide-below-narrow' : 'foh-hide-below-wide'}
+                  <span class=${props.isPaused ? 'sbus-hide-below-narrow' : 'sbus-hide-below-wide'}
                     >${props.isPaused ? 'Resume' : 'Pause'}</span
                   >
                 </button>
@@ -142,12 +142,12 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
                 data-testid="btn-pause"
                 aria-pressed=${String(props.isPaused)}
                 aria-label="Pause or resume live measurement"
-                class="foh-tb-pill wsm-pause-pill ${props.isPaused ? 'foh-tb-paused' : ''}"
+                class="sbus-tb-pill wsm-pause-pill ${props.isPaused ? 'sbus-tb-paused' : ''}"
                 title="Pause / Resume Live Measurement (Space)"
                 @click=${props.onTogglePause}
               >
                 ${props.isPaused ? renderPlayIconSvg() : renderPauseIconSvg()}
-                <span class=${props.isPaused ? 'foh-hide-below-narrow' : 'foh-hide-below-wide'}
+                <span class=${props.isPaused ? 'sbus-hide-below-narrow' : 'sbus-hide-below-wide'}
                   >${props.isPaused ? 'Resume' : 'Pause'}</span
                 >
               </button>
@@ -156,7 +156,7 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
 
       <button
         type="button"
-        class="foh-tb-pill wsm-io-pill"
+        class="sbus-tb-pill wsm-io-pill"
         data-testid="btn-io-popover"
         data-popover-trigger="wsm-io-popover"
         popovertarget="wsm-io-popover"
@@ -164,22 +164,22 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
         title="Configure Audio Input Source & Global Reference Channel"
       >
         ${renderAudioInterfaceIconSvg()}
-        <span class="foh-pill-val">${summaryText}</span>
+        <span class="sbus-pill-val">${summaryText}</span>
         ${renderChevronDownSvg()}
       </button>
 
       <div
         id="wsm-io-popover"
         popover="auto"
-        class="foh-popover"
+        class="sbus-popover"
         data-doc-region="io-popover"
         @toggle=${(ev: Event) => {
           if (props.popoverRoot) syncAnchoredPopoverToggle(ev, props.popoverRoot);
         }}
       >
-        <div class="foh-popover-title">Audio Input &amp; Reference</div>
-        <div class="foh-popover-grid">
-          <div class="foh-popover-row">
+        <div class="sbus-popover-title">Audio Input &amp; Reference</div>
+        <div class="sbus-popover-grid">
+          <div class="sbus-popover-row">
             <label for="wsm-select-input-mode">Audio Input Source</label>
             <select
               id="wsm-select-input-mode"
@@ -217,7 +217,7 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
           ${
             props.audioInputMode === 'hardware'
               ? html`
-                  <div class="foh-popover-row">
+                  <div class="sbus-popover-row">
                     <label
                       for="wsm-select-ref-channel"
                       title="Global dual-FFT reference signal for transfer-function magnitude, phase, coherence, impulse deconvolution, and delay estimation"
@@ -250,7 +250,7 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
                     </select>
                   </div>
 
-                  <div class="foh-popover-row">
+                  <div class="sbus-popover-row">
                     <label
                       for="wsm-select-auto-release"
                       title="Automatically stop and release OS microphone capture if left Paused for this duration"
@@ -284,11 +284,11 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
                     </select>
                   </div>
 
-                  <div class="foh-popover-row">
+                  <div class="sbus-popover-row">
                     <button
                       type="button"
-                      class="foh-tb-pill wsm-popover-full-btn ${
-                        props.isHardwareDisconnected ? 'foh-tb-primary' : ''
+                      class="sbus-tb-pill wsm-popover-full-btn ${
+                        props.isHardwareDisconnected ? 'sbus-tb-primary' : ''
                       }"
                       data-testid="btn-popover-disconnect-hw"
                       @click=${() => {

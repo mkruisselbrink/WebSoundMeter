@@ -5,7 +5,7 @@
  * Root shell CSS styles for `<web-sound-meter-app>`.
  */
 
-import { fohControlsCss, fohTokensCss } from '@foh/ui';
+import { sbusControlsCss, sbusTokensCss } from 'stagebus/ui';
 import { css } from 'lit';
 
 /**
@@ -15,8 +15,8 @@ import { css } from 'lit';
  * `<wsm-show-sidebar>`, `<wsm-mobile-show-deck>`, and `<wsm-mixer-watch-modal>`.
  */
 export const appShellStyles = [
-  fohTokensCss,
-  fohControlsCss,
+  sbusTokensCss,
+  sbusControlsCss,
   css`
     :host {
       display: flex;
@@ -24,9 +24,9 @@ export const appShellStyles = [
       width: 100%;
       height: 100%;
       min-height: 0;
-      background: var(--_foh-bg-app, #060911);
-      color: var(--_foh-text-primary, #f8fafc);
-      font-family: var(--_foh-font-sans, system-ui, sans-serif);
+      background: var(--_sbus-bg-app, #060911);
+      color: var(--_sbus-text-primary, #f8fafc);
+      font-family: var(--_sbus-font-sans, system-ui, sans-serif);
       overflow: hidden;
       box-sizing: border-box;
     }

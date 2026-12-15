@@ -6,15 +6,15 @@
  */
 
 import {
-  FOH_GITHUB_ISSUES_URL,
-  FOH_GITHUB_REPO_URL,
-  FOH_GITHUB_TUTORIALS_URL,
+  SBUS_GITHUB_ISSUES_URL,
+  SBUS_GITHUB_REPO_URL,
+  SBUS_GITHUB_TUTORIALS_URL,
   type HelpResourceLink,
   type HelpShortcutItem,
-} from '@foh/ui';
+} from 'stagebus/ui';
 
 /** Canonical URL to the WebSoundMeter user and controls guide. */
-export const WSM_USER_GUIDE_URL = `${FOH_GITHUB_REPO_URL}/blob/main/apps/WebSoundMeter/docs/user-guide.md`;
+export const WSM_USER_GUIDE_URL = `${SBUS_GITHUB_REPO_URL}/blob/main/apps/WebSoundMeter/docs/user-guide.md`;
 
 /** Brief overview copy displayed at the top of the Help dialog. */
 export const WSM_HELP_SUMMARY =
@@ -35,19 +35,19 @@ export const WSM_HELP_RESOURCES: readonly HelpResourceLink[] = [
     title: 'Step-by-Step FOH Tutorials',
     description:
       'Illustrated walkthroughs for audio interface cabling, mic calibration, PA time alignment, and feedback ring-out.',
-    href: FOH_GITHUB_TUTORIALS_URL,
+    href: SBUS_GITHUB_TUTORIALS_URL,
   },
   {
     title: 'Report a Bug / Request Feature',
     description:
       'File an issue, report audio hardware or browser quirks, or request features on GitHub Issues.',
-    href: FOH_GITHUB_ISSUES_URL,
+    href: SBUS_GITHUB_ISSUES_URL,
     testId: 'help-link-issues',
   },
   {
     title: 'GitHub Source Repository',
     description: 'Browse, fork, or self-host the WebSoundTools TypeScript monorepo (MIT).',
-    href: FOH_GITHUB_REPO_URL,
+    href: SBUS_GITHUB_REPO_URL,
     testId: 'help-link-source',
   },
 ];

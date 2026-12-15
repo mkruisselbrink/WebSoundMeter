@@ -9,7 +9,7 @@
  *  - Closed-loop Reference (M/R) loop-location tagging & optional Playback Stem Veto
  */
 
-import { smoothMagnitudeOctave } from '@foh/dsp';
+import { smoothMagnitudeOctave } from 'stagebus/dsp';
 
 /** Maximum concurrent active feedback tracks retained per measurement slot. */
 export const MAX_ACTIVE_TRACKS_PER_SLOT = 6;

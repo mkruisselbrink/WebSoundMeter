@@ -6,8 +6,8 @@
  * Math Unions, undo/redo history, and IndexedDB persistence.
  */
 
-import { BiquadSpec } from '@foh/dsp';
-import { ReactiveUndoStore } from '@foh/state';
+import { BiquadSpec } from 'stagebus/dsp';
+import { ReactiveUndoStore } from 'stagebus/state';
 import { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import { applyFeedbackNotchToEqList, synthesizeRoomMatchEqBands } from './auto-eq-matcher.js';
 import { DerivedSourceEvaluator } from './derived-source-evaluator.js';

@@ -5,7 +5,7 @@
  * Workspace session snapshot serialization and hydration (`localStorage`).
  */
 
-import { type StorageLike, readStorageJson, writeStorageJson } from '@foh/state';
+import { type StorageLike, readStorageJson, writeStorageJson } from 'stagebus/state';
 import { createDefaultLiveSlot } from '../audio/audio-engine.js';
 import { PlotType } from '../charts/plot-types.js';
 import { DEFAULT_MEASUREMENT_CONFIG, MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';

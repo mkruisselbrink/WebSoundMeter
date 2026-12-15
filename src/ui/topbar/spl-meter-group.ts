@@ -9,7 +9,7 @@ import {
   type PopoverParentRootLike,
   renderChevronDownSvg,
   syncAnchoredPopoverToggle,
-} from '@foh/ui';
+} from 'stagebus/ui';
 import { html, TemplateResult } from 'lit';
 import { DEFAULT_SPL_ALERT_THRESHOLDS, SplAlertThresholds } from '../../dsp/spl-history.js';
 import {
@@ -80,15 +80,15 @@ export function renderSplConfigPopover(
     <div
       id="wsm-spl-popover"
       popover="auto"
-      class="foh-popover"
+      class="sbus-popover"
       data-doc-region="spl-popover"
       @toggle=${(ev: Event) => {
         if (props.popoverRoot) syncAnchoredPopoverToggle(ev, props.popoverRoot);
       }}
     >
-      <div class="foh-popover-title">SPL Meter Configuration</div>
-      <div class="foh-popover-grid">
-        <div class="foh-popover-row">
+      <div class="sbus-popover-title">SPL Meter Configuration</div>
+      <div class="sbus-popover-grid">
+        <div class="sbus-popover-row">
           <label for="wsm-select-spl-weighting">Frequency Weighting</label>
           <select
             id="wsm-select-spl-weighting"
@@ -107,7 +107,7 @@ export function renderSplConfigPopover(
           </select>
         </div>
 
-        <div class="foh-popover-row">
+        <div class="sbus-popover-row">
           <label for="wsm-select-spl-time">Integration Time</label>
           <select
             id="wsm-select-spl-time"
@@ -151,10 +151,10 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
 
   const alertClass = isLimit ? 'alert-limit' : isWarn ? 'alert-warn' : '';
   const showStatusBadge = isLimit
-    ? html`<span class="foh-lcd-badge limit" data-testid="spl-status-badge">◆ LIMIT</span>`
+    ? html`<span class="sbus-lcd-badge limit" data-testid="spl-status-badge">◆ LIMIT</span>`
     : isWarn
-      ? html`<span class="foh-lcd-badge warn" data-testid="spl-status-badge">▲ WARN</span>`
-      : html`<span class="foh-lcd-badge ok" data-testid="spl-status-badge">● OK</span>`;
+      ? html`<span class="sbus-lcd-badge warn" data-testid="spl-status-badge">▲ WARN</span>`
+      : html`<span class="sbus-lcd-badge ok" data-testid="spl-status-badge">● OK</span>`;
 
   const laeq1m = rolling ? rolling.leq1m.A : currentLeq;
   const laeq15m = rolling ? rolling.leq15m.A : currentLeq;
@@ -166,14 +166,14 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
 
   return html`
     <div
-      class="foh-lcd ${alertClass}"
+      class="sbus-lcd ${alertClass}"
       data-testid="spl-meter-bar"
       role="group"
       aria-label="Broadband SPL Meter"
     >
       <button
         type="button"
-        class="foh-lcd-trigger"
+        class="sbus-lcd-trigger"
         data-testid="btn-spl-popover"
         data-popover-trigger="wsm-spl-popover"
         popovertarget="wsm-spl-popover"
@@ -185,47 +185,49 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
         ${renderChevronDownSvg()}
       </button>
 
-      <span class="foh-lcd-primary" data-testid="spl-main-value"
+      <span class="sbus-lcd-primary" data-testid="spl-main-value"
         >${currentSpl.toFixed(1)} dB${props.splWeighting}</span
       >
 
       ${
         props.workspaceMode === 'show'
           ? html`
-              <span class="foh-lcd-sep foh-hide-below-medium" aria-hidden="true"></span>
+              <span class="sbus-lcd-sep sbus-hide-below-medium" aria-hidden="true"></span>
               <div class="spl-show-inline" data-testid="spl-show-compliance-metrics">
-                <span class="foh-lcd-kv foh-hide-below-full">
-                  <span class="foh-lcd-k">LAeq1m</span>
-                  <span class="foh-lcd-v" style="inline-size:5.2ch">${laeq1m.toFixed(1)}</span>
+                <span class="sbus-lcd-kv sbus-hide-below-full">
+                  <span class="sbus-lcd-k">LAeq1m</span>
+                  <span class="sbus-lcd-v" style="inline-size:5.2ch">${laeq1m.toFixed(1)}</span>
                 </span>
-                <span class="foh-lcd-kv foh-hide-below-medium">
-                  <span class="foh-lcd-k">LAeq15</span>
-                  <span class="foh-lcd-v" style="inline-size:8.6ch"
+                <span class="sbus-lcd-kv sbus-hide-below-medium">
+                  <span class="sbus-lcd-k">LAeq15</span>
+                  <span class="sbus-lcd-v" style="inline-size:8.6ch"
                     >${laeq15m.toFixed(1)}/${thresholds.limitDb.toFixed(0)}</span
                   >
                 </span>
-                <span class="foh-lcd-kv foh-hide-below-full">
-                  <span class="foh-lcd-k">LC−LA</span>
-                  <span class="foh-lcd-v" style="inline-size:7.4ch"
+                <span class="sbus-lcd-kv sbus-hide-below-full">
+                  <span class="sbus-lcd-k">LC−LA</span>
+                  <span class="sbus-lcd-v" style="inline-size:7.4ch"
                     >${cMinusA >= 0 ? '+' : ''}${cMinusA.toFixed(1)}dB</span
                   >
                 </span>
-                <span class="foh-lcd-kv foh-hide-below-xlarge">
-                  <span class="foh-lcd-k">Pk</span>
-                  <span class="foh-lcd-v" style="inline-size:5.2ch">${currentPeak.toFixed(1)}</span>
+                <span class="sbus-lcd-kv sbus-hide-below-xlarge">
+                  <span class="sbus-lcd-k">Pk</span>
+                  <span class="sbus-lcd-v" style="inline-size:5.2ch"
+                    >${currentPeak.toFixed(1)}</span
+                  >
                 </span>
                 ${showStatusBadge}
               </div>
             `
           : html`
-              <span class="foh-lcd-sep foh-hide-below-full" aria-hidden="true"></span>
-              <span class="foh-lcd-kv foh-hide-below-full">
-                <span class="foh-lcd-k">Leq</span>
-                <span class="foh-lcd-v" style="inline-size:5.2ch">${currentLeq.toFixed(1)}</span>
+              <span class="sbus-lcd-sep sbus-hide-below-full" aria-hidden="true"></span>
+              <span class="sbus-lcd-kv sbus-hide-below-full">
+                <span class="sbus-lcd-k">Leq</span>
+                <span class="sbus-lcd-v" style="inline-size:5.2ch">${currentLeq.toFixed(1)}</span>
               </span>
-              <span class="foh-lcd-kv foh-hide-below-full">
-                <span class="foh-lcd-k">Pk</span>
-                <span class="foh-lcd-v" style="inline-size:5.2ch">${currentPeak.toFixed(1)}</span>
+              <span class="sbus-lcd-kv sbus-hide-below-full">
+                <span class="sbus-lcd-k">Pk</span>
+                <span class="sbus-lcd-v" style="inline-size:5.2ch">${currentPeak.toFixed(1)}</span>
               </span>
             `
       }

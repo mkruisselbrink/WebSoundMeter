@@ -5,8 +5,8 @@
  * Property inspector template for Virtual Parametric EQ & Crossover sources.
  */
 
-import type { BiquadSpec, ParametricEqBand } from '@foh/dsp';
-import { renderDspChainEditor } from '@foh/ui';
+import type { BiquadSpec, ParametricEqBand } from 'stagebus/dsp';
+import { renderDspChainEditor } from 'stagebus/audio-ui';
 import { html, nothing, TemplateResult } from 'lit';
 import {
   EqualizerSourceConfig,
@@ -36,13 +36,13 @@ export function renderEqInspector(
   const dsp = resolveEqDspConfig(eq);
 
   return html`
-    <div class="foh-form-section" data-testid="inspector-eq-source" data-doc-region="eq-inspector">
-      <div class="foh-form-section-title">
+    <div class="sbus-form-section" data-testid="inspector-eq-source" data-doc-region="eq-inspector">
+      <div class="sbus-form-section-title">
         <span>${eq.name}</span>
         <div style="display:flex;gap:4px;">
           <button
             type="button"
-            class="foh-btn foh-btn-xs foh-btn-accent"
+            class="sbus-btn sbus-btn-xs sbus-btn-accent"
             data-testid="btn-auto-flatten-eq"
             title="Synthesize subtractive parametric EQ bands for broad resonances on the target trace"
             @click=${() => handlers.onAutoFlatten(eq.id)}
@@ -54,7 +54,7 @@ export function renderEqInspector(
               ? html`
                   <button
                     type="button"
-                    class="foh-btn foh-btn-xs foh-btn-danger"
+                    class="sbus-btn sbus-btn-xs sbus-btn-danger"
                     @click=${() => handlers.onDelete?.(eq.id)}
                   >
                     Delete
@@ -65,8 +65,8 @@ export function renderEqInspector(
         </div>
       </div>
 
-      <div class="foh-field-row" style="margin-bottom:8px;">
-        <label class="foh-field-label" for="wsm-eq-target-source">
+      <div class="sbus-field-row" style="margin-bottom:8px;">
+        <label class="sbus-field-label" for="wsm-eq-target-source">
           Apply Virtual EQ To Source
         </label>
         <select

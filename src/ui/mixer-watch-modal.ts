@@ -139,7 +139,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
   };
 
   return html`
-    <foh-modal
+    <sbus-modal
       class="mixer-watch-modal-host"
       .open=${props.open}
       modalTitle="Mixer Input Watch & Patch Presets"
@@ -197,8 +197,8 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
         }
 
         <!-- 2. Audio Device & Named Patch Preset Controls -->
-        <div class="foh-xy-grid" style="margin-top:4px;">
-          <div class="foh-mini-field">
+        <div class="sbus-xy-grid" style="margin-top:4px;">
+          <div class="sbus-mini-field">
             <label for="wsm-mixer-watch-device">Mixer Audio Interface</label>
             <select
               id="wsm-mixer-watch-device"
@@ -243,7 +243,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
             </select>
           </div>
 
-          <div class="foh-mini-field">
+          <div class="sbus-mini-field">
             <label for="wsm-mixer-watch-preset">Saved Input Patch Preset</label>
             <div style="display:flex;gap:4px;">
               <select
@@ -279,7 +279,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
                   ? html`
                       <button
                         type="button"
-                        class="foh-btn foh-btn-xs"
+                        class="sbus-btn sbus-btn-xs"
                         title="Save current channel names & settings back into '${activeProfile.name}'"
                         @click=${props.onUpdateActivePreset}
                       >
@@ -287,7 +287,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
                       </button>
                       <button
                         type="button"
-                        class="foh-btn foh-btn-xs foh-btn-danger"
+                        class="sbus-btn sbus-btn-xs sbus-btn-danger"
                         title="Delete preset '${activeProfile.name}'"
                         @click=${props.onDeleteActivePreset}
                       >
@@ -300,7 +300,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
           </div>
 
           <!-- Save New Patch Preset Form -->
-          <div class="foh-mini-field full-width">
+          <div class="sbus-mini-field full-width">
             <form
               class="mixer-preset-save-form"
               aria-label="Save New Mixer Input Patch Preset"
@@ -340,7 +340,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
               />
               <button
                 type="submit"
-                class="foh-btn foh-btn-primary"
+                class="sbus-btn sbus-btn-primary"
                 data-testid="btn-save-mixer-preset"
               >
                 Save Preset
@@ -349,7 +349,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
           </div>
 
           <!-- 3. Console USB Tap Point, Mix Bus Reference & Sensitivity -->
-          <div class="foh-mini-field">
+          <div class="sbus-mini-field">
             <label for="wsm-mixer-tap-mode">Console USB Tap Point</label>
             <select
               id="wsm-mixer-tap-mode"
@@ -366,7 +366,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
             </select>
           </div>
 
-          <div class="foh-mini-field">
+          <div class="sbus-mini-field">
             <label for="wsm-mixer-bus-ch">Console Mix / Wedge Bus Ref</label>
             <select
               id="wsm-mixer-bus-ch"
@@ -403,7 +403,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
             </select>
           </div>
 
-          <div class="foh-mini-field full-width">
+          <div class="sbus-mini-field full-width">
             <label for="wsm-mixer-sensitivity">Stage Input Watch Sensitivity</label>
             <select
               id="wsm-mixer-sensitivity"
@@ -433,21 +433,21 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
           <div class="mixer-batch-btns">
             <button
               type="button"
-              class="foh-btn foh-btn-xs"
+              class="sbus-btn sbus-btn-xs"
               @click=${() => applyBatchSelection((i) => i < 4)}
             >
               Ch 1–4
             </button>
             <button
               type="button"
-              class="foh-btn foh-btn-xs"
+              class="sbus-btn sbus-btn-xs"
               @click=${() => applyBatchSelection((i) => i < 16)}
             >
               Ch 1–16
             </button>
             <button
               type="button"
-              class="foh-btn foh-btn-xs"
+              class="sbus-btn sbus-btn-xs"
               title="Enable channels currently showing audio above -58 dBFS"
               @click=${() => applyBatchSelection((i) => (channelLevelsDbFs[i] ?? -120) > -58)}
             >
@@ -455,7 +455,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
             </button>
             <button
               type="button"
-              class="foh-btn foh-btn-xs"
+              class="sbus-btn sbus-btn-xs"
               @click=${() => applyBatchSelection(() => false)}
             >
               Clear
@@ -489,7 +489,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
                   class="mixer-ch-led ${isHot ? 'hot' : isSignal ? 'sig' : ''}"
                   title=${isSignal ? `${db.toFixed(1)} dBFS` : 'Silent'}
                 ></span>
-                <label for=${nameId} class="foh-sr-only"> Channel ${idx + 1} Label </label>
+                <label for=${nameId} class="sbus-sr-only"> Channel ${idx + 1} Label </label>
                 <input
                   type="text"
                   id=${nameId}
@@ -516,6 +516,6 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
           })}
         </div>
       </div>
-    </foh-modal>
+    </sbus-modal>
   `;
 }
