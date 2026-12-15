@@ -69,7 +69,9 @@ export function renderSplCalibratorPopover(params: {
           style="display:flex;justify-content:space-between;padding:4px 7px;background:var(--_sbus-bg-input);border:1px solid var(--_sbus-border-subtle);border-radius:var(--_sbus-radius-sm,3px);font-family:var(--_sbus-font-mono,monospace);font-size:10.5px;"
         >
           <span style="color:var(--_sbus-text-muted);">Live (${curve}·Fast)</span>
-          <strong style="color:${hasSignal ? 'var(--_sbus-accent-bright)' : 'var(--_sbus-text-muted)'};">
+          <strong
+            style="color:${hasSignal ? 'var(--_sbus-accent-bright)' : 'var(--_sbus-text-muted)'};"
+          >
             ${
               hasSignal
                 ? `${currentFastDb.toFixed(1)} dB${curve} (${uncalDb.toFixed(1)} dBFS)`
