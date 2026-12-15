@@ -37,7 +37,7 @@ const WSM_MANIFEST_GROUPS: readonly ManifestScreenshotGroup[] = [
     outRelDir: 'public/screenshots',
     entries: [
       {
-        sourceRelPath: 'docs/images/01-pa-tuning-and-transfer-function.png',
+        sourceRelPath: 'docs/images/01-tuning-workspace-overview.png',
         destFileName: '01-pa-tuning-and-transfer-function.png',
       },
       {
@@ -49,7 +49,7 @@ const WSM_MANIFEST_GROUPS: readonly ManifestScreenshotGroup[] = [
         destFileName: '03-live-show-spl-and-feedback.png',
       },
       {
-        sourceRelPath: 'docs/images/07-mobile-show-handheld.png',
+        sourceRelPath: 'docs/images/07-mobile-show-handheld-deck.png',
         destFileName: '04-mobile-live-show-deck.png',
         width: 390,
         height: 844,
@@ -98,14 +98,10 @@ function startPreviewServer(port: number): Promise<ChildProcess> {
   });
 }
 
-function cleanGeneratedPngDirs(repoRoot: string): void {
-  const dirs = [path.join(repoRoot, 'docs/images'), path.join(repoRoot, 'docs/tutorials/images')];
-  for (const dir of dirs) {
-    if (!fs.existsSync(dir)) continue;
-    for (const file of fs.readdirSync(dir)) {
-      if (file.endsWith('.png')) {
-        fs.unlinkSync(path.join(dir, file));
-      }
+function cleanGeneratedPngs(specs: readonly { readonly outputAbsPath: string }[]): void {
+  for (const spec of specs) {
+    if (fs.existsSync(spec.outputAbsPath)) {
+      fs.unlinkSync(spec.outputAbsPath);
     }
   }
 }
@@ -126,17 +122,25 @@ function writeSyntheticPredictedFrd(tmpDir: string): string {
 }
 
 export async function runScreenshotGeneration(): Promise<void> {
-  const specs = parseAllMarkdownScreenshotSpecs(REPO_ROOT, { includeDirs: ['docs'] });
+  const allSpecs = parseAllMarkdownScreenshotSpecs(REPO_ROOT, { includeDirs: ['docs'] });
+  const specs = allSpecs.filter((s) => !s.app || s.app === 'wsm');
   const specScenes = new Set(specs.map((s) => s.scene).filter((s): s is string => Boolean(s)));
   for (const s of specScenes) {
     if (!ALL_REGISTERED_SCENE_IDS.has(s)) {
       throw new Error(`Unknown scene "${s}" in Markdown <!-- screenshot --> spec`);
     }
   }
-  console.log(`Parsed and verified ${specs.length} Markdown <!-- screenshot --> specs.`);
+  for (const reg of ALL_REGISTERED_SCENE_IDS) {
+    if (!specScenes.has(reg)) {
+      throw new Error(`Registered scene "${reg}" has no Markdown <!-- screenshot --> spec`);
+    }
+  }
+  console.log(
+    `Parsed and verified ${specs.length} WebSoundMeter Markdown <!-- screenshot --> specs (${allSpecs.length - specs.length} external-app specs skipped).`,
+  );
   const capturer = createSceneCapturer(specs);
 
-  cleanGeneratedPngDirs(REPO_ROOT);
+  cleanGeneratedPngs(specs);
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wsm-screenshots-'));
   const exportedFrdPath = writeSyntheticPredictedFrd(tmpDir);
   console.log('Starting Vite preview server for WebSoundMeter...');

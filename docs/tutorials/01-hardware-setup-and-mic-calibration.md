@@ -212,7 +212,7 @@ annotations:
     label: "Open SPL Calibrator"
     placement: left
   - badge: 2
-    target: "[data-doc-region='cal-popover'] .foh-popover-actions"
+    target: "[data-doc-region='cal-popover'] .sbus-popover-actions"
     label: "1-Click 94 / 114 dB Pistonphone"
     placement: bottom
 -->

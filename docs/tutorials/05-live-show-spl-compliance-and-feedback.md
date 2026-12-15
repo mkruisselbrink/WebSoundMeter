@@ -83,7 +83,7 @@ regions: [topbar, chart-0, sources-card, eq-inspector]
 description: Auto-generated per-culprit Virtual EQ cheat-sheet in Tuning mode displaying the narrowband surgical peaking notch frequency, gain cut, and Q to copy to the mixing console.
 annotations:
   - badge: 1
-    target: "[data-testid='inspector-eq-source'] .foh-form-section-title"
+    target: "[data-testid='inspector-eq-source'] .sbus-form-section-title"
     label: "Per-Culprit Notch Cheat-Sheet"
     placement: left
   - badge: 2
@@ -182,7 +182,7 @@ annotations:
     label: "Open Calibrator"
     placement: top
   - badge: 2
-    target: "[data-doc-region='cal-popover'] .foh-popover-actions"
+    target: "[data-doc-region='cal-popover'] .sbus-popover-actions"
     label: "94 / 114 dB Match"
     placement: bottom
 -->
