@@ -412,7 +412,7 @@ export function renderAdvancedMeasurementSettings(params: {
       class="sbus-mini-field full-width"
       style="margin-top:4px;padding-top:6px;border-top:1px solid var(--_sbus-border-subtle);"
     >
-      <span style="color:#94a3b8;font-weight:600;text-transform:uppercase;">
+      <span style="color:var(--_sbus-text-muted);font-weight:600;text-transform:uppercase;">
         Channel Pre-Filter & Calibration Upload
       </span>
     </div>

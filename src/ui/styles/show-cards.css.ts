@@ -38,17 +38,17 @@ export const wsmShowAndRingLogCss = css`
 
   .sim-banner {
     font-size: 10.5px;
-    color: #94a3b8;
+    color: var(--_sbus-text-muted);
     line-height: 1.35;
     margin-top: 2px;
     padding: 4px 7px;
-    background: #090d16;
-    border-radius: 4px;
-    border-left: 2px solid #38bdf8;
+    background: var(--_sbus-bg-input);
+    border-radius: var(--_sbus-radius-sm, 3px);
+    border-left: 2px solid var(--_sbus-accent-bright);
   }
 
   .label-muted {
-    color: #94a3b8;
+    color: var(--_sbus-text-muted);
     font-size: 10px;
     text-transform: uppercase;
   }
