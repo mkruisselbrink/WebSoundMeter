@@ -64,16 +64,16 @@ export const wsmShowAndRingLogCss = css`
     flex-direction: column;
     gap: 5px;
     padding: 6px 8px;
-    background: #0f172a;
-    border: 1px solid #1e293b;
-    border-radius: 5px;
+    background: var(--_sbus-bg-header);
+    border: 1px solid var(--_sbus-border-subtle);
+    border-radius: var(--_sbus-radius-md, 4px);
     font-size: 12px;
     cursor: pointer;
   }
 
   .show-mic-row.selected {
-    border-color: #38bdf8;
-    background: #172554;
+    border-color: var(--_sbus-accent-bright);
+    background: var(--_sbus-accent-bg);
   }
 
   .show-mic-top {
@@ -87,7 +87,7 @@ export const wsmShowAndRingLogCss = css`
     font-family: var(--_sbus-font-mono, monospace);
     font-variant-numeric: tabular-nums;
     font-size: 11px;
-    color: #38bdf8;
+    color: var(--_sbus-accent-bright);
     font-weight: 600;
   }
 
@@ -124,14 +124,14 @@ export const wsmShowAndRingLogCss = css`
 
   .show-cal-btn,
   .btn-notch-eq {
-    border-color: #38bdf8;
-    color: #38bdf8;
+    border-color: var(--_sbus-accent-bright);
+    color: var(--_sbus-accent-bright);
     flex-shrink: 0;
   }
 
   .empty-ring-log {
     font-size: 11px;
-    color: #64748b;
+    color: var(--_sbus-text-muted);
     padding: 8px 4px;
     text-align: center;
   }
@@ -150,9 +150,9 @@ export const wsmShowAndRingLogCss = css`
     justify-content: space-between;
     gap: 6px;
     padding: 6px 8px;
-    background: #0f172a;
-    border: 1px solid #1e293b;
-    border-radius: 5px;
+    background: var(--_sbus-bg-header);
+    border: 1px solid var(--_sbus-border-subtle);
+    border-radius: var(--_sbus-radius-md, 4px);
     font-size: 11px;
   }
 
@@ -198,25 +198,25 @@ export const wsmShowAndRingLogCss = css`
     display: flex;
     align-items: center;
     gap: 6px;
-    color: #f8fafc;
+    color: var(--_sbus-text-primary);
   }
 
   .ring-iso-tag {
     font-size: 10px;
     padding: 0 4px;
-    border-radius: 3px;
-    background: #1e293b;
-    color: #38bdf8;
+    border-radius: var(--_sbus-radius-sm, 3px);
+    background: var(--_sbus-bg-elevated);
+    color: var(--_sbus-accent-bright);
     font-family: var(--_sbus-font-mono, monospace);
   }
 
   .ring-loop-tag {
     font-size: 9.5px;
     padding: 0 4px;
-    border-radius: 3px;
-    background: rgba(56, 189, 248, 0.14);
-    color: #7dd3fc;
-    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: var(--_sbus-radius-sm, 3px);
+    background: var(--_sbus-info-bg);
+    color: var(--_sbus-info);
+    border: 1px solid var(--_sbus-border-strong);
   }
 
   .ring-culprit-line {

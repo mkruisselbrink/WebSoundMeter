@@ -64,9 +64,9 @@ export class WsmMixerWatchModal extends LitElement {
         justify-content: space-between;
         gap: 8px;
         padding: 8px 10px;
-        background: #162033;
-        border: 1px solid #263554;
-        border-radius: 6px;
+        background: var(--_sbus-bg-elevated);
+        border: 1px solid var(--_sbus-border-card);
+        border-radius: var(--_sbus-radius-md, 4px);
       }
 
       .mixer-watch-enable-group {
@@ -74,16 +74,16 @@ export class WsmMixerWatchModal extends LitElement {
         align-items: center;
         gap: 7px;
         font-size: 12.5px;
-        color: #f8fafc;
+        color: var(--_sbus-text-primary);
       }
 
       .mixer-watch-status-pill {
         font-size: 10.5px;
         font-weight: 600;
         padding: 2px 7px;
-        border-radius: 999px;
-        background: #1e293b;
-        color: #94a3b8;
+        border-radius: var(--_sbus-radius-sm, 3px);
+        background: var(--_sbus-bg-input);
+        color: var(--_sbus-text-muted);
         font-family: var(--_sbus-font-mono, monospace);
         white-space: nowrap;
       }
@@ -108,9 +108,9 @@ export class WsmMixerWatchModal extends LitElement {
         align-items: center;
         gap: 6px;
         padding: 6px 8px;
-        background: #0f172a;
-        border: 1px solid #1e293b;
-        border-radius: 5px;
+        background: var(--_sbus-bg-header);
+        border: 1px solid var(--_sbus-border-subtle);
+        border-radius: var(--_sbus-radius-md, 4px);
       }
 
       .mixer-preset-save-form input[type='text'] {
@@ -125,7 +125,7 @@ export class WsmMixerWatchModal extends LitElement {
         flex-wrap: wrap;
         gap: 6px;
         padding-top: 6px;
-        border-top: 1px solid #1e293b;
+        border-top: 1px solid var(--_sbus-border-subtle);
       }
 
       .mixer-batch-btns {
@@ -141,9 +141,9 @@ export class WsmMixerWatchModal extends LitElement {
         max-height: 280px;
         overflow-y: auto;
         padding: 6px;
-        background: #080d18;
-        border: 1px solid #1e293b;
-        border-radius: 6px;
+        background: var(--_sbus-bg-input);
+        border: 1px solid var(--_sbus-border-subtle);
+        border-radius: var(--_sbus-radius-md, 4px);
       }
 
       @media (max-width: 560px) {
@@ -157,21 +157,21 @@ export class WsmMixerWatchModal extends LitElement {
         align-items: center;
         gap: 6px;
         padding: 4px 6px;
-        border-radius: 4px;
-        background: #0f172a;
-        border: 1px solid #1e293b;
+        border-radius: var(--_sbus-radius-sm, 3px);
+        background: var(--_sbus-bg-header);
+        border: 1px solid var(--_sbus-border-subtle);
         min-width: 0;
       }
 
       .mixer-ch-row.watched {
-        border-color: rgba(16, 185, 129, 0.5);
-        background: rgba(16, 185, 129, 0.08);
+        border-color: var(--_sbus-success);
+        background: var(--_sbus-success-bg);
       }
 
       .mixer-ch-num {
         font-size: 10.5px;
         font-weight: 600;
-        color: #94a3b8;
+        color: var(--_sbus-text-muted);
         width: 34px;
         flex-shrink: 0;
         font-family: var(--_sbus-font-mono, monospace);
@@ -182,8 +182,8 @@ export class WsmMixerWatchModal extends LitElement {
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: #1e293b;
-        border: 1px solid #334155;
+        background: var(--_sbus-bg-elevated);
+        border: 1px solid var(--_sbus-border-strong);
         flex-shrink: 0;
       }
 

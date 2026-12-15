@@ -71,9 +71,9 @@ export class WsmTuningSidebar extends LitElement {
         flex-direction: column;
         gap: 4px;
         padding: 6px 8px;
-        background: #0f172a;
-        border: 1px solid #1e293b;
-        border-radius: 5px;
+        background: var(--_sbus-bg-input);
+        border: 1px solid var(--_sbus-border-subtle);
+        border-radius: var(--_sbus-radius-md, 4px);
         font-family: var(--_sbus-font-mono, monospace);
         font-size: 10px;
         font-variant-numeric: tabular-nums;
@@ -87,14 +87,14 @@ export class WsmTuningSidebar extends LitElement {
       }
 
       .dbfs-meter-label {
-        color: #94a3b8;
+        color: var(--_sbus-text-muted);
         font-weight: 600;
       }
 
       .dbfs-meter-track {
         position: relative;
         height: 6px;
-        background: #1e293b;
+        background: var(--_sbus-bg-elevated);
         border-radius: 3px;
         overflow: hidden;
       }
@@ -110,13 +110,13 @@ export class WsmTuningSidebar extends LitElement {
         top: 0;
         bottom: 0;
         width: 2px;
-        background: #f8fafc;
+        background: var(--_sbus-text-primary);
         opacity: 0.85;
       }
 
       .dbfs-meter-val {
         text-align: right;
-        color: #cbd5e1;
+        color: var(--_sbus-text-secondary);
       }
 
       .dbfs-clip-badge {
@@ -125,8 +125,8 @@ export class WsmTuningSidebar extends LitElement {
         border-radius: 3px;
         font-size: 9px;
         font-weight: 700;
-        background: #1e293b;
-        color: #475569;
+        background: var(--_sbus-bg-elevated);
+        color: var(--_sbus-text-muted);
       }
 
       .dbfs-clip-badge.clip {
@@ -142,9 +142,9 @@ export class WsmTuningSidebar extends LitElement {
         max-height: 160px;
         overflow-y: auto;
         padding: 4px 6px;
-        background: #0f172a;
-        border: 1px solid #1e293b;
-        border-radius: 4px;
+        background: var(--_sbus-bg-input);
+        border: 1px solid var(--_sbus-border-subtle);
+        border-radius: var(--_sbus-radius-sm, 3px);
       }
 
       .union-check-row {
@@ -152,7 +152,7 @@ export class WsmTuningSidebar extends LitElement {
         align-items: center;
         gap: 6px;
         font-size: 11px;
-        color: #e2e8f0;
+        color: var(--_sbus-text-secondary);
         cursor: pointer;
         min-width: 0;
       }

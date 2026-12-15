@@ -60,9 +60,9 @@ export class WsmMobileShowDeck extends LitElement {
         gap: 8px;
         margin: 8px 8px 4px;
         padding: 10px 12px;
-        background: #0b1120;
-        border: 1px solid #1e293b;
-        border-radius: 10px;
+        background: var(--_sbus-bg-panel);
+        border: 1px solid var(--_sbus-border-subtle);
+        border-radius: var(--_sbus-radius-lg, 6px);
         flex-shrink: 0;
       }
 
@@ -97,7 +97,7 @@ export class WsmMobileShowDeck extends LitElement {
         line-height: 1.08;
         font-weight: 800;
         letter-spacing: -0.02em;
-        color: #38bdf8;
+        color: var(--_sbus-accent-bright);
         white-space: nowrap;
       }
 
@@ -149,12 +149,12 @@ export class WsmMobileShowDeck extends LitElement {
         gap: 5px;
         min-block-size: 32px;
         padding: 4px 10px;
-        background: #162033;
-        border: 1px solid #334155;
-        border-radius: 6px;
+        background: var(--_sbus-bg-elevated);
+        border: 1px solid var(--_sbus-border-strong);
+        border-radius: var(--_sbus-radius-md, 4px);
         font-size: 11.5px;
         font-weight: 600;
-        color: #e2e8f0;
+        color: var(--_sbus-text-primary);
         cursor: pointer;
       }
 
@@ -163,7 +163,7 @@ export class WsmMobileShowDeck extends LitElement {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
         padding-top: 7px;
-        border-top: 1px solid #1e293b;
+        border-top: 1px solid var(--_sbus-border-subtle);
         font-family: var(--_sbus-font-mono, monospace);
         font-variant-numeric: tabular-nums;
       }
@@ -268,8 +268,8 @@ export class WsmMobileShowDeck extends LitElement {
       .mobile-show-tablist {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        background: #0b1120;
-        border-top: 1px solid #1e293b;
+        background: var(--_sbus-bg-panel);
+        border-top: 1px solid var(--_sbus-border-subtle);
         padding-inline: max(4px, env(safe-area-inset-left, 0px))
           max(4px, env(safe-area-inset-right, 0px));
         padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
@@ -303,15 +303,15 @@ export class WsmMobileShowDeck extends LitElement {
       }
 
       .mobile-show-tablist > [role='tab'][aria-selected='true'] {
-        color: #38bdf8;
-        background: rgba(56, 189, 248, 0.08);
+        color: var(--_sbus-accent-bright);
+        background: var(--_sbus-accent-bg);
       }
 
       .mobile-show-tablist > [role='tab'][aria-selected='true']::before {
         content: '';
         position: absolute;
         inset: 0 10px auto 10px;
-        border-block-start: 3px solid #38bdf8;
+        border-block-start: 3px solid var(--_sbus-accent-bright);
       }
 
       .mobile-tab-count {
@@ -323,8 +323,8 @@ export class WsmMobileShowDeck extends LitElement {
         border-radius: 999px;
         font-family: var(--_sbus-font-mono, monospace);
         font-size: 10.5px;
-        background: #1e293b;
-        color: #cbd5e1;
+        background: var(--_sbus-bg-elevated);
+        color: var(--_sbus-text-secondary);
       }
 
       .mobile-tab-count.active-ring {
