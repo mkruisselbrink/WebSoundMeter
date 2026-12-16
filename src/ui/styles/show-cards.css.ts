@@ -13,6 +13,12 @@ import { css } from 'lit';
  * and `<wsm-mobile-show-deck>`.
  */
 export const wsmShowAndRingLogCss = css`
+  select {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-inline-end: 26px;
+  }
+
   .source-row-left {
     display: flex;
     align-items: center;
@@ -89,14 +95,51 @@ export const wsmShowAndRingLogCss = css`
     font-size: 11px;
     color: var(--_sbus-accent-bright);
     font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
-  .show-mic-bottom {
+  .show-mic-spl-badge.warn {
+    color: #fbbf24;
+  }
+
+  .show-mic-spl-badge.limit {
+    color: #f87171;
+  }
+
+  .notch-confirm-banner {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 6px;
+    margin-bottom: 6px;
+    padding: 5px 8px;
+    border-radius: var(--_sbus-radius-md, 4px);
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    color: #a7f3d0;
+    font-size: 10.5px;
+    line-height: 1.3;
+  }
+
+  .notch-confirm-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .show-mic-bottom {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
     font-size: 11px;
+  }
+
+  .show-mic-bottom > select {
+    width: 100%;
+    min-width: 0;
   }
 
   .show-gain-cal-controls {
@@ -250,6 +293,14 @@ export const wsmShowAndRingLogCss = css`
     font-size: 10px;
   }
 
+  .ring-source-line {
+    font-size: 10px;
+    margin-top: 1px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   @media (pointer: coarse) {
     .show-mic-row {
       padding: 9px 10px;
@@ -263,6 +314,9 @@ export const wsmShowAndRingLogCss = css`
 
     .show-mini-num input[type='number'] {
       width: 68px;
+      min-block-size: 38px;
+      padding: 6px 8px;
+      font-size: 13px;
     }
 
     .show-cal-btn,

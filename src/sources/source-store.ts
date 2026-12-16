@@ -716,7 +716,7 @@ export class SourceStore {
 
   updateUnionSource(
     unionId: string,
-    partial: Partial<Pick<UnionSourceConfig, 'operation' | 'sourceIds'>>,
+    partial: Partial<Pick<UnionSourceConfig, 'name' | 'operation' | 'sourceIds'>>,
   ): void {
     this.authoredStore.update((s) => ({
       ...s,

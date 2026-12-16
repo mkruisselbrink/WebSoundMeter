@@ -134,16 +134,42 @@ export class WsmMixerWatchModal extends LitElement {
         gap: 4px;
       }
 
+      .mixer-led-legend {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 10px;
+        color: var(--_sbus-text-muted);
+      }
+
+      .mixer-led-legend > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
       .mixer-channel-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 5px 8px;
-        max-height: 280px;
+        max-height: 304px;
         overflow-y: auto;
-        padding: 6px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--_sbus-border-strong, #334155) transparent;
+        padding: 8px 6px;
         background: var(--_sbus-bg-input);
         border: 1px solid var(--_sbus-border-subtle);
         border-radius: var(--_sbus-radius-md, 4px);
+      }
+
+      .mixer-modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--_sbus-border-subtle);
       }
 
       @media (max-width: 560px) {
@@ -172,7 +198,8 @@ export class WsmMixerWatchModal extends LitElement {
         font-size: 10.5px;
         font-weight: 600;
         color: var(--_sbus-text-muted);
-        width: 34px;
+        width: 44px;
+        white-space: nowrap;
         flex-shrink: 0;
         font-family: var(--_sbus-font-mono, monospace);
         cursor: pointer;

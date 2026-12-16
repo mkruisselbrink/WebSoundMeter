@@ -44,6 +44,108 @@ export class ChartPanelElement extends SbusChartPanelBase {
       :host {
         min-height: 190px;
         border-radius: 8px;
+        container-type: inline-size;
+      }
+
+      .chart-header {
+        min-height: 32px;
+        height: auto;
+        padding: 4px 8px;
+        gap: 6px;
+      }
+
+      .header-left select {
+        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .header-center {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+
+      .header-center .label-muted {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .spl-trace-legend {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 3px 10px;
+        background: var(--_sbus-bg-header, #0f172a);
+        border-bottom: 1px solid var(--_sbus-border-subtle, #1e293b);
+        font-family: var(--_sbus-font-mono, monospace);
+        font-size: 10px;
+        color: var(--_sbus-text-muted, #94a3b8);
+      }
+
+      .spl-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+      }
+
+      .spl-legend-swatch {
+        display: inline-block;
+        width: 16px;
+        height: 0;
+        border-top: 2px solid var(--wsm-spl-legend-color, #38bdf8);
+      }
+
+      .spl-legend-swatch.thick {
+        border-top-width: 2.5px;
+      }
+
+      .spl-legend-swatch.dashed {
+        border-top-style: dashed;
+      }
+
+      .spl-legend-swatch.dotted {
+        border-top-style: dotted;
+      }
+
+      .spl-legend-swatch.thin {
+        border-top-width: 1.5px;
+        opacity: 0.72;
+      }
+
+      @container (max-width: 720px) {
+        .header-center {
+          display: none;
+        }
+      }
+
+      @media (pointer: coarse) {
+        .header-center {
+          display: none;
+        }
+      }
+
+      @container (max-width: 520px) {
+        .chart-header {
+          flex-wrap: wrap;
+          row-gap: 4px;
+          overflow-x: visible;
+        }
+
+        .header-left {
+          display: contents;
+        }
+
+        .header-right {
+          margin-left: auto;
+          flex-shrink: 0;
+        }
       }
     `,
   ];
@@ -187,6 +289,7 @@ export class ChartPanelElement extends SbusChartPanelBase {
   }
 
   protected renderHeader(): TemplateResult {
+    const primarySplSource = this.sources.find((s) => s.visible && s.active);
     return renderWsmChartHeader({
       plotType: this.plotType,
       hidePlotTypeSelector: this.hidePlotTypeSelector,
@@ -198,6 +301,7 @@ export class ChartPanelElement extends SbusChartPanelBase {
       splWindowSec: this.splWindowSec,
       splTraceMode: this.splTraceMode,
       showSplThresholds: this.showSplThresholds,
+      splLegendColor: primarySplSource?.color ?? '#38bdf8',
       onPlotTypeChange: this.handlePlotTypeChange,
       onRtaModeChange: (mode) => {
         this.rtaMode = mode;

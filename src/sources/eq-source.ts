@@ -276,19 +276,24 @@ export function computeEqualizerSourceData(
     freqData.coherence.fill(1.0);
   }
 
+  const dsp = resolveEqDspConfig(config);
+  const isMuted = Boolean(dsp.muted);
+
   return {
     id: config.id,
     name: config.name,
     kind: 'eq',
     color: config.color,
     visible: config.visible,
-    active: true,
+    active: !isMuted,
     gainOffsetDb: 0,
     delayOffsetMs: 0,
     invertPolarity: false,
-    notes: targetSource
-      ? `Virtual EQ applied to ${targetSource.name}`
-      : 'Standalone Virtual EQ Curve',
+    notes: isMuted
+      ? 'Virtual EQ muted (comparing raw target trace)'
+      : targetSource
+        ? `Virtual EQ applied to ${targetSource.name}`
+        : 'Standalone Virtual EQ Curve',
     createdAt: config.createdAt ?? '',
     sampleRate: sr,
     freqData,

@@ -108,13 +108,26 @@ export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): Temp
   const currentPeak = levels ? levels.peaksDb[props.splWeighting] : -40.0;
   const rolling = levels?.rollingLeq;
   const thresholds = props.splAlertThresholds ?? DEFAULT_SPL_ALERT_THRESHOLDS;
-  const monitoredDb = evaluateMonitoredMetricDb(
+  let monitoredDb = evaluateMonitoredMetricDb(
     levels,
     thresholds,
     'show',
     props.splWeighting,
     props.splTime,
   );
+  for (const src of props.liveSources) {
+    if (!src.visible || !src.levels) continue;
+    const candidateDb = evaluateMonitoredMetricDb(
+      src.levels,
+      thresholds,
+      'show',
+      props.splWeighting,
+      props.splTime,
+    );
+    if (candidateDb > monitoredDb) {
+      monitoredDb = candidateDb;
+    }
+  }
 
   const isLimit = thresholds.enabled && monitoredDb >= thresholds.limitDb;
   const isWarn = thresholds.enabled && !isLimit && monitoredDb >= thresholds.warningDb;

@@ -6,7 +6,7 @@ Verifies USB hardware routing, generator safety auto-mute, 94 dB pistonphone SPL
 
 - **Back to index:** [CUJ Index](README.md)
 - **Executable spec:** [`docs/scripts/cuj-audio-io.ts`](../../docs/scripts/cuj-audio-io.ts)
-- **Coverage:** 2 journeys · 9 Retina screenshots
+- **Coverage:** 2 journeys · 10 Retina screenshots
 
 ---
 
@@ -22,11 +22,13 @@ Verifies USB hardware routing, generator safety auto-mute, 94 dB pistonphone SPL
 
 ![Pink Noise armed (`-12 dBFS`), live dBFS headroom bars, and locked loopback delay](images/cuj01-hardware-gen-armed-delay-locked.png)
 
-![Audio Input & Reference popover and 94 dB pistonphone SPL calibrator](images/cuj01-io-and-spl-cal-popovers.png)
+![Audio Input & Reference popover (USB device, Ref Ch, Auto-Release, Release Mic)](images/cuj01-io-routing-popover.png)
+
+![94 dB pistonphone SPL calibrator popover with explicit Close button](images/cuj01-spl-cal-popover.png)
 
 ![Advanced Measurement Settings with uploaded 3-column `.cal` curve active](images/cuj01-advanced-settings-mic-cal.png)
 
-![Preamp headroom clipping alert (`alert-limit`) triggered at `+32 dB` input gain](images/cuj01-headroom-clip-alert.png)
+![SPL limit alert (`alert-limit` + `◆ LIMIT` badge) triggered at `+32 dB` digital input gain](images/cuj01-headroom-clip-alert.png)
 
 ---
 

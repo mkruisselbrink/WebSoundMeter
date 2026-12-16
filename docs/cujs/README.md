@@ -2,7 +2,7 @@
 
 # WebSoundMeter Critical User Journeys (CUJ-1 – CUJ-9)
 
-Reproducible end-to-end **mutating** verification and visual walkthrough of all **9** Critical User Journeys (**38** Retina screenshots). Each domain guide below is generated directly from its co-located Playwright runner in `docs/scripts/` so descriptions, shot lists, and assertions stay 1:1 synchronized.
+Reproducible end-to-end **mutating** verification and visual walkthrough of all **9** Critical User Journeys (**39** Retina screenshots). Each domain guide below is generated directly from its co-located Playwright runner in `docs/scripts/` so descriptions, shot lists, and assertions stay 1:1 synchronized.
 
 Regenerate all Retina screenshots and Markdown guides locally at any time (`docs/cujs/images/` is gitignored):
 
@@ -20,7 +20,7 @@ npm run docs:cujs:render
 
 | Domain Guide | Journeys | Screenshots | Executable Script |
 | --- | --- | ---: | --- |
-| [Audio I/O, Calibration & Offline Resilience](audio-io.md) | CUJ-1 – CUJ-2 | 9 | [`docs/scripts/cuj-audio-io.ts`](../../docs/scripts/cuj-audio-io.ts) |
+| [Audio I/O, Calibration & Offline Resilience](audio-io.md) | CUJ-1 – CUJ-2 | 10 | [`docs/scripts/cuj-audio-io.ts`](../../docs/scripts/cuj-audio-io.ts) |
 | [PA Time Alignment & Multi-Mic Spatial Averaging](pa-tuning.md) | CUJ-3 – CUJ-4 | 9 | [`docs/scripts/cuj-pa-tuning.ts`](../../docs/scripts/cuj-pa-tuning.ts) |
 | [Virtual Parametric EQ & Predict-to-Measure `.FRD`](eq-and-frd.md) | CUJ-5 – CUJ-6 | 6 | [`docs/scripts/cuj-eq-and-frd.ts`](../../docs/scripts/cuj-eq-and-frd.ts) |
 | [Live Show SPL Compliance, Feedback Watch & Responsive Ergonomics](live-show.md) | CUJ-7 – CUJ-9 | 14 | [`docs/scripts/cuj-live-show.ts`](../../docs/scripts/cuj-live-show.ts) |
@@ -29,7 +29,7 @@ npm run docs:cujs:render
 
 ### [Audio I/O, Calibration & Offline Resilience](audio-io.md)
 
-- **CUJ-1** — USB Hardware Routing, Preamp Headroom, Capsule `.cal`, 94 dB SPL Calibration & Clipping Alert (`/?` (Tuning Mode · Hardware USB Interface)) · 5 shots
+- **CUJ-1** — USB Hardware Routing, Preamp Headroom, Capsule `.cal`, 94 dB SPL Calibration & Clipping Alert (`/?` (Tuning Mode · Hardware USB Interface)) · 6 shots
 - **CUJ-2** — Hardware Warm Pause, OS Mic Release (`⏹` / `Shift+Space`), Reload Standby, Help Modal & Offline PWA (`/?` (Hardware Standby · Help Modal · Offline Service Worker)) · 4 shots
 
 ### [PA Time Alignment & Multi-Mic Spatial Averaging](pa-tuning.md)

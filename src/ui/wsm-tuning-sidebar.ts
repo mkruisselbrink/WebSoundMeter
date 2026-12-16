@@ -57,6 +57,8 @@ export class WsmTuningSidebar extends LitElement {
         display: flex;
         flex-direction: column;
         overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--_sbus-border-strong, #334155) transparent;
         padding: 10px;
       }
 
@@ -135,6 +137,69 @@ export class WsmTuningSidebar extends LitElement {
         color: #f87171;
       }
 
+      .dbfs-clip-badge.low {
+        background: rgba(100, 116, 139, 0.2);
+        color: var(--_sbus-text-muted);
+      }
+
+      .dbfs-meter-strip.disconnected {
+        opacity: 0.55;
+      }
+
+      .wsm-eq-muted-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 5px;
+        border-radius: 3px;
+        font-size: 9.5px;
+        font-weight: 700;
+        background: rgba(245, 158, 11, 0.2);
+        border: 1px solid #f59e0b;
+        color: #fbbf24;
+        flex-shrink: 0;
+      }
+
+      .wsm-inline-error {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-top: 6px;
+        padding: 6px 8px;
+        border-radius: var(--_sbus-radius-sm, 4px);
+        background: rgba(239, 68, 68, 0.16);
+        border: 1px solid #ef4444;
+        color: #fecaca;
+        font-size: 11px;
+        line-height: 1.35;
+      }
+
+      input[type='file'] {
+        font-size: 11px;
+        color: var(--_sbus-text-secondary);
+        background: var(--_sbus-bg-input);
+        border: 1px solid var(--_sbus-border-subtle);
+        border-radius: var(--_sbus-radius-sm, 4px);
+        padding: 3px 4px;
+      }
+
+      input[type='file']::file-selector-button {
+        margin-inline-end: 8px;
+        padding: 3px 8px;
+        border: 1px solid var(--_sbus-border-strong);
+        border-radius: var(--_sbus-radius-sm, 3px);
+        background: var(--_sbus-bg-elevated);
+        color: var(--_sbus-text-primary);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      input[type='file']::file-selector-button:hover {
+        border-color: var(--_sbus-accent-bright);
+        color: var(--_sbus-accent-bright);
+      }
+
       .union-source-checklist {
         display: flex;
         flex-direction: column;
@@ -156,6 +221,24 @@ export class WsmTuningSidebar extends LitElement {
         cursor: pointer;
         min-width: 0;
       }
+
+      .union-check-row input[type='checkbox'] {
+        width: auto;
+        flex-shrink: 0;
+        margin: 0;
+      }
+
+      .union-check-row .sbus-swatch {
+        flex-shrink: 0;
+      }
+
+      .union-check-row .source-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     `,
   ];
 
@@ -173,6 +256,9 @@ export class WsmTuningSidebar extends LitElement {
 
   @state()
   private showAdvanced = false;
+
+  @state()
+  private frdImportError: string | null = null;
 
   private readonly audioSub = new StoreSubscriptionController(this, null);
   private readonly workspaceSub = new StoreSubscriptionController(this, null);
@@ -226,6 +312,13 @@ export class WsmTuningSidebar extends LitElement {
       onToggleAdvanced: () => {
         this.showAdvanced = !this.showAdvanced;
       },
+      onAfterAddEqBand: () => {
+        void this.updateComplete.then(() => {
+          const cards = this.renderRoot.querySelectorAll('[data-testid^="eq-band-"]');
+          const last = cards[cards.length - 1] as HTMLElement | undefined;
+          last?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+        });
+      },
     });
 
     return renderSidebar({
@@ -234,6 +327,10 @@ export class WsmTuningSidebar extends LitElement {
       inspectorContent,
       feedbackRingLog: this.sources.getFeedbackRingLog(),
       showTuningRingLog: this.mixerWatch.config.enabled,
+      frdImportError: this.frdImportError,
+      onDismissFrdImportError: () => {
+        this.frdImportError = null;
+      },
       onApplyFeedbackNotch: (track) => {
         this.sources?.applyFeedbackNotchToEq(track);
         this.audio?.persistState('none');
@@ -254,9 +351,11 @@ export class WsmTuningSidebar extends LitElement {
         void file.text().then((text) => {
           try {
             this.sources?.importFrdStoredSource(text, file.name);
+            this.frdImportError = null;
             this.audio?.persistState('replace');
-          } catch {
-            // Ignore malformed .frd uploads
+          } catch (err) {
+            const detail = err instanceof Error ? err.message : 'Invalid frequency-response format';
+            this.frdImportError = `Could not import "${file.name}": ${detail}`;
           }
         });
       },

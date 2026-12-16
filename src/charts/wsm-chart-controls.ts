@@ -26,6 +26,7 @@ export interface WsmChartHeaderProps {
   readonly splWindowSec: SplHistoryWindowSec;
   readonly splTraceMode: SplHistoryTraceMode;
   readonly showSplThresholds: boolean;
+  readonly splLegendColor?: string;
   readonly onPlotTypeChange: (e: Event) => void;
   readonly onRtaModeChange: (mode: RtaDisplayMode) => void;
   readonly onTogglePeakHold: (enabled: boolean) => void;
@@ -214,7 +215,7 @@ export function renderWsmChartHeader(props: WsmChartHeaderProps): TemplateResult
                     value="compliance-15m"
                     ?selected=${props.splTraceMode === 'compliance-15m'}
                   >
-                    Compliance (LAeq15m + LAeq1m + Pk)
+                    Compliance (15m / 1m / Pk)
                   </option>
                   <option
                     value="dba-fast-leq1m"
@@ -273,5 +274,58 @@ export function renderWsmChartHeader(props: WsmChartHeaderProps): TemplateResult
         <button type="button" title="Reset Axis Range" @click=${props.onResetZoom}>Reset</button>
       </div>
     </div>
+    ${
+      props.plotType === 'spl-history'
+        ? html`
+            <div
+              class="spl-trace-legend"
+              data-testid="spl-trace-legend"
+              aria-label="SPL Trace Legend"
+              style="--wsm-spl-legend-color:${props.splLegendColor ?? '#38bdf8'};"
+            >
+              ${
+                props.splTraceMode === 'compliance-15m'
+                  ? html`
+                      <span class="spl-legend-item">
+                        <span class="spl-legend-swatch thick"></span>LAeq15m
+                      </span>
+                      <span class="spl-legend-item">
+                        <span class="spl-legend-swatch dashed"></span>LAeq1m
+                      </span>
+                      <span class="spl-legend-item">
+                        <span class="spl-legend-swatch thin"></span>LAF
+                      </span>
+                      <span class="spl-legend-item">
+                        <span class="spl-legend-swatch dotted"></span>Peak (LZpk)
+                      </span>
+                    `
+                  : props.splTraceMode === 'dba-fast-leq1m'
+                    ? html`
+                        <span class="spl-legend-item">
+                          <span class="spl-legend-swatch thick"></span>LAeq1m
+                        </span>
+                        <span class="spl-legend-item">
+                          <span class="spl-legend-swatch thin"></span>LAF (Fast)
+                        </span>
+                      `
+                    : props.splTraceMode === 'dba-dbc-leq1m'
+                      ? html`
+                          <span class="spl-legend-item">
+                            <span class="spl-legend-swatch thick"></span>dBA (LAeq1m)
+                          </span>
+                          <span class="spl-legend-item">
+                            <span class="spl-legend-swatch dashed"></span>dBC (LCeq1m)
+                          </span>
+                        `
+                      : html`
+                          <span class="spl-legend-item">
+                            <span class="spl-legend-swatch thick"></span>LAeq15m (Per-Mic Color)
+                          </span>
+                        `
+              }
+            </div>
+          `
+        : nothing
+    }
   `;
 }

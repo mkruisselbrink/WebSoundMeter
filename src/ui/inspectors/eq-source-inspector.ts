@@ -21,6 +21,7 @@ export interface EqInspectorHandlers {
   readonly onTargetSourceChange: (eqId: string, targetSourceId: string | null) => void;
   readonly onUpdateEqBand: (eqId: string, bandIdx: number, partial: Partial<BiquadSpec>) => void;
   readonly onUpdateEqDsp?: (eqId: string, patch: SourceDspPatch, txKey?: string) => void;
+  readonly onAfterAddBand?: () => void;
   readonly onDelete?: (eqId: string) => void;
 }
 
@@ -38,34 +39,30 @@ export function renderEqInspector(
   return html`
     <div class="sbus-form-section" data-testid="inspector-eq-source" data-doc-region="eq-inspector">
       <div class="sbus-form-section-title">
-        <span>${eq.name}</span>
-        <div style="display:flex;gap:4px;">
-          <button
-            type="button"
-            class="sbus-btn sbus-btn-xs sbus-btn-accent"
-            data-testid="btn-auto-flatten-eq"
-            title="Synthesize subtractive parametric EQ bands for broad resonances on the target trace"
-            @click=${() => handlers.onAutoFlatten(eq.id)}
-          >
-            Auto-Match Room
-          </button>
+        <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${eq.name}</span>
           ${
-            handlers.onDelete
-              ? html`
-                  <button
-                    type="button"
-                    class="sbus-btn sbus-btn-xs sbus-btn-danger"
-                    @click=${() => handlers.onDelete?.(eq.id)}
-                  >
-                    Delete
-                  </button>
-                `
+            dsp.muted
+              ? html`<span class="wsm-eq-muted-badge" data-testid="eq-muted-badge">MUTED</span>`
               : nothing
           }
-        </div>
+        </span>
+        ${
+          handlers.onDelete
+            ? html`
+                <button
+                  type="button"
+                  class="sbus-btn sbus-btn-xs sbus-btn-danger"
+                  @click=${() => handlers.onDelete?.(eq.id)}
+                >
+                  Delete
+                </button>
+              `
+            : nothing
+        }
       </div>
 
-      <div class="sbus-field-row" style="margin-bottom:8px;">
+      <div class="sbus-field-row" style="margin-bottom:6px;">
         <label class="sbus-field-label" for="wsm-eq-target-source">
           Apply Virtual EQ To Source
         </label>
@@ -89,12 +86,35 @@ export function renderEqInspector(
         </select>
       </div>
 
+      <div style="margin-bottom:8px;">
+        <button
+          type="button"
+          class="sbus-btn sbus-btn-xs sbus-btn-accent"
+          style="width:100%;justify-content:center;"
+          data-testid="btn-auto-flatten-eq"
+          title="Synthesize subtractive parametric EQ bands to flatten broad room resonances toward 0 dB (replaces existing bands)"
+          @click=${() => handlers.onAutoFlatten(eq.id)}
+        >
+          Auto-Match Room (Flatten Resonances)
+        </button>
+      </div>
+
+      ${
+        dsp.muted
+          ? html`
+              <div class="sim-banner" style="margin-bottom:8px;" role="status">
+                Virtual EQ output is muted — Magnitude &amp; Phase traces and EQ handles are hidden
+                to compare the raw target trace.
+              </div>
+            `
+          : nothing
+      }
       ${renderDspChainEditor({
         entityId: eq.id,
         dsp,
         maxEqBands: 12,
         allowNegativeDelay: true,
-        muteLabel: 'Bypass / Mute Output',
+        muteLabel: 'Mute Output (Compare Raw Target)',
         tipText: 'Tip: Drag EQ handles for Freq/Gain; Shift + Drag or Wheel for Q.',
         testIds: {
           gainDb: 'eq-dsp-gain',
@@ -142,6 +162,7 @@ export function renderEqInspector(
               handlers.onUpdateEqDsp?.(eq.id, {
                 eqBands: [...dsp.eqBands, nextBand],
               });
+              handlers.onAfterAddBand?.();
             }
           : undefined,
         onRemoveEqBand:

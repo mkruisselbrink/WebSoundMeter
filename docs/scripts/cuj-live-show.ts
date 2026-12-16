@@ -166,13 +166,16 @@ export async function runLiveShowJourneys(ctx: WsmCujRunContext): Promise<void> 
     await wsm.waitForFrames(10);
     await snap('cuj07-show-dba-vs-dbc-60m');
 
-    // 5. Export UTC CSV and Reset Log
+    // 5. Export UTC CSV and Reset Log (2-step arm + confirm)
     const csvDownloadPromise = page.waitForEvent('download');
     await wsm.byTestId('btn-export-spl-csv').click();
     const csvDownload = await csvDownloadPromise;
     expect(csvDownload.suggestedFilename()).toMatch(/\.csv$/i);
 
-    await wsm.byTestId('btn-reset-show-log').click();
+    const resetBtn = wsm.byTestId('btn-reset-show-log');
+    await resetBtn.click();
+    await expect(resetBtn).toContainText('Confirm Reset?');
+    await resetBtn.click();
     await wsm.waitForFrames(4);
   });
 
@@ -217,9 +220,10 @@ export async function runLiveShowJourneys(ctx: WsmCujRunContext): Promise<void> 
     await wsm.waitForFrames(8);
     await snap('cuj08-culprit-ring-detected');
 
-    // 4. Click Notch EQ twice on Stage Vox 2 row & inspect generated cheat-sheet in Tuning
+    // 4. Click Notch EQ twice on Stage Vox 2 row, verify in-mode confirmation banner & inspect cheat-sheet in Tuning
     const voxRow = ringList.locator('.ring-log-row', { hasText: 'Stage Vox 2' }).first();
     await voxRow.locator('.btn-notch-eq').click();
+    await expect(wsm.byTestId('notch-confirm-banner')).toBeVisible();
     await wsm.waitForUiSettled();
     await voxRow.locator('.btn-notch-eq').click();
 

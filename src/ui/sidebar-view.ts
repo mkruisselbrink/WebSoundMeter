@@ -18,6 +18,8 @@ export interface SidebarViewProps {
   readonly inspectorContent: TemplateResult;
   readonly feedbackRingLog?: readonly DetectedFeedbackTrack[];
   readonly showTuningRingLog?: boolean;
+  readonly frdImportError?: string | null;
+  readonly onDismissFrdImportError?: () => void;
   readonly onApplyFeedbackNotch?: (track: DetectedFeedbackTrack) => void;
   readonly onClearFeedbackRingLog?: () => void;
   readonly onAddLiveSource?: () => void;
@@ -41,6 +43,7 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
               props.onAddLiveSource
                 ? html`
                     <button
+                      type="button"
                       class="sbus-btn sbus-btn-xs"
                       data-testid="btn-add-meas"
                       title="Add Simultaneous Live Measurement Source (M)"
@@ -52,6 +55,7 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
                 : nothing
             }
             <button
+              type="button"
               class="sbus-btn sbus-btn-xs"
               data-testid="btn-add-eq"
               title="Add Virtual Parametric EQ & Crossover Source"
@@ -60,6 +64,7 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
               + EQ
             </button>
             <button
+              type="button"
               class="sbus-btn sbus-btn-xs"
               data-testid="btn-add-union"
               title="Add Math / Union Source"
@@ -70,31 +75,40 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
             ${
               props.onImportFrdFile
                 ? html`
-                    <label
-                      style="display:inline-flex;align-items:center;cursor:pointer;"
+                    <input
+                      type="file"
+                      id="wsm-input-import-frd"
+                      name="import-frd-file"
+                      aria-label="Import .FRD Trace File"
+                      accept=".frd,.cal,.txt,.csv"
+                      data-testid="input-import-frd"
+                      tabindex="-1"
+                      aria-hidden="true"
+                      style="display:none;"
+                      @change=${(e: Event) => {
+                        const input = e.target as HTMLInputElement;
+                        const file = input.files?.[0];
+                        if (file) {
+                          props.onImportFrdFile?.(file);
+                        }
+                        input.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      class="sbus-btn sbus-btn-xs"
+                      data-testid="btn-import-frd"
                       title="Import Predicted or Measured .FRD Curve as Stored Trace"
+                      @click=${(e: Event) => {
+                        const btn = e.currentTarget as HTMLButtonElement;
+                        const input = btn.parentElement?.querySelector(
+                          '#wsm-input-import-frd',
+                        ) as HTMLInputElement | null;
+                        input?.click();
+                      }}
                     >
-                      <input
-                        type="file"
-                        id="wsm-input-import-frd"
-                        name="import-frd-file"
-                        aria-label="Import .FRD Trace File"
-                        accept=".frd,.cal,.txt,.csv"
-                        data-testid="input-import-frd"
-                        style="display:none;"
-                        @change=${(e: Event) => {
-                          const input = e.target as HTMLInputElement;
-                          const file = input.files?.[0];
-                          if (file) {
-                            props.onImportFrdFile?.(file);
-                          }
-                          input.value = '';
-                        }}
-                      />
-                      <span class="sbus-btn sbus-btn-xs" data-testid="btn-import-frd">
-                        + .FRD
-                      </span>
-                    </label>
+                      + .FRD
+                    </button>
                   `
                 : nothing
             }
@@ -104,7 +118,7 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
             title: src.name,
             selected: props.selectedSourceId === src.id,
             color: src.color,
-            badge: src.kind,
+            badge: src.kind === 'union' ? 'math' : src.kind,
             testId: `source-item-${src.id}`,
             toggle: {
               kind: 'checkbox',
@@ -115,6 +129,27 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
             onSelect: () => props.onSelectSource(src.id),
           })),
         })}
+        ${
+          props.frdImportError
+            ? html`
+                <div class="wsm-inline-error" role="alert" data-testid="frd-import-error">
+                  <span>${props.frdImportError}</span>
+                  ${
+                    props.onDismissFrdImportError
+                      ? html`<button
+                          type="button"
+                          class="sbus-btn sbus-btn-xs"
+                          aria-label="Dismiss import error"
+                          @click=${props.onDismissFrdImportError}
+                        >
+                          ×
+                        </button>`
+                      : nothing
+                  }
+                </div>
+              `
+            : nothing
+        }
       </div>
 
       ${props.inspectorContent}

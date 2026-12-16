@@ -27,6 +27,7 @@ export interface RenderSourceInspectorParams {
   readonly popoverRoot: PopoverParentRootLike;
   readonly showAdvanced: boolean;
   readonly onToggleAdvanced: () => void;
+  readonly onAfterAddEqBand?: () => void;
 }
 
 /** Renders the inspector panel matching the currently selected live, stored, EQ, or union source. */
@@ -45,6 +46,7 @@ export function renderSourceInspector(params: RenderSourceInspectorParams): Temp
     splWeighting: workspace.splWeighting,
     popoverRoot,
     audioInputMode: workspace.audioInputMode,
+    isHardwareDisconnected: audio.isHardwareDisconnected,
     availableChannels: audio.availableChannels,
     globalReferenceChannel: audio.globalReferenceChannel,
     showAdvanced: params.showAdvanced,
@@ -105,6 +107,7 @@ export function renderSourceInspector(params: RenderSourceInspectorParams): Temp
         sources.setEqTargetSource(eqId, targetSourceId),
       onUpdateEqBand: (eqId, bandIdx, partial) => sources.updateEqBand(eqId, bandIdx, partial),
       onUpdateEqDsp: (eqId, patch, txKey) => sources.updateEqDsp(eqId, patch, txKey),
+      onAfterAddBand: params.onAfterAddEqBand,
       onDelete: (eqId) => {
         sources.deleteEqSource(eqId);
         audio.persistState('replace');

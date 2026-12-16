@@ -63,7 +63,22 @@ export function renderSplCalibratorPopover(params: {
         if (popoverRoot) syncAnchoredPopoverToggle(ev, popoverRoot);
       }}
     >
-      <div class="sbus-popover-title">SPL Calibration · ${slotName}</div>
+      <div
+        class="sbus-popover-title"
+        style="display:flex;align-items:center;justify-content:space-between;gap:8px;"
+      >
+        <span>SPL Calibration · ${slotName}</span>
+        <button
+          type="button"
+          class="sbus-btn sbus-btn-xs"
+          aria-label="Close SPL Calibration"
+          data-testid="btn-close-spl-cal-popover"
+          style="min-inline-size:28px;min-block-size:28px;justify-content:center;"
+          @click=${() => closePopoverById(popoverRoot, popoverId)}
+        >
+          ×
+        </button>
+      </div>
       <div class="sbus-popover-grid">
         <div
           style="display:flex;justify-content:space-between;padding:4px 7px;background:var(--_sbus-bg-input);border:1px solid var(--_sbus-border-subtle);border-radius:var(--_sbus-radius-sm,3px);font-family:var(--_sbus-font-mono,monospace);font-size:10.5px;"
@@ -163,15 +178,21 @@ export function renderSplCalibratorPopover(params: {
   `;
 }
 
-/** Renders the saved microphone calibration curve selector and delete button. */
+/** Renders the saved microphone calibration curve selector, quick upload, and delete button. */
 export function renderCalibrationSelectorSection(params: {
   readonly savedCalibrations: readonly StoredCalibrationFile[];
   readonly activeCalibrationId: string;
   readonly onSelectCalibration?: (calibrationId: string | null) => void;
   readonly onDeleteCalibration?: (calibrationId: string) => void;
+  readonly onCalibrationUpload?: (e: Event) => void;
 }): TemplateResult {
-  const { savedCalibrations, activeCalibrationId, onSelectCalibration, onDeleteCalibration } =
-    params;
+  const {
+    savedCalibrations,
+    activeCalibrationId,
+    onSelectCalibration,
+    onDeleteCalibration,
+    onCalibrationUpload,
+  } = params;
 
   return html`
     <div class="sbus-mini-field full-width">
@@ -180,7 +201,7 @@ export function renderCalibrationSelectorSection(params: {
         <select
           id="wsm-calibration-curve"
           name="mic-calibration-curve"
-          style="flex:1;"
+          style="flex:1;min-width:0;"
           aria-label="Saved Mic Calibration Curve"
           data-testid="select-calibration-curve"
           .value=${activeCalibrationId}
@@ -197,6 +218,37 @@ export function renderCalibrationSelectorSection(params: {
               </option>`,
           )}
         </select>
+        ${
+          onCalibrationUpload
+            ? html`
+                <input
+                  type="file"
+                  id="wsm-calibration-upload"
+                  name="mic-calibration-file"
+                  aria-label="Mic Calibration File"
+                  accept=".cal,.txt,.frd"
+                  tabindex="-1"
+                  aria-hidden="true"
+                  style="display:none;"
+                  @change=${onCalibrationUpload}
+                />
+                <button
+                  type="button"
+                  class="sbus-btn sbus-btn-xs"
+                  title="Upload a .cal, .txt, or .frd microphone calibration file"
+                  @click=${(e: Event) => {
+                    const btn = e.currentTarget as HTMLButtonElement;
+                    const inp = btn.parentElement?.querySelector(
+                      '#wsm-calibration-upload',
+                    ) as HTMLInputElement | null;
+                    inp?.click();
+                  }}
+                >
+                  Upload…
+                </button>
+              `
+            : nothing
+        }
         ${
           activeCalibrationId
             ? html`
@@ -232,18 +284,10 @@ export function renderAdvancedMeasurementSettings(params: {
     >,
   ) => void;
   readonly onUpdateConfig: (partial: Partial<MeasurementPipelineConfig>) => void;
-  readonly onCalibrationUpload: (e: Event) => void;
+  readonly onCalibrationUpload?: (e: Event) => void;
 }): TemplateResult {
-  const {
-    cfg,
-    slot,
-    inputMode,
-    channelOptions,
-    globalRefLabel,
-    onUpdateSlotMeta,
-    onUpdateConfig,
-    onCalibrationUpload,
-  } = params;
+  const { cfg, slot, inputMode, channelOptions, globalRefLabel, onUpdateSlotMeta, onUpdateConfig } =
+    params;
 
   return html`
     ${
@@ -415,7 +459,7 @@ export function renderAdvancedMeasurementSettings(params: {
       style="margin-top:4px;padding-top:6px;border-top:1px solid var(--_sbus-border-subtle);"
     >
       <span style="color:var(--_sbus-text-muted);font-weight:600;text-transform:uppercase;">
-        Channel Pre-Filter & Calibration Upload
+        Channel Pre-Filter
       </span>
     </div>
 
@@ -436,18 +480,6 @@ export function renderAdvancedMeasurementSettings(params: {
         <option value="C">C-Weighting</option>
         <option value="notch-1k">1 kHz Notch</option>
       </select>
-    </div>
-
-    <div class="sbus-mini-field full-width">
-      <label for="wsm-calibration-upload">Upload New Calibration (.cal / .txt / .frd)</label>
-      <input
-        type="file"
-        id="wsm-calibration-upload"
-        name="mic-calibration-file"
-        aria-label="Mic Calibration File"
-        accept=".cal,.txt,.frd"
-        @change=${onCalibrationUpload}
-      />
     </div>
   `;
 }

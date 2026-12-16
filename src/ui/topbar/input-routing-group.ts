@@ -39,19 +39,22 @@ export interface InputRoutingGroupProps {
   readonly onAutoReleaseMinutesChange?: (minutes: number) => void;
 }
 
-function summarizeInputLabel(props: InputRoutingGroupProps): string {
+function summarizeInputParts(props: InputRoutingGroupProps): {
+  readonly deviceLabel: string;
+  readonly suffixTag: string;
+} {
   if (props.audioInputMode === 'simulator') {
-    return 'Demo Simulator';
+    return { deviceLabel: 'Demo Simulator', suffixTag: '' };
   }
   const matched = props.audioDevices.find((d) => d.deviceId === props.selectedDeviceId);
   const rawName = matched?.label || props.selectedDeviceLabel || 'Hardware Input';
   const cleanName = rawName.replace(/\s*\([^)]*\)\s*$/, '').trim();
   if (props.isHardwareDisconnected) {
-    return `${cleanName} · Off`;
+    return { deviceLabel: cleanName, suffixTag: '· Off' };
   }
   const refTag =
     props.globalReferenceChannel === -1 ? 'Int Ref' : `Ref Ch${props.globalReferenceChannel + 1}`;
-  return `${cleanName} · ${refTag}`;
+  return { deviceLabel: cleanName, suffixTag: `· ${refTag}` };
 }
 
 /** Renders the topbar audio I/O routing popover, pause/resume toggle, and hardware stop button. */
@@ -79,7 +82,7 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
     }
   };
 
-  const summaryText = summarizeInputLabel(props);
+  const { deviceLabel, suffixTag } = summarizeInputParts(props);
   const autoReleaseVal = props.autoReleaseMinutes ?? DEFAULT_AUTO_RELEASE_MINUTES;
   const pauseVariantClass = props.isPaused
     ? props.isHardwareDisconnected
@@ -164,7 +167,12 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
         title="Configure Audio Input Source & Global Reference Channel"
       >
         ${renderAudioInterfaceIconSvg()}
-        <span class="sbus-pill-val">${summaryText}</span>
+        <span class="sbus-pill-val">${deviceLabel}</span>
+        ${
+          suffixTag
+            ? html`<span class="wsm-io-ref-tag sbus-hide-below-narrow">${suffixTag}</span>`
+            : nothing
+        }
         ${renderChevronDownSvg()}
       </button>
 

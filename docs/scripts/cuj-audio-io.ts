@@ -40,8 +40,13 @@ export const CUJ_SUITE_DOC: CujDomainSuiteDoc = {
             'Pink Noise armed (`-12 dBFS`), live dBFS headroom bars, and locked loopback delay',
         },
         {
-          shot: 'cuj01-io-and-spl-cal-popovers',
-          caption: 'Audio Input & Reference popover and 94 dB pistonphone SPL calibrator',
+          shot: 'cuj01-io-routing-popover',
+          caption:
+            'Audio Input & Reference popover (USB device, Ref Ch, Auto-Release, Release Mic)',
+        },
+        {
+          shot: 'cuj01-spl-cal-popover',
+          caption: '94 dB pistonphone SPL calibrator popover with explicit Close button',
         },
         {
           shot: 'cuj01-advanced-settings-mic-cal',
@@ -50,7 +55,7 @@ export const CUJ_SUITE_DOC: CujDomainSuiteDoc = {
         {
           shot: 'cuj01-headroom-clip-alert',
           caption:
-            'Preamp headroom clipping alert (`alert-limit`) triggered at `+32 dB` input gain',
+            'SPL limit alert (`alert-limit` + `◆ LIMIT` badge) triggered at `+32 dB` digital input gain',
         },
       ],
     },
@@ -118,11 +123,13 @@ export async function runAudioIoJourneys(ctx: WsmCujRunContext): Promise<void> {
     expect(lockedDelay).toBeGreaterThan(2);
     await snap('cuj01-hardware-gen-armed-delay-locked');
 
-    // 3. Verify Audio Input & Reference popover controls, then open 94 dB SPL Calibrator popover
+    // 3. Verify Audio Input & Reference popover controls and snap it open
     await wsm.byTestId('btn-io-popover').click();
     await expect(wsm.byTestId('select-ref-channel')).toBeVisible();
     await expect(wsm.byTestId('select-auto-release-minutes')).toBeVisible();
     await expect(wsm.byTestId('btn-popover-disconnect-hw')).toBeVisible();
+    await wsm.waitForUiSettled();
+    await snap('cuj01-io-routing-popover');
     await wsm.byTestId('btn-io-popover').click();
 
     await wsm.byTestId('btn-calibrate-spl').click();
@@ -133,8 +140,8 @@ export async function runAudioIoJourneys(ctx: WsmCujRunContext): Promise<void> {
     await wsm.byTestId('btn-calibrate-spl').click();
     await expect(page.locator('[data-doc-region="cal-popover"]')).toBeVisible();
     await wsm.waitForUiSettled();
-    await snap('cuj01-io-and-spl-cal-popovers');
-    await wsm.byTestId('btn-calibrate-spl').click();
+    await snap('cuj01-spl-cal-popover');
+    await wsm.byTestId('btn-close-spl-cal-popover').click();
 
     // 4. Expand Advanced Settings & upload 3-column .cal file
     await wsm.toggleAdvancedMeasurementSettings();
@@ -221,8 +228,12 @@ export async function runAudioIoJourneys(ctx: WsmCujRunContext): Promise<void> {
     await page.keyboard.press('Escape');
     await expect(wsm.byTestId('help-modal')).not.toBeVisible();
 
-    // 5. Switch to Simulator so cold offline reload renders live charts immediately from SW cache
+    // 5. Switch to Simulator and arm generator so cold offline reload renders live charts cleanly from SW cache
     await wsm.selectInputSource('simulator');
+    const simGenBtn = wsm.byTestId('btn-generator-toggle');
+    if ((await simGenBtn.getAttribute('aria-pressed')) !== 'true') {
+      await wsm.toggleGenerator();
+    }
     await wsm.waitForLiveSignal();
     await page.evaluate(async () => {
       if ('serviceWorker' in navigator) {

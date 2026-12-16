@@ -15,6 +15,13 @@ import { SIMULATOR_PRESETS, SimulatorPresetId } from '../dsp/synthetic-rig.js';
 import type { WeightingCurve } from '../dsp/weighting-meters.js';
 import { SourceData } from '../sources/source-data.js';
 import { renderSplCalibratorPopover } from './inspectors/calibration-inspector-section.js';
+import { evaluateMonitoredMetricDb } from './topbar/spl-meter-group.js';
+
+/** Inline confirmation readout shown in Show Mode after applying a surgical Notch EQ cut. */
+export interface NotchConfirmationNotice {
+  readonly eqId: string;
+  readonly summary: string;
+}
 
 /** Props and callbacks for rendering the Live Show mode sidebar cards. */
 export interface ShowSidebarViewProps {
@@ -30,6 +37,10 @@ export interface ShowSidebarViewProps {
   readonly splAlertThresholds: SplAlertThresholds;
   readonly mixerWatchEnabled?: boolean;
   readonly mixerWatchChannelCount?: number;
+  readonly resetLogArmed?: boolean;
+  readonly lastNotchConfirmation?: NotchConfirmationNotice | null;
+  readonly onViewEqInTuning?: (eqId: string) => void;
+  readonly onDismissNotchConfirmation?: () => void;
   readonly onOpenMixerWatch?: () => void;
   readonly onAddLiveSource?: () => void;
   readonly onSelectSlot?: (slotId: string) => void;
@@ -121,6 +132,21 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
           const levels = src?.levels;
           const laeq15 = levels?.rollingLeq?.leq15m.A ?? levels?.levelsDb.A.Leq ?? -40.0;
           const laf = levels?.levelsDb.A.Fast ?? -40.0;
+          const monitoredSlotDb = evaluateMonitoredMetricDb(
+            levels,
+            props.splAlertThresholds,
+            'show',
+            props.splWeighting ?? 'A',
+            'Fast',
+          );
+          const slotIsLimit =
+            props.splAlertThresholds.enabled && monitoredSlotDb >= props.splAlertThresholds.limitDb;
+          const slotIsWarn =
+            props.splAlertThresholds.enabled &&
+            !slotIsLimit &&
+            monitoredSlotDb >= props.splAlertThresholds.warningDb;
+          const slotBadgeClass = slotIsLimit ? 'limit' : slotIsWarn ? 'warn' : '';
+          const slotBadgePrefix = slotIsLimit ? '◆ ' : slotIsWarn ? '▲ ' : '';
           const fbMode = slot.config.feedbackMode ?? 'foh-normal';
           const isSelected = props.selectedSourceId === slot.id;
 
@@ -142,12 +168,14 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
                       props.onToggleSlotVisibility(slot.id, (e.target as HTMLInputElement).checked)}
                   />
                   <span class="source-color-dot" style="background:${slot.color}"></span>
-                  <strong class="source-name">${slot.name}</strong>
+                  <strong class="source-name" title=${slot.name}>${slot.name}</strong>
                 </div>
-                <div style="display:flex;align-items:center;gap:4px;">
-                  <span class="show-mic-spl-badge">
-                    ${laeq15.toFixed(1)} Aeq15
-                    <small style="color:#94a3b8;">(${laf.toFixed(0)}F)</small>
+                <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                  <span
+                    class="show-mic-spl-badge ${slotBadgeClass}"
+                    title="LAeq,15m: ${laeq15.toFixed(1)} dBA · Fast: ${laf.toFixed(1)} dBA"
+                  >
+                    ${slotBadgePrefix}${laeq15.toFixed(1)} <small>Aeq15</small>
                   </span>
                   ${
                     canDeleteSlot && props.onDeleteSlot
@@ -357,7 +385,12 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
 export function renderFeedbackRingLogCard(
   props: Pick<
     ShowSidebarViewProps,
-    'feedbackRingLog' | 'onApplyFeedbackNotch' | 'onClearFeedbackRingLog'
+    | 'feedbackRingLog'
+    | 'lastNotchConfirmation'
+    | 'onViewEqInTuning'
+    | 'onDismissNotchConfirmation'
+    | 'onApplyFeedbackNotch'
+    | 'onClearFeedbackRingLog'
   >,
 ): TemplateResult {
   return html`
@@ -379,6 +412,50 @@ export function renderFeedbackRingLogCard(
         </button>
       </div>
 
+      ${
+        props.lastNotchConfirmation
+          ? html`
+              <div
+                class="notch-confirm-banner"
+                role="status"
+                aria-live="polite"
+                data-testid="notch-confirm-banner"
+              >
+                <span>${props.lastNotchConfirmation.summary}</span>
+                <span class="notch-confirm-actions">
+                  ${
+                    props.onViewEqInTuning
+                      ? html`
+                          <button
+                            type="button"
+                            class="sbus-btn sbus-btn-xs"
+                            @click=${() =>
+                              props.onViewEqInTuning?.(props.lastNotchConfirmation!.eqId)}
+                          >
+                            Tuning →
+                          </button>
+                        `
+                      : nothing
+                  }
+                  ${
+                    props.onDismissNotchConfirmation
+                      ? html`
+                          <button
+                            type="button"
+                            class="sbus-btn sbus-btn-xs"
+                            aria-label="Dismiss notch confirmation"
+                            @click=${props.onDismissNotchConfirmation}
+                          >
+                            ×
+                          </button>
+                        `
+                      : nothing
+                  }
+                </span>
+              </div>
+            `
+          : nothing
+      }
       ${
         props.feedbackRingLog.length === 0
           ? html`
@@ -447,7 +524,9 @@ export function renderFeedbackRingLogCard(
                             <span>${track.musicalNote}</span>
                             <span>• +${track.prominenceDb.toFixed(1)} dB</span>
                             <span>• Q≈${Math.round(track.estimatedQ)}</span>
-                            <span style="color:${track.slotColor}">• ${track.slotName}</span>
+                          </div>
+                          <div class="ring-source-line" style="color:${track.slotColor}">
+                            • ${track.slotName}
                           </div>
                         </div>
                       </div>
@@ -474,7 +553,11 @@ export function renderFeedbackRingLogCard(
 export function renderShowLimitsExportCard(
   props: Pick<
     ShowSidebarViewProps,
-    'splAlertThresholds' | 'onUpdateSplThresholds' | 'onResetShowLog' | 'onExportSplCsv'
+    | 'splAlertThresholds'
+    | 'resetLogArmed'
+    | 'onUpdateSplThresholds'
+    | 'onResetShowLog'
+    | 'onExportSplCsv'
   >,
 ): TemplateResult {
   return html`
@@ -485,15 +568,19 @@ export function renderShowLimitsExportCard(
     >
       <div class="sbus-form-section-title">
         <span>Show Limits & Log</span>
-        <div style="display:flex;gap:4px;">
+        <div style="display:flex;gap:8px;align-items:center;">
           <button
             type="button"
-            class="sbus-btn sbus-btn-xs"
+            class="sbus-btn sbus-btn-xs ${props.resetLogArmed ? 'sbus-btn-danger' : ''}"
             data-testid="btn-reset-show-log"
-            title="Clear 4-hour SPL history and IndexedDB show checkpoint"
+            title=${
+              props.resetLogArmed
+                ? 'Click again to permanently clear 4-hour SPL history and IndexedDB checkpoint'
+                : 'Clear 4-hour SPL history and IndexedDB show checkpoint (requires second click to confirm)'
+            }
             @click=${props.onResetShowLog}
           >
-            Reset Log
+            ${props.resetLogArmed ? 'Confirm Reset?' : 'Reset Log'}
           </button>
           <button
             type="button"

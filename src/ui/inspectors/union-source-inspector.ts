@@ -17,7 +17,7 @@ import {
 export interface UnionInspectorHandlers {
   readonly onUpdateUnion: (
     unionId: string,
-    partial: Partial<Pick<UnionSourceConfig, 'operation' | 'sourceIds'>>,
+    partial: Partial<Pick<UnionSourceConfig, 'name' | 'operation' | 'sourceIds'>>,
   ) => void;
   readonly onDelete?: (unionId: string) => void;
 }
@@ -59,6 +59,22 @@ export function renderUnionInspector(
 
       <div class="sbus-xy-grid">
         <div class="sbus-mini-field full-width">
+          <label for="wsm-union-name">Trace Name</label>
+          <input
+            type="text"
+            id="wsm-union-name"
+            name="union-trace-name"
+            aria-label="Math Trace Name"
+            data-testid="input-union-name"
+            .value=${union.name}
+            @input=${(e: Event) =>
+              handlers.onUpdateUnion(union.id, {
+                name: (e.target as HTMLInputElement).value,
+              })}
+          />
+        </div>
+
+        <div class="sbus-mini-field full-width">
           <label for="wsm-union-operation">Math Operation</label>
           <select
             id="wsm-union-operation"
@@ -89,7 +105,7 @@ export function renderUnionInspector(
         ${
           isBinaryOp
             ? html`
-                <div class="sbus-mini-field">
+                <div class="sbus-mini-field full-width">
                   <label for="wsm-union-source-a">Source A</label>
                   <select
                     id="wsm-union-source-a"
@@ -112,7 +128,7 @@ export function renderUnionInspector(
                   </select>
                 </div>
 
-                <div class="sbus-mini-field">
+                <div class="sbus-mini-field full-width">
                   <label for="wsm-union-source-b">Source B</label>
                   <select
                     id="wsm-union-source-b"

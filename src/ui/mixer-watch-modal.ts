@@ -426,10 +426,19 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
 
         <!-- 4. Channel Patch Matrix (Ch 1..N) -->
         <div class="mixer-channel-matrix-head">
-          <span class="label-muted">
-            Watched Stage Inputs (${enabledCount}/${MAX_MIXER_WATCH_CHANNELS} max) — uncheck DI /
-            playback channels
-          </span>
+          <div style="display:flex;flex-direction:column;gap:3px;">
+            <span class="label-muted">
+              Watched Stage Inputs (${enabledCount}/${MAX_MIXER_WATCH_CHANNELS} max) — uncheck DI /
+              playback channels
+            </span>
+            <div class="mixer-led-legend" aria-label="Signal LED Legend">
+              <span><span class="mixer-ch-led sig" aria-hidden="true"></span> Signal</span>
+              <span>
+                <span class="mixer-ch-led hot" aria-hidden="true"></span> Hot &gt; −12 dBFS
+              </span>
+              <span><span class="mixer-ch-led" aria-hidden="true"></span> Silent</span>
+            </div>
+          </div>
           <div class="mixer-batch-btns">
             <button
               type="button"
@@ -487,6 +496,14 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
                 <label for=${checkId} class="mixer-ch-num">Ch ${idx + 1}</label>
                 <span
                   class="mixer-ch-led ${isHot ? 'hot' : isSignal ? 'sig' : ''}"
+                  role="img"
+                  aria-label=${
+                    isHot
+                      ? `Hot signal ${db.toFixed(1)} dBFS`
+                      : isSignal
+                        ? `Signal present ${db.toFixed(1)} dBFS`
+                        : 'Silent'
+                  }
                   title=${isSignal ? `${db.toFixed(1)} dBFS` : 'Silent'}
                 ></span>
                 <label for=${nameId} class="sbus-sr-only"> Channel ${idx + 1} Label </label>
@@ -514,6 +531,18 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
               </div>
             `;
           })}
+        </div>
+
+        <div class="mixer-modal-footer">
+          <span class="label-muted">Showing ${rows.length} channels</span>
+          <button
+            type="button"
+            class="sbus-btn sbus-btn-primary"
+            data-testid="btn-mixer-watch-done"
+            @click=${props.onClose}
+          >
+            Done
+          </button>
         </div>
       </div>
     </sbus-modal>

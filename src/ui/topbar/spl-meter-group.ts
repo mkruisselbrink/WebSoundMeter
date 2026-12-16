@@ -10,13 +10,14 @@ import {
   renderChevronDownSvg,
   syncAnchoredPopoverToggle,
 } from 'stagebus/ui';
-import { html, TemplateResult } from 'lit';
+import { html, nothing, TemplateResult } from 'lit';
 import { DEFAULT_SPL_ALERT_THRESHOLDS, SplAlertThresholds } from '../../dsp/spl-history.js';
 import {
   BroadbandLevelsSnapshot,
   MeterIntegrationTime,
   WeightingCurve,
 } from '../../dsp/weighting-meters.js';
+import type { SourceData } from '../../sources/source-data.js';
 import { WorkspaceMode } from '../url-state.js';
 
 /** Props and callbacks for the topbar SPL meter readout and configuration popover. */
@@ -25,6 +26,7 @@ export interface SplMeterGroupProps {
   readonly splWeighting: WeightingCurve;
   readonly splTime: MeterIntegrationTime;
   readonly levels?: BroadbandLevelsSnapshot;
+  readonly allLiveSources?: readonly SourceData[];
   readonly splAlertThresholds?: SplAlertThresholds;
   readonly popoverRoot?: PopoverParentRootLike;
   readonly onSplWeightingChange: (curve: WeightingCurve) => void;
@@ -138,13 +140,33 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
   const currentPeak = levels ? levels.peaksDb[props.splWeighting] : -40.0;
   const rolling = levels?.rollingLeq;
   const thresholds = props.splAlertThresholds ?? DEFAULT_SPL_ALERT_THRESHOLDS;
-  const monitoredDb = evaluateMonitoredMetricDb(
+  let monitoredDb = evaluateMonitoredMetricDb(
     levels,
     thresholds,
     props.workspaceMode,
     props.splWeighting,
     props.splTime,
   );
+
+  // In Show mode, evaluate worst-case compliance across all visible live mics
+  // so adding or selecting a quieter mic never hides an active WARN/LIMIT breach.
+  let worstLevels = levels;
+  if (props.workspaceMode === 'show' && props.allLiveSources && props.allLiveSources.length > 0) {
+    for (const src of props.allLiveSources) {
+      if (!src.visible || !src.levels) continue;
+      const candidateDb = evaluateMonitoredMetricDb(
+        src.levels,
+        thresholds,
+        'show',
+        props.splWeighting,
+        props.splTime,
+      );
+      if (candidateDb > monitoredDb) {
+        monitoredDb = candidateDb;
+        worstLevels = src.levels;
+      }
+    }
+  }
 
   const isLimit = thresholds.enabled && monitoredDb >= thresholds.limitDb;
   const isWarn = thresholds.enabled && !isLimit && monitoredDb >= thresholds.warningDb;
@@ -155,9 +177,15 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
     : isWarn
       ? html`<span class="sbus-lcd-badge warn" data-testid="spl-status-badge">▲ WARN</span>`
       : html`<span class="sbus-lcd-badge ok" data-testid="spl-status-badge">● OK</span>`;
+  const tuningAlertBadge = isLimit || isWarn ? showStatusBadge : nothing;
 
-  const laeq1m = rolling ? rolling.leq1m.A : currentLeq;
-  const laeq15m = rolling ? rolling.leq15m.A : currentLeq;
+  const complianceRolling = worstLevels?.rollingLeq ?? rolling;
+  const laeq1m = complianceRolling
+    ? complianceRolling.leq1m.A
+    : (worstLevels?.levelsDb.A.Leq ?? currentLeq);
+  const laeq15m = complianceRolling
+    ? complianceRolling.leq15m.A
+    : (worstLevels?.levelsDb.A.Leq ?? currentLeq);
   const cMinusA = rolling
     ? rolling.cMinusALeq1mDb
     : levels
@@ -229,6 +257,7 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
                 <span class="sbus-lcd-k">Pk</span>
                 <span class="sbus-lcd-v" style="inline-size:5.2ch">${currentPeak.toFixed(1)}</span>
               </span>
+              ${tuningAlertBadge}
             `
       }
       ${renderSplConfigPopover(props)}

@@ -29,6 +29,7 @@ export interface LiveMeasurementInspectorHandlers {
   readonly splWeighting?: WeightingCurve;
   readonly popoverRoot?: PopoverParentRootLike;
   readonly audioInputMode?: InputSourceMode;
+  readonly isHardwareDisconnected?: boolean;
   readonly availableChannels?: number;
   readonly globalReferenceChannel?: number;
   readonly showAdvanced?: boolean;
@@ -62,15 +63,28 @@ function renderDbfsMeterRow(
   rmsDbFs: number | undefined,
   peakDbFs: number | undefined,
   testIdPrefix: string,
+  isDisconnected = false,
 ): TemplateResult {
-  const rms = rmsDbFs !== undefined && Number.isFinite(rmsDbFs) ? rmsDbFs : -140;
-  const peak = peakDbFs !== undefined && Number.isFinite(peakDbFs) ? peakDbFs : -140;
+  const rms = !isDisconnected && rmsDbFs !== undefined && Number.isFinite(rmsDbFs) ? rmsDbFs : -140;
+  const peak =
+    !isDisconnected && peakDbFs !== undefined && Number.isFinite(peakDbFs) ? peakDbFs : -140;
   const toPct = (db: number) => Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
-  const rmsPct = toPct(rms);
-  const peakPct = toPct(peak);
-  const isClip = peak >= -0.5;
-  const fillColor = rms >= -3 ? '#ef4444' : rms >= -12 ? '#f59e0b' : '#10b981';
-  const displayVal = rms > -99 ? `${rms.toFixed(1)} dB` : '— dB';
+  const rmsPct = isDisconnected ? 0 : toPct(rms);
+  const peakPct = isDisconnected ? 0 : toPct(peak);
+  const isClip = !isDisconnected && peak >= -0.5;
+  const isLow = !isDisconnected && !isClip && rms < -48;
+  const fillColor = isClip
+    ? '#ef4444'
+    : rms >= -3
+      ? '#ef4444'
+      : rms >= -12
+        ? '#f59e0b'
+        : isLow
+          ? '#64748b'
+          : '#10b981';
+  const displayVal = !isDisconnected && rms > -99 ? `${rms.toFixed(1)} dB` : '— dB';
+  const badgeText = isDisconnected ? 'OFF' : isClip ? 'CLIP' : isLow ? 'LOW' : 'OK';
+  const badgeClass = isClip ? 'clip' : isDisconnected || isLow ? 'low' : '';
 
   return html`
     <div class="dbfs-meter-row" data-testid="${testIdPrefix}-row">
@@ -81,7 +95,7 @@ function renderDbfsMeterRow(
           style="width:${rmsPct.toFixed(1)}%;background:${fillColor};"
         ></div>
         ${
-          peak > -60
+          !isDisconnected && peak > -60
             ? html`<div
                 class="dbfs-meter-peak"
                 style="left:calc(${peakPct.toFixed(1)}% - 1px);"
@@ -90,8 +104,8 @@ function renderDbfsMeterRow(
         }
       </div>
       <span class="dbfs-meter-val" data-testid="${testIdPrefix}-rms">${displayVal}</span>
-      <span class="dbfs-clip-badge ${isClip ? 'clip' : ''}" data-testid="${testIdPrefix}-clip">
-        ${isClip ? 'CLIP' : 'OK'}
+      <span class="dbfs-clip-badge ${badgeClass}" data-testid="${testIdPrefix}-clip">
+        ${badgeText}
       </span>
     </div>
   `;
@@ -146,6 +160,7 @@ export function renderLiveMeasurementInspector(
                   <button
                     type="button"
                     class="sbus-btn sbus-btn-xs sbus-btn-danger"
+                    style="margin-inline-start:4px;"
                     data-testid="btn-delete-live-slot"
                     title="Remove this Live Measurement source"
                     @click=${handlers.onDeleteSlot}
@@ -243,7 +258,10 @@ export function renderLiveMeasurementInspector(
 
         <div class="sbus-mini-field full-width">
           <span>Preamp Headroom (dBFS)</span>
-          <div class="dbfs-meter-strip" data-testid="input-dbfs-meter-strip">
+          <div
+            class="dbfs-meter-strip ${handlers.isHardwareDisconnected ? 'disconnected' : ''}"
+            data-testid="input-dbfs-meter-strip"
+          >
             ${renderDbfsMeterRow(
               'Meas M',
               handlers.levels?.inputRmsDbFs ??
@@ -255,12 +273,14 @@ export function renderLiveMeasurementInspector(
                   ? handlers.levels.peaksDb.Z - handlers.levels.splOffsetDb - cfg.gainDb
                   : undefined),
               'meter-meas-in',
+              Boolean(handlers.isHardwareDisconnected),
             )}
             ${renderDbfsMeterRow(
               'Ref R',
               handlers.levels?.referenceRmsDb,
               handlers.levels?.referencePeakDb,
               'meter-ref-in',
+              Boolean(handlers.isHardwareDisconnected),
             )}
           </div>
         </div>
@@ -288,7 +308,7 @@ export function renderLiveMeasurementInspector(
             style="font-variant-numeric:tabular-nums;white-space:nowrap;"
           >
             Est Delay:
-            <strong style="color:#e2e8f0;" data-testid="estimated-delay-ms"
+            <strong style="color:var(--_sbus-text-primary);" data-testid="estimated-delay-ms"
               >${delayEst ? `${delayEst.delayMs.toFixed(2)} ms` : '—'}</strong
             >
             ${
@@ -329,6 +349,7 @@ export function renderLiveMeasurementInspector(
           <button
             type="button"
             class="sbus-btn ${cfg.invertPolarity ? 'sbus-btn-active' : ''}"
+            aria-pressed=${String(cfg.invertPolarity)}
             @click=${() => handlers.onUpdateConfig({ invertPolarity: !cfg.invertPolarity })}
           >
             ${cfg.invertPolarity ? 'Inverted (−180°)' : 'Normal (+)'}
@@ -381,7 +402,7 @@ export function renderLiveMeasurementInspector(
           })}
         </div>
 
-        <div class="sbus-mini-field">
+        <div class="sbus-mini-field full-width">
           <label for="wsm-feedback-mode">Feedback Watch Mode</label>
           <select
             id="wsm-feedback-mode"
@@ -401,7 +422,7 @@ export function renderLiveMeasurementInspector(
           </select>
         </div>
 
-        <div class="sbus-mini-field">
+        <div class="sbus-mini-field full-width">
           <label
             for="wsm-feedback-ref-mode"
             title="How Reference (R) relates to single-mic Feedback Watch"
@@ -433,12 +454,15 @@ export function renderLiveMeasurementInspector(
                     type="button"
                     class="sbus-btn ${handlers.mixerWatchEnabled ? 'sbus-btn-accent' : ''}"
                     data-testid="btn-tuning-mixer-watch"
-                    style="width:100%;justify-content:space-between;"
+                    style="width:100%;justify-content:space-between;overflow:hidden;gap:6px;"
                     title="Watch up to 32 mixer USB inputs to pinpoint which channel is feeding back"
                     @click=${handlers.onOpenMixerWatch}
                   >
-                    <span>Mixer Input Watch (Culprit Attribution)</span>
-                    <span>
+                    <span
+                      style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+                      >Mixer Input Watch</span
+                    >
+                    <span style="flex-shrink:0;white-space:nowrap;">
                       ${
                         handlers.mixerWatchEnabled
                           ? `ON · ${handlers.mixerWatchChannelCount ?? 0} ch`
@@ -455,6 +479,7 @@ export function renderLiveMeasurementInspector(
           activeCalibrationId: activeCalId,
           onSelectCalibration: handlers.onSelectCalibration,
           onDeleteCalibration: handlers.onDeleteCalibration,
+          onCalibrationUpload: handlers.onCalibrationUpload,
         })}
 
         <div class="sbus-mini-field full-width" style="margin-top:4px;">

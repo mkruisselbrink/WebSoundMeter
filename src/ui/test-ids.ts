@@ -78,6 +78,7 @@ export const WSM_TEST_IDS = {
   tuningMixerWatchBtn: 'btn-tuning-mixer-watch',
   calibrationCurveSelect: 'select-calibration-curve',
   toggleAdvancedMeasBtn: 'btn-toggle-advanced-meas',
+  closeSplCalPopoverBtn: 'btn-close-spl-cal-popover',
   fftSizeSelect: 'select-fft-size',
   smoothingSelect: 'select-smoothing',
 
@@ -115,6 +116,7 @@ export const WSM_TEST_IDS = {
   clearRingLogBtn: 'btn-clear-ring-log',
   emptyRingLog: 'empty-ring-log',
   ringLogList: 'ring-log-list',
+  notchConfirmBanner: 'notch-confirm-banner',
   showLimitsExportCard: 'card-show-limits-export',
   resetShowLogBtn: 'btn-reset-show-log',
   exportSplCsvBtn: 'btn-export-spl-csv',

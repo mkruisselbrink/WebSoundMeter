@@ -15,10 +15,12 @@ import {
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import '../charts/chart-panel.js';
+import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import type { SourceStore } from '../sources/source-store.js';
 import type { AudioSessionController } from './controllers/audio-session-controller.js';
 import type { MixerWatchController } from './controllers/mixer-watch-controller.js';
 import { type MobileShowTab, renderMobileShowWorkspace } from './show-mobile-view.js';
+import type { NotchConfirmationNotice } from './show-sidebar-view.js';
 import { wsmShowAndRingLogCss } from './styles/show-cards.css.js';
 import type { WorkspaceLayoutController } from './workspace-store.js';
 
@@ -346,13 +348,70 @@ export class WsmMobileShowDeck extends LitElement {
   @property({ attribute: false })
   public mixerWatch: MixerWatchController | null = null;
 
+  @property({ attribute: false })
+  public onViewEqInTuning?: (eqId: string) => void;
+
   @state()
   private activeTab: MobileShowTab = 'rta';
+
+  @state()
+  private resetLogArmed = false;
+
+  @state()
+  private lastNotchConfirmation: NotchConfirmationNotice | null = null;
+
+  private resetArmTimer: number | null = null;
 
   private readonly audioSub = new StoreSubscriptionController(this, null);
   private readonly workspaceSub = new StoreSubscriptionController(this, null);
   private readonly mixerSub = new StoreSubscriptionController(this, null);
   private readonly sourcesSub = new StoreSubscriptionController(this, null);
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this.resetArmTimer !== null) {
+      window.clearTimeout(this.resetArmTimer);
+      this.resetArmTimer = null;
+    }
+  }
+
+  private handleResetShowLogClick(): void {
+    if (!this.resetLogArmed) {
+      this.resetLogArmed = true;
+      if (this.resetArmTimer !== null) window.clearTimeout(this.resetArmTimer);
+      this.resetArmTimer = window.setTimeout(() => {
+        this.resetLogArmed = false;
+        this.resetArmTimer = null;
+      }, 4000);
+      return;
+    }
+    if (this.resetArmTimer !== null) {
+      window.clearTimeout(this.resetArmTimer);
+      this.resetArmTimer = null;
+    }
+    this.resetLogArmed = false;
+    this.audio?.resetShowLog();
+  }
+
+  private handleApplyFeedbackNotch(track: DetectedFeedbackTrack): void {
+    if (!this.sources) return;
+    const eqId = this.sources.applyFeedbackNotchToEq(track);
+    this.audio?.persistState('none');
+    const eq = this.sources.getEqSources().find((e) => e.id === eqId);
+    const matchingBand = eq?.bands.find(
+      (b) => Math.abs(b.frequency - track.frequencyHz) / Math.max(1, track.frequencyHz) < 0.05,
+    );
+    const freqLabel =
+      track.frequencyHz >= 1000
+        ? `${(track.frequencyHz / 1000).toFixed(2)} kHz`
+        : `${Math.round(track.frequencyHz)} Hz`;
+    const cutDb = matchingBand?.gainDb ?? -6;
+    const qVal = matchingBand?.q ?? 24;
+    this.lastNotchConfirmation = {
+      eqId,
+      summary: `Notch EQ: ${freqLabel} · ${cutDb.toFixed(0)} dB · Q ${Math.round(qVal)}`,
+    };
+  }
 
   protected willUpdate(): void {
     this.audioSub.setSource(this.audio);
@@ -393,6 +452,12 @@ export class WsmMobileShowDeck extends LitElement {
       splAlertThresholds: this.workspace.splAlertThresholds,
       mixerWatchEnabled: this.mixerWatch.config.enabled,
       mixerWatchChannelCount: this.mixerWatch.enabledChannelCount,
+      resetLogArmed: this.resetLogArmed,
+      lastNotchConfirmation: this.lastNotchConfirmation,
+      onViewEqInTuning: this.onViewEqInTuning,
+      onDismissNotchConfirmation: () => {
+        this.lastNotchConfirmation = null;
+      },
       chartSources,
       extraFeedbackTracks: this.sources.getMixerOnlyFeedbackTracks(),
       eqBands: activeEq ? activeEq.bands : null,
@@ -411,16 +476,16 @@ export class WsmMobileShowDeck extends LitElement {
       onUpdateSlotConfig: (slotId, partial) => this.audio?.updateMeasurementConfig(partial, slotId),
       onSlotFeedbackModeChange: (slotId, mode) =>
         this.audio?.updateMeasurementConfig({ feedbackMode: mode }, slotId),
-      onApplyFeedbackNotch: (track) => {
-        this.sources?.applyFeedbackNotchToEq(track);
-        this.audio?.persistState('none');
+      onApplyFeedbackNotch: (track) => this.handleApplyFeedbackNotch(track),
+      onClearFeedbackRingLog: () => {
+        this.lastNotchConfirmation = null;
+        this.sources?.clearFeedbackRingLog();
       },
-      onClearFeedbackRingLog: () => this.sources?.clearFeedbackRingLog(),
       onUpdateSplThresholds: (partial) => {
         this.workspace?.updateSplThresholds(partial);
         this.audio?.persistState('none');
       },
-      onResetShowLog: () => this.audio?.resetShowLog(),
+      onResetShowLog: () => this.handleResetShowLogClick(),
       onExportSplCsv: () => this.audio?.exportSplCsv(),
       onSplWeightingChange: (curve) => {
         this.workspace?.setSplWeighting(curve);

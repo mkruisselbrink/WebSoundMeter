@@ -15,6 +15,7 @@ import { customElement, state } from 'lit/decorators.js';
 import '../charts/chart-panel.js';
 import type { PlotType } from '../charts/plot-types.js';
 import type { SplHistoryWindowSec } from '../dsp/spl-history.js';
+import { resolveEqDspConfig } from '../sources/eq-source.js';
 import { SourceStore } from '../sources/source-store.js';
 import { loadWorkspaceSession } from '../sources/workspace-session.js';
 import { appShellStyles } from './app-shell-styles.js';
@@ -211,6 +212,7 @@ export class WebSoundMeterApp extends LitElement {
       return html`
         <div
           class="audio-status-banner error"
+          role="alert"
           data-testid="audio-status-banner"
           data-doc-region="status-banner"
         >
@@ -241,6 +243,8 @@ export class WebSoundMeterApp extends LitElement {
       return html`
         <div
           class="audio-status-banner"
+          role="status"
+          aria-live="polite"
           data-testid="audio-status-banner"
           data-doc-region="status-banner"
         >
@@ -291,8 +295,13 @@ export class WebSoundMeterApp extends LitElement {
         ? allSources.filter((s) => s.kind !== 'stored' && s.kind !== 'union')
         : allSources;
     const activeEq = this.sourceStore.getActiveEq();
+    const activeEqMuted = activeEq ? Boolean(resolveEqDspConfig(activeEq).muted) : false;
     const isMobileShow = this.workspace.workspaceMode === 'show' && this.shellWindow.mediaMatches;
     const extraFeedbackTracks = this.sourceStore.getMixerOnlyFeedbackTracks();
+    const switchToTuningForEq = (eqId: string) => {
+      this.sourceStore.setSelectedSourceId(eqId);
+      this.setWorkspaceMode('tuning');
+    };
 
     return html`
       <wsm-topbar
@@ -319,6 +328,7 @@ export class WebSoundMeterApp extends LitElement {
                 .workspace=${this.workspace}
                 .sources=${this.sourceStore}
                 .mixerWatch=${this.mixerWatch}
+                .onViewEqInTuning=${switchToTuningForEq}
               ></wsm-mobile-show-deck>
             `
           : html`
@@ -332,7 +342,7 @@ export class WebSoundMeterApp extends LitElement {
                         .plotType=${pt}
                         .sources=${chartSources}
                         .extraFeedbackTracks=${extraFeedbackTracks}
-                        .eqBands=${activeEq ? activeEq.bands : null}
+                        .eqBands=${activeEq && !activeEqMuted ? activeEq.bands : null}
                         .splAlertThresholds=${this.workspace.splAlertThresholds}
                         @plot-type-change=${(e: CustomEvent<{ plotType: PlotType }>) => {
                           this.workspace.updateChartPlotTypeAt(idx, e.detail.plotType);
@@ -368,6 +378,7 @@ export class WebSoundMeterApp extends LitElement {
                           .workspace=${this.workspace}
                           .sources=${this.sourceStore}
                           .mixerWatch=${this.mixerWatch}
+                          .onViewEqInTuning=${switchToTuningForEq}
                         ></wsm-show-sidebar>
                       `
                     : html`

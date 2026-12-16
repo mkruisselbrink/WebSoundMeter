@@ -50,6 +50,13 @@ export class WsmTopbar extends LitElement {
         padding-inline: 8px;
       }
 
+      .wsm-pause-pill.sbus-tb-paused,
+      .wsm-transport-split > .wsm-pause-pill.sbus-tb-paused[aria-pressed='true'] {
+        background: rgba(245, 158, 11, 0.22);
+        border-color: #f59e0b;
+        color: #fbbf24;
+      }
+
       .wsm-stop-btn {
         padding: 0 6px;
         min-inline-size: 26px;
@@ -64,8 +71,26 @@ export class WsmTopbar extends LitElement {
       .wsm-io-pill {
         flex: 0 1 auto;
         min-inline-size: 68px;
-        max-inline-size: 188px;
+        max-inline-size: 300px;
         overflow: hidden;
+      }
+
+      .wsm-io-pill > svg {
+        flex-shrink: 0;
+      }
+
+      .wsm-io-pill .sbus-pill-val {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .wsm-io-ref-tag {
+        flex-shrink: 0;
+        white-space: nowrap;
+        color: var(--_sbus-text-secondary);
+        font-size: 11px;
       }
 
       .wsm-gen-toggle-btn {
@@ -80,13 +105,13 @@ export class WsmTopbar extends LitElement {
 
       @container topbar (max-width: 1579px) {
         .wsm-io-pill {
-          max-inline-size: 160px;
+          max-inline-size: 196px;
         }
       }
 
       @container topbar (max-width: 1379px) {
         .wsm-io-pill {
-          max-inline-size: 148px;
+          max-inline-size: 172px;
         }
       }
 
@@ -95,16 +120,16 @@ export class WsmTopbar extends LitElement {
           inline-size: 30px;
         }
         .wsm-io-pill {
-          max-inline-size: 132px;
+          max-inline-size: 140px;
         }
       }
 
       @container topbar (max-width: 1019px) {
         .wsm-io-pill {
-          max-inline-size: 104px;
+          max-inline-size: 112px;
         }
         .wsm-transport-split + .wsm-io-pill {
-          max-inline-size: 92px;
+          max-inline-size: 98px;
         }
         .wsm-stop-btn {
           padding: 0 5px;
@@ -119,11 +144,14 @@ export class WsmTopbar extends LitElement {
       }
 
       @container topbar (max-width: 779px) {
+        .wsm-io-pill > svg:first-child {
+          display: none;
+        }
         .wsm-io-pill {
-          max-inline-size: 88px;
+          max-inline-size: 104px;
         }
         .wsm-transport-split + .wsm-io-pill {
-          max-inline-size: 72px;
+          max-inline-size: 86px;
         }
       }
 
@@ -226,6 +254,7 @@ export class WsmTopbar extends LitElement {
       splWeighting: this.workspace.splWeighting,
       splTime: this.workspace.splTime,
       levels: activeLiveSource?.levels,
+      allLiveSources: this.sources.getLiveSources(),
       splAlertThresholds: this.workspace.splAlertThresholds,
       onWorkspaceModeChange: (mode) => this.onWorkspaceModeChange?.(mode),
       onLayoutPresetChange: (preset) => this.onLayoutPresetChange?.(preset),
