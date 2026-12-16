@@ -6,7 +6,7 @@ Verifies Show mode hardware generator lockout, SPL compliance transitions (`OK �
 
 - **Back to index:** [CUJ Index](README.md)
 - **Executable spec:** [`docs/scripts/cuj-live-show.ts`](../../docs/scripts/cuj-live-show.ts)
-- **Coverage:** 3 journeys · 14 Retina screenshots
+- **Coverage:** 3 journeys · 15 Retina screenshots
 
 ---
 
@@ -55,6 +55,8 @@ Verifies Show mode hardware generator lockout, SPL compliance transitions (`OK �
 ![Phone Show deck (390×844) `Rings` tab with Feedback Ring Log (WebGL unmounted)](images/cuj09-phone-tab-rings.png)
 
 ![Phone Show deck (390×844) `Mics & Cal` tab with 1-tap 94 dB calibrator](images/cuj09-phone-tab-mics-cal.png)
+
+![Phone Show deck (390×844) `Mixer Input Watch & Patch Presets` modal sheet](images/cuj09-phone-mixer-watch-modal.png)
 
 ![Tablet Portrait Show split-deck (820×1180)](images/cuj09-tablet-portrait-deck.png)
 

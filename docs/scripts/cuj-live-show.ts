@@ -107,6 +107,10 @@ export const CUJ_SUITE_DOC: CujDomainSuiteDoc = {
           caption: 'Phone Show deck (390×844) `Mics & Cal` tab with 1-tap 94 dB calibrator',
         },
         {
+          shot: 'cuj09-phone-mixer-watch-modal',
+          caption: 'Phone Show deck (390×844) `Mixer Input Watch & Patch Presets` modal sheet',
+        },
+        {
           shot: 'cuj09-tablet-portrait-deck',
           caption: 'Tablet Portrait Show split-deck (820×1180)',
         },
@@ -288,6 +292,13 @@ export async function runLiveShowJourneys(ctx: WsmCujRunContext): Promise<void> 
     await expect(page.locator('[data-doc-region="cal-popover"]')).toBeVisible();
     await wsm.waitForUiSettled();
     await snap('cuj09-phone-tab-mics-cal');
+
+    // Mobile Mixer Input Watch modal sheet
+    await page.keyboard.press('Escape');
+    await wsm.byTestId('btn-open-mixer-watch').click();
+    await expect(wsm.byTestId('mixer-watch-modal')).toBeVisible();
+    await wsm.waitForUiSettled();
+    await snap('cuj09-phone-mixer-watch-modal');
   }, 'mobile');
 
   // CUJ-9b: Tablet Portrait Show Split-Deck (820×1180 @ 2x, touch)

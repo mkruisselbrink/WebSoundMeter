@@ -42,6 +42,10 @@ export const CUJ_SUITE_DOC: CujDomainSuiteDoc = {
             'Locked `10.0 ms` delay unwrapping phase flat alongside captured FOH Flat Baseline',
         },
         {
+          shot: 'cuj03-chart-hover-readout',
+          caption: 'Active chart hover crosshair and frequency/magnitude readout badge',
+        },
+        {
           shot: 'cuj03-sub-top-crossover-notch',
           caption:
             'Misaligned `100 Hz` LR24 Sub+Top crossover notch and secondary sub impulse peak',
@@ -115,6 +119,15 @@ export async function runPaTuningJourneys(ctx: WsmCujRunContext): Promise<void> 
     await wsm.app.locator('[data-testid^="source-item-live-"]').first().click();
     await wsm.waitForFrames(6);
     await snap('cuj03-aligned-baseline-captured');
+
+    // 2b. Hover Magnitude chart to capture active crosshair & readout badge
+    const magCanvas = wsm.chartPanel(0).locator('canvas').first();
+    const box = await magCanvas.boundingBox();
+    expect(box).not.toBeNull();
+    await session.page.mouse.move(box!.x + box!.width * 0.55, box!.y + box!.height * 0.45);
+    await wsm.waitForFrames(4);
+    await snap('cuj03-chart-hover-readout');
+    await session.page.mouse.move(0, 0);
 
     // 3. Sub+Top Misaligned (Smoothing: Off)
     await wsm.setSourceVisibilityByName('FOH Flat Baseline', false);

@@ -6,7 +6,7 @@ Verifies impulse-response delay estimation, phase unwrapping, Sub/Top crossover 
 
 - **Back to index:** [CUJ Index](README.md)
 - **Executable spec:** [`docs/scripts/cuj-pa-tuning.ts`](../../docs/scripts/cuj-pa-tuning.ts)
-- **Coverage:** 2 journeys · 9 Retina screenshots
+- **Coverage:** 2 journeys · 10 Retina screenshots
 
 ---
 
@@ -21,6 +21,8 @@ Verifies impulse-response delay estimation, phase unwrapping, Sub/Top crossover 
 ![Unaligned `10.0 ms` delay showing wrapped transfer-function phase and `Est Delay`](images/cuj03-unaligned-wrapped-phase.png)
 
 ![Locked `10.0 ms` delay unwrapping phase flat alongside captured FOH Flat Baseline](images/cuj03-aligned-baseline-captured.png)
+
+![Active chart hover crosshair and frequency/magnitude readout badge](images/cuj03-chart-hover-readout.png)
 
 ![Misaligned `100 Hz` LR24 Sub+Top crossover notch and secondary sub impulse peak](images/cuj03-sub-top-crossover-notch.png)
 
