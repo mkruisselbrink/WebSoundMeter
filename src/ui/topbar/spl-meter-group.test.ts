@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history.js';
 import type { BroadbandLevelsSnapshot } from '../../dsp/weighting-meters.js';
+import type { SourceData } from '../../sources/source-data.js';
 import { evaluateMonitoredMetricDb, renderSplMeterGroup } from './spl-meter-group.js';
 
 function makeSnapshot(params: {
@@ -11,6 +12,7 @@ function makeSnapshot(params: {
   leq15mA: number;
   allTimePeakZ: number;
   recentPeakZ: number;
+  cMinusALeq1mDb?: number;
 }): BroadbandLevelsSnapshot {
   const curveLevels = {
     Fast: params.fastA,
@@ -29,7 +31,7 @@ function makeSnapshot(params: {
       leq5m: { A: params.leq15mA, C: params.leq15mA, Z: params.leq15mA },
       leq15m: { A: params.leq15mA, C: params.leq15mA, Z: params.leq15mA },
       leq60m: { A: params.leq15mA, C: params.leq15mA, Z: params.leq15mA },
-      cMinusALeq1mDb: 0,
+      cMinusALeq1mDb: params.cMinusALeq1mDb ?? 0,
       recentPeakDbZ: params.recentPeakZ,
     },
   };
@@ -152,5 +154,79 @@ describe('spl-meter-group alert evaluation & recovery', () => {
       onSplTimeChange: () => {},
     });
     expect(showQuiet.values.length).toBe(showLoud.values.length);
+  });
+
+  it('derives LC-LA from worstLevels and shows em-dash for silence-floor selected mic in Show mode (WSM-1)', () => {
+    const silentSnap = makeSnapshot({
+      fastA: -40.0,
+      leq15mA: -40.0,
+      allTimePeakZ: -40.0,
+      recentPeakZ: -40.0,
+    });
+    const loudSnap = makeSnapshot({
+      fastA: 104.0,
+      leq15mA: 103.5,
+      allTimePeakZ: 108.0,
+      recentPeakZ: 106.0,
+      cMinusALeq1mDb: 8.4,
+    });
+
+    const tpl = renderSplMeterGroup({
+      workspaceMode: 'show',
+      splWeighting: 'A',
+      splTime: 'Fast',
+      levels: silentSnap,
+      allLiveSources: [
+        {
+          id: 'live-1',
+          name: 'FOH Mic 1',
+          kind: 'measurement',
+          color: '#38bdf8',
+          visible: true,
+          active: true,
+          gainOffsetDb: 0,
+          delayOffsetMs: 0,
+          invertPolarity: false,
+          notes: '',
+          createdAt: '2026-01-01T00:00:00Z',
+          sampleRate: 48000,
+          freqData: {} as SourceData['freqData'],
+          timeData: {} as SourceData['timeData'],
+          levels: loudSnap,
+        },
+      ],
+      splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
+      onSplWeightingChange: () => {},
+      onSplTimeChange: () => {},
+    });
+
+    const flat = JSON.stringify(tpl.values);
+    expect(flat).toContain('alert-limit');
+    expect(flat).toContain('+8.4dB');
+    expect(flat).toContain('FOH Mic 1');
+    expect(tpl.values).toContain('—');
+  });
+
+  it('dims LCD and renders em-dash readouts while hardware is disconnected (WSM-4)', () => {
+    const loudSnap = makeSnapshot({
+      fastA: 103.5,
+      leq15mA: 103.5,
+      allTimePeakZ: 109.0,
+      recentPeakZ: 108.0,
+    });
+    const tpl = renderSplMeterGroup({
+      workspaceMode: 'tuning',
+      splWeighting: 'A',
+      splTime: 'Fast',
+      levels: loudSnap,
+      isHardwareDisconnected: true,
+      splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
+      onSplWeightingChange: () => {},
+      onSplTimeChange: () => {},
+    });
+    const flat = tpl.values.join(' ');
+    expect(flat).toContain('disconnected');
+    expect(flat).not.toContain('alert-limit');
+    expect(tpl.values).toContain('—');
   });
 });

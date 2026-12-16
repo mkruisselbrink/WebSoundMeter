@@ -66,6 +66,17 @@ export class WsmTuningSidebar extends LitElement {
         .sidebar {
           width: 280px;
         }
+
+        .sbus-tree-header {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 5px;
+        }
+
+        .sbus-tree-actions {
+          width: 100%;
+          flex-wrap: wrap;
+        }
       }
 
       .dbfs-meter-strip {
@@ -260,6 +271,11 @@ export class WsmTuningSidebar extends LitElement {
   @state()
   private frdImportError: string | null = null;
 
+  @state()
+  private frdExportNotice: string | null = null;
+
+  private frdExportTimer: number | null = null;
+
   private readonly audioSub = new StoreSubscriptionController(this, null);
   private readonly workspaceSub = new StoreSubscriptionController(this, null);
   private readonly mixerSub = new StoreSubscriptionController(this, null);
@@ -286,6 +302,25 @@ export class WsmTuningSidebar extends LitElement {
     if (!this.showAdvanced) return false;
     this.showAdvanced = false;
     return true;
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this.frdExportTimer !== null) {
+      window.clearTimeout(this.frdExportTimer);
+      this.frdExportTimer = null;
+    }
+  }
+
+  private showFrdExportNotice(filename: string): void {
+    this.frdExportNotice = `Exported ${filename}`;
+    if (this.frdExportTimer !== null) {
+      window.clearTimeout(this.frdExportTimer);
+    }
+    this.frdExportTimer = window.setTimeout(() => {
+      this.frdExportNotice = null;
+      this.frdExportTimer = null;
+    }, 3500);
   }
 
   protected willUpdate(): void {
@@ -319,6 +354,9 @@ export class WsmTuningSidebar extends LitElement {
           last?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
         });
       },
+      onFrdExported: (filename) => {
+        this.showFrdExportNotice(filename);
+      },
     });
 
     return renderSidebar({
@@ -330,6 +368,14 @@ export class WsmTuningSidebar extends LitElement {
       frdImportError: this.frdImportError,
       onDismissFrdImportError: () => {
         this.frdImportError = null;
+      },
+      frdExportNotice: this.frdExportNotice,
+      onDismissFrdExportNotice: () => {
+        this.frdExportNotice = null;
+        if (this.frdExportTimer !== null) {
+          window.clearTimeout(this.frdExportTimer);
+          this.frdExportTimer = null;
+        }
       },
       onApplyFeedbackNotch: (track) => {
         this.sources?.applyFeedbackNotchToEq(track);

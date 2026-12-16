@@ -28,9 +28,23 @@ export interface SplMeterGroupProps {
   readonly levels?: BroadbandLevelsSnapshot;
   readonly allLiveSources?: readonly SourceData[];
   readonly splAlertThresholds?: SplAlertThresholds;
+  readonly isHardwareDisconnected?: boolean;
   readonly popoverRoot?: PopoverParentRootLike;
   readonly onSplWeightingChange: (curve: WeightingCurve) => void;
   readonly onSplTimeChange: (time: MeterIntegrationTime) => void;
+}
+
+/** Silence-floor cutoff in dB below which SPL/Leq readouts display `—`. */
+export const SILENCE_FLOOR_DB = -39.9;
+
+/** Returns true when a dB level is absent or at/below the silence floor. */
+export function isSilenceFloorDb(db: number): boolean {
+  return !Number.isFinite(db) || db <= SILENCE_FLOOR_DB;
+}
+
+/** Formats a dB reading or returns `—` when disconnected or at the silence floor. */
+export function formatSplReadout(db: number, disconnected = false): string {
+  return disconnected || isSilenceFloorDb(db) ? '—' : db.toFixed(1);
 }
 
 const SHORT_TIME_LABELS: Record<MeterIntegrationTime, string> = {
@@ -135,6 +149,7 @@ export function renderSplConfigPopover(
 /** Renders the topbar SPL readout bar, compliance status badge, and settings popover. */
 export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
   const { levels } = props;
+  const disconnected = Boolean(props.isHardwareDisconnected);
   const currentSpl = levels ? levels.levelsDb[props.splWeighting][props.splTime] : -40.0;
   const currentLeq = levels ? levels.levelsDb[props.splWeighting].Leq : -40.0;
   const currentPeak = levels ? levels.peaksDb[props.splWeighting] : -40.0;
@@ -151,6 +166,7 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
   // In Show mode, evaluate worst-case compliance across all visible live mics
   // so adding or selecting a quieter mic never hides an active WARN/LIMIT breach.
   let worstLevels = levels;
+  let worstSourceName: string | null = null;
   if (props.workspaceMode === 'show' && props.allLiveSources && props.allLiveSources.length > 0) {
     for (const src of props.allLiveSources) {
       if (!src.visible || !src.levels) continue;
@@ -164,19 +180,31 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
       if (candidateDb > monitoredDb) {
         monitoredDb = candidateDb;
         worstLevels = src.levels;
+        worstSourceName = src.name;
       }
     }
   }
 
-  const isLimit = thresholds.enabled && monitoredDb >= thresholds.limitDb;
-  const isWarn = thresholds.enabled && !isLimit && monitoredDb >= thresholds.warningDb;
+  const isLimit = !disconnected && thresholds.enabled && monitoredDb >= thresholds.limitDb;
+  const isWarn =
+    !disconnected && thresholds.enabled && !isLimit && monitoredDb >= thresholds.warningDb;
 
   const alertClass = isLimit ? 'alert-limit' : isWarn ? 'alert-warn' : '';
-  const showStatusBadge = isLimit
-    ? html`<span class="sbus-lcd-badge limit" data-testid="spl-status-badge">◆ LIMIT</span>`
-    : isWarn
-      ? html`<span class="sbus-lcd-badge warn" data-testid="spl-status-badge">▲ WARN</span>`
-      : html`<span class="sbus-lcd-badge ok" data-testid="spl-status-badge">● OK</span>`;
+  const badgeTitle =
+    worstSourceName && (isLimit || isWarn)
+      ? `Worst-case compliance: ${worstSourceName} (${monitoredDb.toFixed(1)} dB)`
+      : nothing;
+  const showStatusBadge = disconnected
+    ? html`<span class="sbus-lcd-badge" data-testid="spl-status-badge">○ OFF</span>`
+    : isLimit
+      ? html`<span class="sbus-lcd-badge limit" data-testid="spl-status-badge" title=${badgeTitle}
+          >◆ LIMIT</span
+        >`
+      : isWarn
+        ? html`<span class="sbus-lcd-badge warn" data-testid="spl-status-badge" title=${badgeTitle}
+            >▲ WARN</span
+          >`
+        : html`<span class="sbus-lcd-badge ok" data-testid="spl-status-badge">● OK</span>`;
   const tuningAlertBadge = isLimit || isWarn ? showStatusBadge : nothing;
 
   const complianceRolling = worstLevels?.rollingLeq ?? rolling;
@@ -186,15 +214,19 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
   const laeq15m = complianceRolling
     ? complianceRolling.leq15m.A
     : (worstLevels?.levelsDb.A.Leq ?? currentLeq);
-  const cMinusA = rolling
-    ? rolling.cMinusALeq1mDb
-    : levels
-      ? levels.levelsDb.C.Leq - levels.levelsDb.A.Leq
+  const cMinusA = complianceRolling
+    ? complianceRolling.cMinusALeq1mDb
+    : worstLevels
+      ? worstLevels.levelsDb.C.Leq - worstLevels.levelsDb.A.Leq
       : 0;
+  const cMinusAText =
+    disconnected || isSilenceFloorDb(laeq1m)
+      ? '—'
+      : `${cMinusA >= 0 ? '+' : ''}${cMinusA.toFixed(1)}dB`;
 
   return html`
     <div
-      class="sbus-lcd ${alertClass}"
+      class="sbus-lcd ${alertClass} ${disconnected ? 'disconnected' : ''}"
       data-testid="spl-meter-bar"
       role="group"
       aria-label="Broadband SPL Meter"
@@ -214,7 +246,7 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
       </button>
 
       <span class="sbus-lcd-primary" data-testid="spl-main-value"
-        >${currentSpl.toFixed(1)} dB${props.splWeighting}</span
+        >${formatSplReadout(currentSpl, disconnected)} dB${props.splWeighting}</span
       >
 
       ${
@@ -224,24 +256,24 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
               <div class="spl-show-inline" data-testid="spl-show-compliance-metrics">
                 <span class="sbus-lcd-kv sbus-hide-below-full">
                   <span class="sbus-lcd-k">LAeq1m</span>
-                  <span class="sbus-lcd-v" style="inline-size:5.2ch">${laeq1m.toFixed(1)}</span>
+                  <span class="sbus-lcd-v" style="inline-size:5.2ch"
+                    >${formatSplReadout(laeq1m, disconnected)}</span
+                  >
                 </span>
                 <span class="sbus-lcd-kv sbus-hide-below-medium">
                   <span class="sbus-lcd-k">LAeq15</span>
                   <span class="sbus-lcd-v" style="inline-size:8.6ch"
-                    >${laeq15m.toFixed(1)}/${thresholds.limitDb.toFixed(0)}</span
+                    >${formatSplReadout(laeq15m, disconnected)}/${thresholds.limitDb.toFixed(0)}</span
                   >
                 </span>
                 <span class="sbus-lcd-kv sbus-hide-below-full">
                   <span class="sbus-lcd-k">LC−LA</span>
-                  <span class="sbus-lcd-v" style="inline-size:7.4ch"
-                    >${cMinusA >= 0 ? '+' : ''}${cMinusA.toFixed(1)}dB</span
-                  >
+                  <span class="sbus-lcd-v" style="inline-size:7.4ch">${cMinusAText}</span>
                 </span>
                 <span class="sbus-lcd-kv sbus-hide-below-xlarge">
                   <span class="sbus-lcd-k">Pk</span>
                   <span class="sbus-lcd-v" style="inline-size:5.2ch"
-                    >${currentPeak.toFixed(1)}</span
+                    >${formatSplReadout(currentPeak, disconnected)}</span
                   >
                 </span>
                 ${showStatusBadge}
@@ -251,11 +283,15 @@ export function renderSplMeterGroup(props: SplMeterGroupProps): TemplateResult {
               <span class="sbus-lcd-sep sbus-hide-below-full" aria-hidden="true"></span>
               <span class="sbus-lcd-kv sbus-hide-below-full">
                 <span class="sbus-lcd-k">Leq</span>
-                <span class="sbus-lcd-v" style="inline-size:5.2ch">${currentLeq.toFixed(1)}</span>
+                <span class="sbus-lcd-v" style="inline-size:5.2ch"
+                  >${formatSplReadout(currentLeq, disconnected)}</span
+                >
               </span>
               <span class="sbus-lcd-kv sbus-hide-below-full">
                 <span class="sbus-lcd-k">Pk</span>
-                <span class="sbus-lcd-v" style="inline-size:5.2ch">${currentPeak.toFixed(1)}</span>
+                <span class="sbus-lcd-v" style="inline-size:5.2ch"
+                  >${formatSplReadout(currentPeak, disconnected)}</span
+                >
               </span>
               ${tuningAlertBadge}
             `

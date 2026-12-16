@@ -20,6 +20,8 @@ export interface SidebarViewProps {
   readonly showTuningRingLog?: boolean;
   readonly frdImportError?: string | null;
   readonly onDismissFrdImportError?: () => void;
+  readonly frdExportNotice?: string | null;
+  readonly onDismissFrdExportNotice?: () => void;
   readonly onApplyFeedbackNotch?: (track: DetectedFeedbackTrack) => void;
   readonly onClearFeedbackRingLog?: () => void;
   readonly onAddLiveSource?: () => void;
@@ -152,6 +154,32 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
         }
       </div>
 
+      ${
+        props.frdExportNotice
+          ? html`
+              <div
+                class="notch-confirm-banner"
+                role="status"
+                aria-live="polite"
+                data-testid="frd-export-toast"
+              >
+                <span>${props.frdExportNotice}</span>
+                ${
+                  props.onDismissFrdExportNotice
+                    ? html`<button
+                        type="button"
+                        class="sbus-btn sbus-btn-xs"
+                        aria-label="Dismiss export notice"
+                        @click=${props.onDismissFrdExportNotice}
+                      >
+                        ×
+                      </button>`
+                    : nothing
+                }
+              </div>
+            `
+          : nothing
+      }
       ${props.inspectorContent}
       ${
         (props.showTuningRingLog || (props.feedbackRingLog?.length ?? 0) > 0) &&

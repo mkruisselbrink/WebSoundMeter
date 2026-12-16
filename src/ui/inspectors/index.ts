@@ -28,6 +28,7 @@ export interface RenderSourceInspectorParams {
   readonly showAdvanced: boolean;
   readonly onToggleAdvanced: () => void;
   readonly onAfterAddEqBand?: () => void;
+  readonly onFrdExported?: (filename: string) => void;
 }
 
 /** Renders the inspector panel matching the currently selected live, stored, EQ, or union source. */
@@ -76,6 +77,14 @@ export function renderSourceInspector(params: RenderSourceInspectorParams): Temp
     onOpenMixerWatch: () => mixerWatch.openModal(),
   };
 
+  const exportSourceFrd = (src: SourceData | undefined): void => {
+    if (!src) return;
+    const frdText = exportSourceDataToFrd(src);
+    const filename = `${slugifyFilename(src.name, 'trace')}.frd`;
+    downloadTextFile(frdText, filename, 'text/plain;charset=utf-8');
+    params.onFrdExported?.(filename);
+  };
+
   if (isLiveSourceId(selectedId)) {
     return renderLiveMeasurementInspector(liveSlot.config, liveHandlers);
   }
@@ -88,20 +97,15 @@ export function renderSourceInspector(params: RenderSourceInspectorParams): Temp
         audio.persistState('replace');
       },
       onUpdateStored: (id, partial) => sources.updateStoredSource(id, partial),
-      onExportFrd: (src) => {
-        const frdText = exportSourceDataToFrd(src);
-        downloadTextFile(
-          frdText,
-          `${slugifyFilename(src.name, 'trace')}.frd`,
-          'text/plain;charset=utf-8',
-        );
-      },
+      onExportFrd: (src) => exportSourceFrd(src),
     });
   }
 
   const eq = sources.getEqSources().find((s) => s.id === selectedId);
   if (eq) {
     return renderEqInspector(eq, allSources, {
+      onRename: (eqId, name) => sources.renameEqSource(eqId, name),
+      onExportFrd: (eqId) => exportSourceFrd(allSources.find((s) => s.id === eqId)),
       onAutoFlatten: (eqId) => sources.autoFlattenRoomModesWithEq(eqId),
       onTargetSourceChange: (eqId, targetSourceId) =>
         sources.setEqTargetSource(eqId, targetSourceId),
@@ -119,6 +123,7 @@ export function renderSourceInspector(params: RenderSourceInspectorParams): Temp
   if (union) {
     return renderUnionInspector(union, allSources, {
       onUpdateUnion: (unionId, partial) => sources.updateUnionSource(unionId, partial),
+      onExportFrd: (unionId) => exportSourceFrd(allSources.find((s) => s.id === unionId)),
       onDelete: (unionId) => {
         sources.deleteUnionSource(unionId);
         audio.persistState('replace');

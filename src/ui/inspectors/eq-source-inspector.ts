@@ -17,6 +17,8 @@ import { SourceData } from '../../sources/source-data.js';
 
 /** Callback handlers for Virtual EQ inspector actions. */
 export interface EqInspectorHandlers {
+  readonly onRename?: (eqId: string, name: string) => void;
+  readonly onExportFrd?: (eqId: string) => void;
   readonly onAutoFlatten: (eqId: string) => void;
   readonly onTargetSourceChange: (eqId: string, targetSourceId: string | null) => void;
   readonly onUpdateEqBand: (eqId: string, bandIdx: number, partial: Partial<BiquadSpec>) => void;
@@ -47,20 +49,57 @@ export function renderEqInspector(
               : nothing
           }
         </span>
-        ${
-          handlers.onDelete
-            ? html`
-                <button
-                  type="button"
-                  class="sbus-btn sbus-btn-xs sbus-btn-danger"
-                  @click=${() => handlers.onDelete?.(eq.id)}
-                >
-                  Delete
-                </button>
-              `
-            : nothing
-        }
+        <div style="display:flex;gap:4px;flex-shrink:0;">
+          ${
+            handlers.onExportFrd
+              ? html`
+                  <button
+                    type="button"
+                    class="sbus-btn sbus-btn-xs"
+                    data-testid="btn-export-eq-frd"
+                    title="Export Virtual EQ Magnitude + Phase trace as .frd file"
+                    @click=${() => handlers.onExportFrd?.(eq.id)}
+                  >
+                    Export .FRD
+                  </button>
+                `
+              : nothing
+          }
+          ${
+            handlers.onDelete
+              ? html`
+                  <button
+                    type="button"
+                    class="sbus-btn sbus-btn-xs sbus-btn-danger"
+                    @click=${() => handlers.onDelete?.(eq.id)}
+                  >
+                    Delete
+                  </button>
+                `
+              : nothing
+          }
+        </div>
       </div>
+
+      ${
+        handlers.onRename
+          ? html`
+              <div class="sbus-field-row" style="margin-bottom:6px;">
+                <label class="sbus-field-label" for="wsm-eq-name">Trace Name</label>
+                <input
+                  type="text"
+                  id="wsm-eq-name"
+                  name="eq-trace-name"
+                  aria-label="Virtual EQ Trace Name"
+                  data-testid="input-eq-name"
+                  .value=${eq.name}
+                  @input=${(e: Event) =>
+                    handlers.onRename?.(eq.id, (e.target as HTMLInputElement).value)}
+                />
+              </div>
+            `
+          : nothing
+      }
 
       <div class="sbus-field-row" style="margin-bottom:6px;">
         <label class="sbus-field-label" for="wsm-eq-target-source">

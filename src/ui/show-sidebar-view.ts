@@ -15,7 +15,7 @@ import { SIMULATOR_PRESETS, SimulatorPresetId } from '../dsp/synthetic-rig.js';
 import type { WeightingCurve } from '../dsp/weighting-meters.js';
 import { SourceData } from '../sources/source-data.js';
 import { renderSplCalibratorPopover } from './inspectors/calibration-inspector-section.js';
-import { evaluateMonitoredMetricDb } from './topbar/spl-meter-group.js';
+import { evaluateMonitoredMetricDb, isSilenceFloorDb } from './topbar/spl-meter-group.js';
 
 /** Inline confirmation readout shown in Show Mode after applying a surgical Notch EQ cut. */
 export interface NotchConfirmationNotice {
@@ -145,8 +145,18 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
             props.splAlertThresholds.enabled &&
             !slotIsLimit &&
             monitoredSlotDb >= props.splAlertThresholds.warningDb;
-          const slotBadgeClass = slotIsLimit ? 'limit' : slotIsWarn ? 'warn' : '';
+          const isSilent = isSilenceFloorDb(laeq15) && isSilenceFloorDb(laf);
+          const slotBadgeClass = slotIsLimit
+            ? 'limit'
+            : slotIsWarn
+              ? 'warn'
+              : isSilent
+                ? 'silent'
+                : '';
           const slotBadgePrefix = slotIsLimit ? '◆ ' : slotIsWarn ? '▲ ' : '';
+          const laeq15Display = isSilenceFloorDb(laeq15) ? '—' : laeq15.toFixed(1);
+          const laeq15Title = isSilenceFloorDb(laeq15) ? '—' : `${laeq15.toFixed(1)} dBA`;
+          const lafTitle = isSilenceFloorDb(laf) ? '—' : `${laf.toFixed(1)} dBA`;
           const fbMode = slot.config.feedbackMode ?? 'foh-normal';
           const isSelected = props.selectedSourceId === slot.id;
 
@@ -173,9 +183,9 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
                 <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
                   <span
                     class="show-mic-spl-badge ${slotBadgeClass}"
-                    title="LAeq,15m: ${laeq15.toFixed(1)} dBA · Fast: ${laf.toFixed(1)} dBA"
+                    title="LAeq,15m: ${laeq15Title} · Fast: ${lafTitle}"
                   >
-                    ${slotBadgePrefix}${laeq15.toFixed(1)} <small>Aeq15</small>
+                    ${slotBadgePrefix}${laeq15Display} <small>Aeq15</small>
                   </span>
                   ${
                     canDeleteSlot && props.onDeleteSlot
@@ -229,7 +239,7 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
                   : html`
                       <div class="show-mic-bottom" @click=${(e: Event) => e.stopPropagation()}>
                         <span class="label-muted">In M / R:</span>
-                        <div style="display:flex;gap:4px;flex:1;justify-content:flex-end;">
+                        <div class="show-channel-selects">
                           <select
                             name="show-meas-ch-${slot.id}"
                             aria-label="Measurement Channel for ${slot.name}"

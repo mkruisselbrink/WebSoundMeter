@@ -103,6 +103,14 @@ export class WsmTopbar extends LitElement {
         gap: 7px;
       }
 
+      .sbus-lcd.disconnected {
+        opacity: 0.55;
+      }
+
+      .sbus-lcd.disconnected .sbus-lcd-primary {
+        color: var(--_sbus-text-muted);
+      }
+
       @container topbar (max-width: 1579px) {
         .wsm-io-pill {
           max-inline-size: 196px;

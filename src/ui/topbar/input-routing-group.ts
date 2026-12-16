@@ -136,6 +136,7 @@ export function renderInputRoutingGroup(props: InputRoutingGroupProps): Template
                   @click=${() => props.onDisconnectHardware?.()}
                 >
                   ${renderStopSquareIconSvg()}
+                  <span class="sbus-hide-below-xlarge">Stop</span>
                 </button>
               </div>
             `

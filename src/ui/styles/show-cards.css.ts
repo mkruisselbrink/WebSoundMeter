@@ -93,10 +93,14 @@ export const wsmShowAndRingLogCss = css`
     font-family: var(--_sbus-font-mono, monospace);
     font-variant-numeric: tabular-nums;
     font-size: 11px;
-    color: var(--_sbus-accent-bright);
+    color: var(--_sbus-text-secondary);
     font-weight: 600;
     white-space: nowrap;
     flex-shrink: 0;
+  }
+
+  .show-mic-spl-badge.silent {
+    color: var(--_sbus-text-muted);
   }
 
   .show-mic-spl-badge.warn {
@@ -142,12 +146,24 @@ export const wsmShowAndRingLogCss = css`
     min-width: 0;
   }
 
+  .show-channel-selects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .show-channel-selects > select {
+    width: 100%;
+    min-width: 0;
+  }
+
   .show-gain-cal-controls {
     display: flex;
     align-items: center;
     gap: 4px;
     flex: 1;
-    justify-content: flex-end;
+    justify-content: space-between;
     min-width: 0;
   }
 

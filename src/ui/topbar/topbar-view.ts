@@ -208,7 +208,7 @@ export function renderTopbar(props: TopbarViewProps): TemplateResult {
                       popovertarget="wsm-layout-popover"
                       aria-label="More Chart Layout Presets"
                       aria-expanded="false"
-                      title="Choose Named Chart Layout Preset"
+                      title="More Chart Layout Presets (Show 2x/3x, PA 3x, TF 2x)"
                     >
                       ${renderChevronDownSvg()}
                     </button>

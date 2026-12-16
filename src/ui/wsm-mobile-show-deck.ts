@@ -443,6 +443,7 @@ export class WsmMobileShowDeck extends LitElement {
       levels: activeLiveSource?.levels,
       activeSlotName: activeLiveSlot?.name ?? 'Live Measurement',
       activeSlotColor: activeLiveSlot?.color ?? '#38bdf8',
+      isHardwareDisconnected: this.audio.isHardwareDisconnected,
       wakeLockActive: this.audio.wakeLockActive,
       popoverRoot: this.renderRoot,
       selectedSourceId: activeLiveId,

@@ -534,7 +534,10 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
         </div>
 
         <div class="mixer-modal-footer">
-          <span class="label-muted">Showing ${rows.length} channels</span>
+          <span class="label-muted"
+            >Showing ${rows.length} interface channels (up to ${MAX_MIXER_WATCH_CHANNELS}
+            watched)</span
+          >
           <button
             type="button"
             class="sbus-btn sbus-btn-primary"

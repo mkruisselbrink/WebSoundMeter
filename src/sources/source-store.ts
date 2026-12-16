@@ -597,6 +597,22 @@ export class SourceStore {
     this.notify('authored');
   }
 
+  renameEqSource(eqId: string, name: string): void {
+    this.authoredStore.update(
+      (s) => ({
+        ...s,
+        eqSources: updateInList(
+          s.eqSources,
+          eqId,
+          (item) => ({ ...item, name }),
+          this.persistence.saveEq,
+        ),
+      }),
+      `rename-eq-${eqId}`,
+    );
+    this.notify('authored');
+  }
+
   updateEqDsp(eqId: string, patch: SourceDspPatch, txKey?: string): void {
     this.authoredStore.update(
       (s) => ({

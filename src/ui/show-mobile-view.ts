@@ -29,7 +29,12 @@ import {
   renderShowLimitsExportCard,
   type ShowSidebarViewProps,
 } from './show-sidebar-view.js';
-import { evaluateMonitoredMetricDb, renderSplConfigPopover } from './topbar/spl-meter-group.js';
+import {
+  evaluateMonitoredMetricDb,
+  formatSplReadout,
+  isSilenceFloorDb,
+  renderSplConfigPopover,
+} from './topbar/spl-meter-group.js';
 
 /** Active tab identifier in the handheld phone Show deck. */
 export type MobileShowTab = 'rta' | 'history' | 'rings' | 'mics';
@@ -86,6 +91,7 @@ export interface MobileShowWorkspaceProps extends ShowSidebarViewProps {
   readonly levels?: BroadbandLevelsSnapshot;
   readonly activeSlotName: string;
   readonly activeSlotColor: string;
+  readonly isHardwareDisconnected?: boolean;
   readonly wakeLockActive: boolean;
   readonly chartSources: readonly SourceData[];
   readonly extraFeedbackTracks?: readonly DetectedFeedbackTrack[];
@@ -103,6 +109,7 @@ export interface MobileShowWorkspaceProps extends ShowSidebarViewProps {
 /** Renders the handheld phone Live Show deck with SPL scoreboard, active tab, and bottom bar. */
 export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): TemplateResult {
   const { levels } = props;
+  const disconnected = Boolean(props.isHardwareDisconnected);
   const currentSpl = levels ? levels.levelsDb[props.splWeighting][props.splTime] : -40.0;
   const currentLeq = levels ? levels.levelsDb[props.splWeighting].Leq : -40.0;
   const currentPeak = levels ? levels.peaksDb[props.splWeighting] : -40.0;
@@ -115,6 +122,8 @@ export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): Temp
     props.splWeighting,
     props.splTime,
   );
+  let worstLevels = levels;
+  let worstSourceName: string | null = null;
   for (const src of props.liveSources) {
     if (!src.visible || !src.levels) continue;
     const candidateDb = evaluateMonitoredMetricDb(
@@ -126,24 +135,47 @@ export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): Temp
     );
     if (candidateDb > monitoredDb) {
       monitoredDb = candidateDb;
+      worstLevels = src.levels;
+      worstSourceName = src.name;
     }
   }
 
-  const isLimit = thresholds.enabled && monitoredDb >= thresholds.limitDb;
-  const isWarn = thresholds.enabled && !isLimit && monitoredDb >= thresholds.warningDb;
+  const isLimit = !disconnected && thresholds.enabled && monitoredDb >= thresholds.limitDb;
+  const isWarn =
+    !disconnected && thresholds.enabled && !isLimit && monitoredDb >= thresholds.warningDb;
   const alertClass = isLimit ? 'alert-limit' : isWarn ? 'alert-warn' : '';
-  const statusBadge = isLimit
-    ? html`<span class="sbus-lcd-badge limit" data-testid="spl-status-badge">◆ LIMIT</span>`
-    : isWarn
-      ? html`<span class="sbus-lcd-badge warn" data-testid="spl-status-badge">▲ WARN</span>`
-      : html`<span class="sbus-lcd-badge ok" data-testid="spl-status-badge">● OK</span>`;
+  const badgeTitle =
+    worstSourceName && (isLimit || isWarn)
+      ? `Worst-case compliance: ${worstSourceName} (${monitoredDb.toFixed(1)} dB)`
+      : nothing;
+  const statusBadge = disconnected
+    ? html`<span class="sbus-lcd-badge" data-testid="spl-status-badge">○ OFF</span>`
+    : isLimit
+      ? html`<span class="sbus-lcd-badge limit" data-testid="spl-status-badge" title=${badgeTitle}
+          >◆ LIMIT</span
+        >`
+      : isWarn
+        ? html`<span class="sbus-lcd-badge warn" data-testid="spl-status-badge" title=${badgeTitle}
+            >▲ WARN</span
+          >`
+        : html`<span class="sbus-lcd-badge ok" data-testid="spl-status-badge">● OK</span>`;
 
-  const laeq15m = rolling ? rolling.leq15m.A : currentLeq;
-  const cMinusA = rolling
-    ? rolling.cMinusALeq1mDb
-    : levels
-      ? levels.levelsDb.C.Leq - levels.levelsDb.A.Leq
+  const complianceRolling = worstLevels?.rollingLeq ?? rolling;
+  const laeq15m = complianceRolling
+    ? complianceRolling.leq15m.A
+    : (worstLevels?.levelsDb.A.Leq ?? currentLeq);
+  const laeq1m = complianceRolling
+    ? complianceRolling.leq1m.A
+    : (worstLevels?.levelsDb.A.Leq ?? currentLeq);
+  const cMinusA = complianceRolling
+    ? complianceRolling.cMinusALeq1mDb
+    : worstLevels
+      ? worstLevels.levelsDb.C.Leq - worstLevels.levelsDb.A.Leq
       : 0;
+  const cMinusAText =
+    disconnected || isSilenceFloorDb(laeq1m)
+      ? '—'
+      : `${cMinusA >= 0 ? '+' : ''}${cMinusA.toFixed(1)} dB`;
 
   const activeRingCount = props.feedbackRingLog.filter(
     (t) => t.state === 'feedback' || t.state === 'ringing',
@@ -182,7 +214,7 @@ export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): Temp
         <div class="mobile-spl-hero-top">
           <div class="mobile-spl-hero-reading">
             <span class="mobile-spl-hero-value" data-testid="spl-main-value"
-              >${currentSpl.toFixed(1)} dB${props.splWeighting}</span
+              >${formatSplReadout(currentSpl, disconnected)} dB${props.splWeighting}</span
             >
             <div class="mobile-spl-mic-tag">
               <span class="source-color-dot" style="background:${props.activeSlotColor}"></span>
@@ -217,15 +249,18 @@ export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): Temp
         <div class="mobile-spl-kpi-strip" data-testid="spl-show-compliance-metrics">
           <div class="mobile-spl-kpi">
             <span>${thresholds.metric}</span>
-            <strong>${laeq15m.toFixed(1)} / ${thresholds.limitDb.toFixed(0)} dB</strong>
+            <strong
+              >${formatSplReadout(laeq15m, disconnected)} / ${thresholds.limitDb.toFixed(0)}
+              dB</strong
+            >
           </div>
           <div class="mobile-spl-kpi">
             <span>LC − LA</span>
-            <strong>${cMinusA >= 0 ? '+' : ''}${cMinusA.toFixed(1)} dB</strong>
+            <strong>${cMinusAText}</strong>
           </div>
           <div class="mobile-spl-kpi">
             <span>Peak</span>
-            <strong>${currentPeak.toFixed(1)} dB</strong>
+            <strong>${formatSplReadout(currentPeak, disconnected)} dB</strong>
           </div>
         </div>
 

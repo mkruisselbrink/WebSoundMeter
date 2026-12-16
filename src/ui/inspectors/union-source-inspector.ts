@@ -19,6 +19,7 @@ export interface UnionInspectorHandlers {
     unionId: string,
     partial: Partial<Pick<UnionSourceConfig, 'name' | 'operation' | 'sourceIds'>>,
   ) => void;
+  readonly onExportFrd?: (unionId: string) => void;
   readonly onDelete?: (unionId: string) => void;
 }
 
@@ -42,19 +43,36 @@ export function renderUnionInspector(
     >
       <div class="sbus-form-section-title">
         <span>${union.name}</span>
-        ${
-          handlers.onDelete
-            ? html`
-                <button
-                  type="button"
-                  class="sbus-btn sbus-btn-xs sbus-btn-danger"
-                  @click=${() => handlers.onDelete?.(union.id)}
-                >
-                  Delete
-                </button>
-              `
-            : nothing
-        }
+        <div style="display:flex;gap:4px;flex-shrink:0;">
+          ${
+            handlers.onExportFrd
+              ? html`
+                  <button
+                    type="button"
+                    class="sbus-btn sbus-btn-xs"
+                    data-testid="btn-export-union-frd"
+                    title="Export Math / Union Magnitude + Phase trace as .frd file"
+                    @click=${() => handlers.onExportFrd?.(union.id)}
+                  >
+                    Export .FRD
+                  </button>
+                `
+              : nothing
+          }
+          ${
+            handlers.onDelete
+              ? html`
+                  <button
+                    type="button"
+                    class="sbus-btn sbus-btn-xs sbus-btn-danger"
+                    @click=${() => handlers.onDelete?.(union.id)}
+                  >
+                    Delete
+                  </button>
+                `
+              : nothing
+          }
+        </div>
       </div>
 
       <div class="sbus-xy-grid">

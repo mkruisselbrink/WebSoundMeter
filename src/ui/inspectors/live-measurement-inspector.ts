@@ -6,7 +6,7 @@
  * feedback watch mode, mic calibration, and collapsible FFT/averaging settings).
  */
 
-import type { PopoverParentRootLike } from 'stagebus/ui';
+import { type PopoverParentRootLike, renderChevronDownSvg } from 'stagebus/ui';
 import { html, nothing, TemplateResult } from 'lit';
 import { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
 import { DelayEstimate } from '../../dsp/deconvolution.js';
@@ -126,6 +126,7 @@ export function renderLiveMeasurementInspector(
   const globalRefCh = handlers.globalReferenceChannel ?? 1;
   const globalRefLabel = globalRefCh < 0 ? 'Internal Gen' : `In Ch ${globalRefCh + 1}`;
   const showAdvanced = handlers.showAdvanced ?? false;
+  const isDelaySynced = delayEst !== undefined && Math.abs(cfg.delayMs - delayEst.delayMs) <= 0.1;
 
   return html`
     <div
@@ -319,9 +320,13 @@ export function renderLiveMeasurementInspector(
           </span>
           <button
             type="button"
-            class="sbus-btn sbus-btn-primary"
+            class="sbus-btn ${isDelaySynced ? '' : 'sbus-btn-primary'}"
             data-testid="btn-apply-delay"
-            title="Find propagation delay via cross-correlation and apply to Reference channel (Shortcut: D)"
+            title=${
+              isDelaySynced
+                ? 'Reference delay is synced within 0.1 ms of estimated propagation delay (Shortcut: D to re-measure)'
+                : 'Find propagation delay via cross-correlation and apply to Reference channel (Shortcut: D)'
+            }
             @click=${handlers.onFindAndApplyDelay}
           >
             Find & Apply Delay
@@ -492,7 +497,13 @@ export function renderLiveMeasurementInspector(
             @click=${handlers.onToggleAdvanced}
           >
             <span>Advanced Settings</span>
-            <span>${showAdvanced ? '▴' : '▾'}</span>
+            <span
+              style="display:inline-flex;align-items:center;transition:transform 0.15s ease;transform:${
+                showAdvanced ? 'rotate(180deg)' : 'none'
+              };"
+              aria-hidden="true"
+              >${renderChevronDownSvg()}</span
+            >
           </button>
         </div>
 
