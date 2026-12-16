@@ -127,7 +127,7 @@ export class WsmTopbar extends LitElement {
         }
       }
 
-      @container topbar (max-width: 639px) {
+      @container topbar (max-width: 739px) {
         .wsm-pause-pill[aria-pressed='true'] {
           min-inline-size: 30px;
           padding-inline: 6px;
@@ -135,6 +135,10 @@ export class WsmTopbar extends LitElement {
         .wsm-gen-toggle-btn {
           inline-size: 28px;
           padding-inline: 5px;
+        }
+        .wsm-pause-pill .sbus-hide-below-narrow,
+        .wsm-gen-toggle-btn .sbus-hide-below-narrow {
+          display: none;
         }
       }
 
