@@ -146,6 +146,7 @@ export function renderMixerWatchModal(props: MixerWatchModalProps): TemplateResu
       maxWidth="660px"
       docRegion="mixer-watch-modal"
       dialogTestId="mixer-watch-modal"
+      focus-first-field
       @close-modal=${props.onClose}
     >
       <div class="mixer-watch-modal-content">

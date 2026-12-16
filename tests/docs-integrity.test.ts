@@ -28,6 +28,7 @@ describe('Documentation & PWA manifest integrity', () => {
       markdownFiles: ['README.md', 'AGENTS.md', 'docs/cujs/README.md'],
       ignoreDirs: ['node_modules', 'dist', '.git', 'coverage', 'cujs'],
       manifestPath: 'public/manifest.webmanifest',
+      validateAnchors: true,
     });
     expect(issues).toEqual([]);
   });
@@ -47,6 +48,9 @@ describe('Documentation & PWA manifest integrity', () => {
       docFiles: WSM_CUJ_DOC_FILES,
       imagesDir: 'docs/cujs/images',
       minImages: declaredShotCount,
+      validatePngHeader: true,
+      minWidth: 320,
+      minHeight: 200,
     });
     expect(issues).toEqual([]);
   });

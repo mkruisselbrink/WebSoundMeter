@@ -5,7 +5,7 @@
  * Local Browser Session & Acoustic Library Persistence (`IndexedDB` v3) backed by `stagebus/state`.
  */
 
-import { IdbRepository } from 'stagebus/state';
+import { IdbRepository, type StoragePersistenceError } from 'stagebus/state';
 import { SplHistoryCheckpoint } from '../dsp/spl-history.js';
 import { EqualizerSourceConfig } from './eq-source.js';
 import {
@@ -49,11 +49,27 @@ export const ALL_STORES = [
   STORE_SPL_SHOW_LOGS,
 ] as const;
 
+let storageErrorHandler: ((error: StoragePersistenceError) => void) | null = null;
+
+/** Registers an optional callback invoked when IndexedDB persistence or quota errors occur. */
+export function setStorageErrorHandler(
+  handler: ((error: StoragePersistenceError) => void) | null,
+): void {
+  storageErrorHandler = handler;
+}
+
 const wsmIdbRepo = new IdbRepository({
   dbName: DB_NAME,
   dbVersion: DB_VERSION,
   storeNames: ALL_STORES,
   fallbackMode: 'noop',
+  onError: (err) => {
+    if (storageErrorHandler) {
+      storageErrorHandler(err);
+    } else if (err.isQuotaExceeded) {
+      console.warn('[WebSoundMeter] IndexedDB storage quota exceeded:', err.message);
+    }
+  },
 });
 
 /** Serializes and persists a stored `SourceData` trace to IndexedDB. */
