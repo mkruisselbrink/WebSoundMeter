@@ -2,7 +2,8 @@
   "extends": "stagebus/tsconfig.base.json",
   "compilerOptions": {
     "lib": ["dom", "dom.iterable", "es2022"],
-    "types": ["node"]
+    "types": ["node"],
+    "allowImportingTsExtensions": true
   },
   "include": [
     "main.ts",

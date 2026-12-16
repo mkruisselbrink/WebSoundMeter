@@ -13,6 +13,8 @@ Operational rules and architectural invariants for coding agents modifying the s
 - **Production build:** `npm run build`
 - **Playwright E2E tests (port `5173`):** `npm run test:e2e`
 - **Regenerate Retina documentation screenshots:** `npm run docs:screenshots`
+- **Run full Critical User Journey (CUJ) suite & capture Retina screenshots:** `npm run build && npm run docs:cujs`
+- **Re-render CUJ Markdown guides without Playwright:** `npm run docs:cujs:render`
 
 ## Real-Time 3-Thread Architecture
 
@@ -46,6 +48,11 @@ Renaming any of these constants will wipe existing user calibrations, stored tra
 - **Virtual EQ (`src/sources/eq-source.ts`):** Evaluates the full `stagebus/dsp` `SourceDspConfig` chain (Gain, Electronic Delay $e^{-j\omega\tau}$, Polarity, Mute, Butterworth / Linkwitz-Riley HPF & LPF crossovers, and Parametric EQ bands at `DSP_REFERENCE_SAMPLE_RATE_HZ = 192000`) and renders its editor via `stagebus/audio-ui`'s `renderDspChainEditor`. On-chart EQ handle dragging, Auto-Flatten Room Modes (`auto-eq-matcher.ts`), and Feedback Watch notch insertion index strictly into `eqBands[]` independent of active crossover sections.
 - **Chart Rendering (`src/charts/chart-panel.ts`, `src/charts/wsm-chart-adapter.ts`):** `<chart-panel>` subclasses `stagebus/charts`'s `SbusChartPanelBase`, mapping `SourceData[]` directly to `ChartScene` TypedArrays (`Float32Array`) with `WeakMap` RTA bar caching (`1/3`, `1/6`, `1/12` octave) so 25 FPS frames allocate zero per-bin objects.
 - **Test Layout & Selectors:** Co-locate unit tests alongside source files (`src/**/*.test.ts`). Keep `tests/integration/` and `tests/e2e/demo-simulator.spec.ts` intact, and preserve all `data-testid` attributes.
+- **Critical User Journeys (CUJs) & Visual Verification:** Every user-facing feature, layout, modal, or workflow change must update and verify the matching domain CUJ runner (`docs/scripts/cuj-*.ts`) and its co-located `CUJ_SUITE_DOC`:
+  - Always name CUJ files and slugs by **functional domain** (e.g., `cuj-audio-io.ts`, `cuj-pa-tuning.ts`, `cuj-eq-and-frd.ts`, `cuj-live-show.ts`) — **never** use milestone or phase labels in code or filenames.
+  - Run `npm run build && npm run docs:cujs` to verify all Playwright assertions and regenerate local Retina screenshots in `docs/cujs/images/` (gitignored) alongside tracked `docs/cujs/*.md` guides (or `npm run docs:cujs:render` after prose-only edits).
+  - Run the shared **CUJ Visual, Ergonomics & Workflow Review Protocol** at `node_modules/stagebus/skills/cuj-visual-review/SKILL.md` (or `../stagebus/skills/cuj-visual-review/SKILL.md` in the SoundTools workspace): launch a fresh-context review loop over every new or changed PNG in `docs/cujs/images/` that evaluates both **pixel-level visual craft** (clipping, overlap, contrast, alignment, chart rendering) AND **higher-level user ergonomics / workflow coherence**, fixing blocking issues and explicitly surfacing any remaining `MINOR` findings to the user rather than silently dismissing them.
+  - `tests/docs-integrity.test.ts` enforces zero drift between `docs/scripts/cuj-*.ts` and `docs/cujs/*.md` (`verifyCujDocsInSync`) and zero missing/orphaned PNGs when `docs/cujs/images/` exists (`validateDocImagesAcrossFiles`).
 - **SPDX Header:** Start every `.ts` / `.js` file with:
   ```ts
   // Copyright (C) 2026 WebSoundMeter Contributors
