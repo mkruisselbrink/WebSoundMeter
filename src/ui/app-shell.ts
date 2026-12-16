@@ -21,7 +21,9 @@ import { appShellStyles } from './app-shell-styles.js';
 import { AudioSessionController } from './controllers/audio-session-controller.js';
 import { MixerWatchController } from './controllers/mixer-watch-controller.js';
 import {
+  WSM_GITHUB_REPO_URL,
   WSM_HELP_ATTRIBUTION,
+  WSM_HELP_FOOTER_NOTE,
   WSM_HELP_RESOURCES,
   WSM_HELP_SHORTCUTS,
   WSM_HELP_SUMMARY,
@@ -395,7 +397,9 @@ export class WebSoundMeterApp extends LitElement {
         .appSummary=${WSM_HELP_SUMMARY}
         .resources=${WSM_HELP_RESOURCES}
         .shortcuts=${WSM_HELP_SHORTCUTS}
+        .footerNote=${WSM_HELP_FOOTER_NOTE}
         .attribution=${WSM_HELP_ATTRIBUTION}
+        .repoUrl=${WSM_GITHUB_REPO_URL}
         dialogTestId="help-modal"
         @apply-app-update=${() => this.shellWindow.applyServiceWorkerUpdate()}
         @close-modal=${() => {

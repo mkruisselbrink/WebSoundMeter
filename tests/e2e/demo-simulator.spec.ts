@@ -36,11 +36,11 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     await expect(wsm.app.getByTestId('help-modal')).toBeVisible();
     await expect(wsm.app.getByTestId('help-link-source')).toHaveAttribute(
       'href',
-      'https://github.com/mkruisselbrink/WebSoundTools',
+      'https://github.com/mkruisselbrink/WebSoundMeter',
     );
     await expect(wsm.app.getByTestId('help-link-issues')).toHaveAttribute(
       'href',
-      'https://github.com/mkruisselbrink/WebSoundTools/issues',
+      'https://github.com/mkruisselbrink/WebSoundMeter/issues',
     );
     const cardBoxes = await wsm.app
       .locator('sbus-help-modal .resource-card')
@@ -55,7 +55,7 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     });
     await expect(wsm.app.getByTestId('help-link-commit')).toHaveAttribute(
       'href',
-      'https://github.com/mkruisselbrink/WebSoundTools/commit/df48c8b1a2b3c4d5e6f708192a3b4c5d6e7f8091',
+      'https://github.com/mkruisselbrink/WebSoundMeter/commit/df48c8b1a2b3c4d5e6f708192a3b4c5d6e7f8091',
     );
     await expect(wsm.app.getByTestId('help-link-commit')).toContainText('df48c8b1');
     await page.keyboard.press('Escape');

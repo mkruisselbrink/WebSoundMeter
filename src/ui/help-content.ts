@@ -5,20 +5,27 @@
  * Help dialog summary, external documentation links, and keyboard shortcut definitions.
  */
 
-import {
-  SBUS_GITHUB_ISSUES_URL,
-  SBUS_GITHUB_REPO_URL,
-  SBUS_GITHUB_TUTORIALS_URL,
-  type HelpResourceLink,
-  type HelpShortcutItem,
-} from 'stagebus/ui';
+import type { HelpResourceLink, HelpShortcutItem } from 'stagebus/ui';
+
+/** Canonical GitHub repository URL for WebSoundMeter. */
+export const WSM_GITHUB_REPO_URL = 'https://github.com/mkruisselbrink/WebSoundMeter';
+
+/** GitHub issue tracker URL for reporting WebSoundMeter bugs and feature requests. */
+export const WSM_GITHUB_ISSUES_URL = `${WSM_GITHUB_REPO_URL}/issues`;
 
 /** Canonical URL to the WebSoundMeter user and controls guide. */
-export const WSM_USER_GUIDE_URL = `${SBUS_GITHUB_REPO_URL}/blob/main/apps/WebSoundMeter/docs/user-guide.md`;
+export const WSM_USER_GUIDE_URL = `${WSM_GITHUB_REPO_URL}/blob/main/docs/user-guide.md`;
+
+/** Canonical URL to the WebSoundMeter tutorial index. */
+export const WSM_TUTORIALS_URL = `${WSM_GITHUB_REPO_URL}/blob/main/docs/tutorials/README.md`;
 
 /** Brief overview copy displayed at the top of the Help dialog. */
 export const WSM_HELP_SUMMARY =
   'Multi-channel dual-FFT acoustic analyzer for transfer function, phase, coherence, impulse response, virtual crossover & parametric EQ modeling, and Live Show SPL compliance + feedback watch.';
+
+/** Runtime and privacy note displayed in the Help dialog footer. */
+export const WSM_HELP_FOOTER_NOTE =
+  'Runs 100% locally in your browser — audio and measurements never leave your device.';
 
 /** Attribution line acknowledging Open Sound Meter inspiration. */
 export const WSM_HELP_ATTRIBUTION = 'Inspired by Open Sound Meter (OSM) by Pavel Smokotnin.';
@@ -35,19 +42,19 @@ export const WSM_HELP_RESOURCES: readonly HelpResourceLink[] = [
     title: 'Step-by-Step FOH Tutorials',
     description:
       'Illustrated walkthroughs for audio interface cabling, mic calibration, PA time alignment, and feedback ring-out.',
-    href: SBUS_GITHUB_TUTORIALS_URL,
+    href: WSM_TUTORIALS_URL,
   },
   {
     title: 'Report a Bug / Request Feature',
     description:
       'File an issue, report audio hardware or browser quirks, or request features on GitHub Issues.',
-    href: SBUS_GITHUB_ISSUES_URL,
+    href: WSM_GITHUB_ISSUES_URL,
     testId: 'help-link-issues',
   },
   {
     title: 'GitHub Source Repository',
-    description: 'Browse, fork, or self-host the WebSoundTools TypeScript monorepo (MIT).',
-    href: SBUS_GITHUB_REPO_URL,
+    description: 'Browse, fork, or self-host the WebSoundMeter TypeScript repository (MIT).',
+    href: WSM_GITHUB_REPO_URL,
     testId: 'help-link-source',
   },
 ];
