@@ -7,7 +7,7 @@
  */
 
 import type { MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';
-import type { WorkerInboundMessage } from '../dsp/dsp-worker-protocol.js';
+import type { WorkerInboundMessage, WorkerOutboundMessage } from '../dsp/dsp-worker-protocol.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import type { SplHistoryCheckpoint } from '../dsp/spl-history-types.js';
 import type { SourceData } from '../domain/sources/source-data.js';
@@ -52,26 +52,32 @@ export class AudioEngineWorkerBridge {
       type: 'module',
     });
 
-    this.worker.onmessage = (event: MessageEvent) => {
+    this.worker.onmessage = (event: MessageEvent<WorkerOutboundMessage>) => {
       const msg = event.data;
       if (!msg) return;
 
-      if (msg.type === 'measurement-frames' && Array.isArray(msg.frames)) {
-        handlers.onFramesUpdated(
-          msg.frames as SourceData[],
-          msg.mixerTelemetry as MixerWatchTelemetry | undefined,
-        );
-      } else if (msg.type === 'measurement-frame' && msg.sourceData) {
-        handlers.onFramesUpdated([msg.sourceData as SourceData]);
-      } else if (msg.type === 'spl-history-checkpoints' && Array.isArray(msg.checkpoints)) {
-        handlers.onCheckpoints(msg.checkpoints as SplHistoryCheckpoint[]);
-      } else if (msg.type === 'spl-csv-exported' && typeof msg.csv === 'string') {
-        handlers.onCsvExported(msg.csv);
-      } else if (msg.type === 'measurement-config-updated' && msg.config) {
-        const slotId = (msg.slotId as string) || handlers.getPrimarySlotId();
-        handlers.onMeasurementConfigUpdated(slotId, msg.config as MeasurementPipelineConfig);
-      } else if (msg.type === 'calibration-loaded' && msg.slotId) {
-        handlers.onCalibrationLoaded(msg.slotId as string, `${msg.name} (${msg.pointCount} pts)`);
+      switch (msg.type) {
+        case 'measurement-frames':
+          handlers.onFramesUpdated(msg.frames, msg.mixerTelemetry);
+          break;
+        case 'measurement-frame':
+          handlers.onFramesUpdated([msg.sourceData]);
+          break;
+        case 'spl-history-checkpoints':
+          handlers.onCheckpoints(msg.checkpoints);
+          break;
+        case 'spl-csv-exported':
+          handlers.onCsvExported(msg.csv);
+          break;
+        case 'measurement-config-updated':
+          handlers.onMeasurementConfigUpdated(
+            msg.slotId || handlers.getPrimarySlotId(),
+            msg.config,
+          );
+          break;
+        case 'calibration-loaded':
+          handlers.onCalibrationLoaded(msg.slotId, `${msg.name} (${msg.pointCount} pts)`);
+          break;
       }
     };
   }

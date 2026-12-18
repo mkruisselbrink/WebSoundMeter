@@ -23,10 +23,14 @@ import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
 import type { SplAlertThresholds, SplHistoryWindowSec } from '../../dsp/spl-history-types.js';
 import type { MeterIntegrationTime, WeightingCurve } from '../../dsp/weighting-meters.js';
 import type {
-  AudioSessionTarget,
   MixerWatchTarget,
+  SlotSessionTarget,
+  SplSessionTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
+
+/** Narrow audio contract required by `<wsm-mobile-show-deck>`. */
+export type MobileShowDeckAudioTarget = SlotSessionTarget & SplSessionTarget;
 import {
   formatFrequencyHzOrKhz,
   formatSignedDb,
@@ -56,7 +60,7 @@ export class WsmMobileShowDeck extends LitElement {
   static styles = wsmMobileShowDeckCss;
 
   @property({ attribute: false })
-  public audio: AudioSessionTarget | null = null;
+  public audio: MobileShowDeckAudioTarget | null = null;
 
   @property({ attribute: false })
   public workspace: WorkspaceLayoutTarget | null = null;
@@ -75,10 +79,49 @@ export class WsmMobileShowDeck extends LitElement {
 
   private readonly notch = new ShowNotchController(this);
 
-  private readonly audioSub = new StoreSubscriptionController(this, null);
-  private readonly workspaceSub = new StoreSubscriptionController(this, null);
-  private readonly mixerSub = new StoreSubscriptionController(this, null);
-  private readonly sourcesSub = new StoreSubscriptionController(this, null);
+  private readonly audioSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.audio
+        ? {
+            availableChannels: this.audio.availableChannels,
+            globalReferenceChannel: this.audio.globalReferenceChannel,
+            isHardwareDisconnected: this.audio.isHardwareDisconnected,
+            wakeLockActive: this.audio.wakeLockActive,
+            slots: this.audio.getLiveSlots(),
+          }
+        : null,
+  });
+  private readonly workspaceSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.workspace
+        ? {
+            audioInputMode: this.workspace.audioInputMode,
+            splWeighting: this.workspace.splWeighting,
+            splTime: this.workspace.splTime,
+            splAlertThresholds: this.workspace.splAlertThresholds,
+          }
+        : null,
+  });
+  private readonly mixerSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.mixerWatch
+        ? {
+            enabled: this.mixerWatch.config.enabled,
+            enabledChannelCount: this.mixerWatch.enabledChannelCount,
+          }
+        : null,
+  });
+  private readonly sourcesSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.sources
+        ? {
+            liveRevision: this.sources.liveRevision,
+            selectedId: this.sources.selection.selectedId,
+            activeLiveId: this.sources.selection.activeLiveId,
+            eq: this.sources.authored.eq,
+          }
+        : null,
+  });
 
   protected willUpdate(): void {
     this.audioSub.setSource(this.audio);
@@ -109,11 +152,11 @@ export class WsmMobileShowDeck extends LitElement {
 
     const allSources = sources.getAllSources();
     const chartSources = allSources.filter((s) => s.kind !== 'stored' && s.kind !== 'union');
-    const activeEq = sources.getActiveEq();
-    const activeLiveId = sources.getActiveLiveSourceId();
-    const activeLiveSource = sources.getLiveSource(activeLiveId);
-    const liveSlots = audio.engine?.getLiveSlots() ?? [];
-    const activeLiveSlot = audio.engine?.getLiveSlot(activeLiveId) ?? liveSlots[0];
+    const activeEq = sources.selection.getActiveEq();
+    const activeLiveId = sources.selection.activeLiveId;
+    const activeLiveSource = sources.live.get(activeLiveId);
+    const liveSlots = audio.getLiveSlots();
+    const activeLiveSlot = audio.getLiveSlot(activeLiveId) ?? liveSlots[0];
     const activeSlotName = activeLiveSlot?.name ?? 'Live Measurement';
     const activeSlotColor = activeLiveSlot?.color ?? '#38bdf8';
 
@@ -121,7 +164,7 @@ export class WsmMobileShowDeck extends LitElement {
     const thresholds = workspace.splAlertThresholds;
     const summary = evaluateShowComplianceSummary({
       levels: activeLiveSource?.levels,
-      allLiveSources: sources.getLiveSources(),
+      allLiveSources: sources.live.getAll(),
       thresholds,
       workspaceMode: 'show',
       splWeighting: workspace.splWeighting,
@@ -164,7 +207,7 @@ export class WsmMobileShowDeck extends LitElement {
     const cMinusAText =
       disconnected || isSilenceFloorDb(laeq1m) ? '—' : formatSignedDb(cMinusADb, ' dB');
 
-    const feedbackRingLog = sources.getFeedbackRingLog();
+    const feedbackRingLog = sources.live.getFeedbackRingLog();
     const activeRingCount = feedbackRingLog.filter(
       (t) => t.state === 'feedback' || t.state === 'ringing',
     ).length;
@@ -320,7 +363,7 @@ export class WsmMobileShowDeck extends LitElement {
                     hidePlotTypeSelector
                     .plotTypes=${[activeChartPlotType]}
                     .sources=${chartSources}
-                    .extraFeedbackTracks=${sources.getMixerOnlyFeedbackTracks()}
+                    .extraFeedbackTracks=${sources.live.getMixerOnlyFeedbackTracks()}
                     .eqBands=${activeEq && !resolveEqDspConfig(activeEq).muted ? activeEq.bands : null}
                     .splAlertThresholds=${workspace.splAlertThresholds}
                     @chart-plot-type-change=${(
@@ -343,9 +386,9 @@ export class WsmMobileShowDeck extends LitElement {
                       }>,
                     ) => {
                       const { bandIndex, frequency, gainDb, q } = e.detail;
-                      sources.dragActiveEqBand(bandIndex, frequency, gainDb, q);
+                      sources.authored.dragActiveEqBand(bandIndex, frequency, gainDb, q);
                     }}
-                    @eq-band-drag-end=${() => sources.endEqBandDrag()}
+                    @eq-band-drag-end=${() => sources.authored.endEqDrag()}
                   ></wsm-chart-column>
                 `
               : this.activeTab === 'rings'
@@ -360,7 +403,7 @@ export class WsmMobileShowDeck extends LitElement {
                         ) => this.notch.applyFeedbackNotch(sources, audio, e.detail.track)}
                         @clear-ring-log=${() => {
                           this.notch.dismissNotchConfirmation();
-                          sources.clearFeedbackRingLog();
+                          sources.live.clearFeedbackRingLog();
                         }}
                         @view-eq-in-tuning=${(e: CustomEvent<{ eqId: string }>) =>
                           this.onViewEqInTuning?.(e.detail.eqId)}
@@ -377,14 +420,14 @@ export class WsmMobileShowDeck extends LitElement {
                         .splWeighting=${workspace.splWeighting}
                         .selectedSourceId=${activeLiveId}
                         .liveSlots=${liveSlots}
-                        .liveSources=${sources.getLiveSources()}
+                        .liveSources=${sources.live.getAll()}
                         .splAlertThresholds=${workspace.splAlertThresholds}
                         .mixerWatchEnabled=${mixerWatch.config.enabled}
                         .mixerWatchChannelCount=${mixerWatch.enabledChannelCount}
                         @open-mixer-watch=${() => mixerWatch.openModal()}
                         @add-live-slot=${audio.addLiveSlot}
                         @select-slot=${(e: CustomEvent<{ slotId: string }>) => {
-                          sources.setSelectedSourceId(e.detail.slotId);
+                          sources.selection.select(e.detail.slotId);
                           audio.persistState('replace');
                         }}
                         @delete-slot=${(e: CustomEvent<{ slotId: string }>) =>
@@ -439,61 +482,38 @@ export class WsmMobileShowDeck extends LitElement {
           data-testid="mobile-show-tablist"
           @keydown=${this.handleTabKeydown}
         >
-          <button
-            type="button"
-            role="tab"
-            id="mobile-show-tab-rta"
-            data-testid="mobile-tab-rta"
-            aria-selected=${String(this.activeTab === 'rta')}
-            tabindex=${this.activeTab === 'rta' ? '0' : '-1'}
-            @click=${() => {
-              this.activeTab = 'rta';
-            }}
-          >
-            <span>Spectrum</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="mobile-show-tab-history"
-            data-testid="mobile-tab-history"
-            aria-selected=${String(this.activeTab === 'history')}
-            tabindex=${this.activeTab === 'history' ? '0' : '-1'}
-            @click=${() => {
-              this.activeTab = 'history';
-            }}
-          >
-            <span>SPL Trend</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="mobile-show-tab-rings"
-            data-testid="mobile-tab-rings"
-            aria-selected=${String(this.activeTab === 'rings')}
-            tabindex=${this.activeTab === 'rings' ? '0' : '-1'}
-            @click=${() => {
-              this.activeTab = 'rings';
-            }}
-          >
-            <span>Rings</span>
-            <span class="mobile-tab-count ${activeRingCount > 0 ? 'active-ring' : ''}"
-              >${totalRingCount}</span
-            >
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="mobile-show-tab-mics"
-            data-testid="mobile-tab-mics"
-            aria-selected=${String(this.activeTab === 'mics')}
-            tabindex=${this.activeTab === 'mics' ? '0' : '-1'}
-            @click=${() => {
-              this.activeTab = 'mics';
-            }}
-          >
-            <span>Mics &amp; Cal</span>
-          </button>
+          ${(
+            [
+              ['rta', 'Spectrum', 'mobile-tab-rta'],
+              ['history', 'SPL Trend', 'mobile-tab-history'],
+              ['rings', 'Rings', 'mobile-tab-rings'],
+              ['mics', 'Mics & Cal', 'mobile-tab-mics'],
+            ] as const
+          ).map(
+            ([tab, label, testId]) => html`
+              <button
+                type="button"
+                role="tab"
+                id="mobile-show-tab-${tab}"
+                data-testid=${testId}
+                aria-selected=${String(this.activeTab === tab)}
+                tabindex=${this.activeTab === tab ? '0' : '-1'}
+                @click=${() => {
+                  this.activeTab = tab;
+                }}
+              >
+                <span>${label}</span>
+                ${
+                  tab === 'rings'
+                    ? html`<span
+                        class="mobile-tab-count ${activeRingCount > 0 ? 'active-ring' : ''}"
+                        >${totalRingCount}</span
+                      >`
+                    : nothing
+                }
+              </button>
+            `,
+          )}
         </div>
       </div>
     `;

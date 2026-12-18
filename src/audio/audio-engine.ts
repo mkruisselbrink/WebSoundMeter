@@ -4,533 +4,68 @@
 /**
  * AudioEngine & Multi-Slot DSP Worker Controller.
  *
- * Manages background `dsp.worker.ts` lifecycle, multi-slot Live Measurement configurations
- * via `LiveSlotManager`, and single/dual-device capture routing via `DualDeviceCaptureCoordinator`.
+ * Composes focused sub-APIs:
+ *  - `engine.slots` (`AudioEngineSlotsService`): live measurement slot configs & DSP settings
+ *  - `engine.capture` (`AudioEngineCaptureService`): hardware audio routing, generator & Mixer Watch
+ *  - `engine.worker` (`AudioEngineWorkerService`): DSP worker telemetry, SPL history & subscriptions
  */
 
-import type { MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';
-import type {
-  InputSourceMode,
-  LiveMeasurementSlotConfig,
-  WorkerInboundMessage,
-} from '../dsp/dsp-worker-protocol.js';
-import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';
-import { DEFAULT_GENERATOR_CONFIG } from '../dsp/signal-generator.js';
-import type { SplHistoryCheckpoint, SplHistoryWindowSec } from '../dsp/spl-history-types.js';
-import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
-import {
-  type MixerWatchSessionConfig,
-  collectEnabledMixerPhysicalChannels,
-  createDefaultMixerWatchSessionConfig,
-} from '../domain/mixer-watch/model.js';
-import { createSkeletonLiveFrame } from '../domain/sources/live-slot.js';
-import type { SourceData } from '../domain/sources/source-data.js';
-import { recoverHardwareStreams, updateSecondaryMixerStream } from './audio-engine-hardware.js';
-import {
-  AudioEngineWorkerBridge,
-  type LiveFramesCallback,
-  type MixerWatchTelemetry,
-  type SlotConfigUpdateCallback,
-  type SplCheckpointsCallback,
-  type SplCsvExportCallback,
-} from './audio-engine-worker-bridge.js';
-import { DualDeviceCaptureCoordinator } from './dual-device-capture.js';
-import type { AudioDeviceOption } from './hardware-audio-router.js';
-import { LiveSlotManager } from './live-slot-manager.js';
+import { AudioEngineCaptureService } from './audio-engine-capture.js';
+import { AudioEngineSlotsService } from './audio-engine-slots.js';
+import { AudioEngineWorkerService } from './audio-engine-worker-service.js';
 
 /** Coordinates the background DSP worker, live measurement slots, and dual-device audio capture. */
 export class AudioEngine {
-  private readonly bridge: AudioEngineWorkerBridge;
-  private readonly capture: DualDeviceCaptureCoordinator;
-  public readonly slots = new LiveSlotManager();
-
-  private inputMode: InputSourceMode = 'simulator';
-  private inputModeSwitchSeq = 0;
-  private readonly latestFramesById = new Map<string, SourceData>();
-  private latestMixerTelemetry: MixerWatchTelemetry = {
-    channelLevelsDbFs: {},
-    mixerOnlyFeedbackTracks: [],
-  };
-  private generatorConfig: SignalGeneratorConfig = { ...DEFAULT_GENERATOR_CONFIG };
-  private mixerWatchConfig: MixerWatchSessionConfig = createDefaultMixerWatchSessionConfig();
-
-  private selectedDeviceId = '';
-  private isPaused = false;
-
-  private readonly liveFramesListeners = new Set<LiveFramesCallback>();
-  private readonly configListeners = new Set<SlotConfigUpdateCallback>();
-  private readonly splCheckpointsListeners = new Set<SplCheckpointsCallback>();
-  private readonly splCsvExportListeners = new Set<SplCsvExportCallback>();
+  public readonly slots: AudioEngineSlotsService;
+  public readonly capture: AudioEngineCaptureService;
+  public readonly worker: AudioEngineWorkerService;
 
   constructor() {
-    this.capture = new DualDeviceCaptureCoordinator({
-      onPrimaryFallbackChunk: (channels) => {
-        this.sendToWorker({ type: 'audio-chunk', channels });
-      },
-      onMixerFallbackChunk: (channels) => {
-        this.sendToWorker({ type: 'mixer-audio-chunk', channels });
-      },
-    });
-
-    this.bridge = new AudioEngineWorkerBridge({
-      getPrimarySlotId: () => this.slots.getSlot().id,
-      onFramesUpdated: (frames, mixerTelemetry) => {
-        for (const f of frames) {
-          const prev = this.latestFramesById.get(f.id);
-          const merged: SourceData =
-            f.splHistory === undefined && prev?.splHistory !== undefined
-              ? { ...f, splHistory: prev.splHistory }
-              : f;
-          this.latestFramesById.set(f.id, merged);
-        }
-        if (mixerTelemetry) {
-          this.latestMixerTelemetry = mixerTelemetry;
-        }
-        this.emitCurrentFrames();
-      },
-      onCheckpoints: (cps) => {
-        for (const listener of this.splCheckpointsListeners) listener(cps);
-      },
-      onCsvExported: (csv) => {
-        for (const listener of this.splCsvExportListeners) listener(csv);
-      },
-      onMeasurementConfigUpdated: (slotId, updatedConfig) => {
-        this.slots.replaceSlotConfig(slotId, updatedConfig);
-        for (const listener of this.configListeners) listener(slotId, updatedConfig);
+    this.worker = new AudioEngineWorkerService({
+      getSlots: () => this.slots.getLiveSlots(),
+      getPrimarySlotId: () => this.slots.getLiveSlot().id,
+      onMeasurementConfigUpdated: (slotId, config) => {
+        this.slots.replaceSlotConfigFromWorker(slotId, config);
       },
       onCalibrationLoaded: (slotId, label) => {
-        this.slots.setCalibrationLabel(slotId, label);
+        this.slots.setCalibrationLabelFromWorker(slotId, label);
       },
     });
 
-    try {
-      const share = this.capture.canShareRingBuffer();
-      this.sendToWorker({
-        type: 'init',
-        sampleRate: 48000,
-        ringBufferStorage: share ? this.capture.ringBufferStorage : undefined,
-        mixerRingBufferStorage: share ? this.capture.mixerRingBufferStorage : undefined,
-      });
-    } catch {
-      this.capture.downgradeToLocalRingBuffers();
-      this.sendToWorker({ type: 'init', sampleRate: 48000 });
-    }
-    this.syncSlotsToRouterAndWorker();
-  }
-
-  private sendToWorker(msg: WorkerInboundMessage): void {
-    this.bridge.send(msg);
-  }
-
-  collectActivePhysicalChannels(): number[] {
-    const slotChs = this.slots.collectActivePhysicalChannels();
-    if (!this.mixerWatchConfig.enabled || this.mixerWatchConfig.deviceMode !== 'follow-main') {
-      return slotChs;
-    }
-    const mixerChs = collectEnabledMixerPhysicalChannels(
-      this.mixerWatchConfig,
-      this.slots.getGlobalReferenceChannel(),
-    );
-    return [...slotChs, ...mixerChs];
-  }
-
-  private emitCurrentFrames(): void {
-    const frames = this.slots.getSlots().map((slot) => {
-      const existing = this.latestFramesById.get(slot.id);
-      if (existing) {
-        return {
-          ...existing,
-          id: slot.id,
-          name: slot.name,
-          color: slot.color,
-          visible: slot.visible,
-        };
-      }
-      const skeleton = createSkeletonLiveFrame(slot);
-      this.latestFramesById.set(slot.id, skeleton);
-      return skeleton;
+    this.slots = new AudioEngineSlotsService({
+      sendToWorker: (msg) => this.worker.send(msg),
+      onSlotsChanged: () => this.syncSlotsToRouterAndWorker(),
+      onSlotRemoved: (slotId) => this.worker.deleteCachedFrame(slotId),
     });
-    for (const listener of this.liveFramesListeners) {
-      listener(frames, this.latestMixerTelemetry);
-    }
+
+    this.capture = new AudioEngineCaptureService({
+      sendToWorker: (msg) => this.worker.send(msg),
+      getPrimarySlot: () => this.slots.getLiveSlot(),
+      getSlot: (slotId) => this.slots.getLiveSlot(slotId),
+      updateSlot: (slotId, partial) => this.slots.updateLiveSlot(slotId, partial),
+      updatePrimarySampleRate: (sampleRate, slotId) => {
+        this.slots.updateMeasurementConfig({ sampleRate }, slotId);
+      },
+      collectActivePhysicalChannels: (mwCfg) => this.slots.collectActivePhysicalChannels(mwCfg),
+      syncSlotsToRouterAndWorker: () => this.syncSlotsToRouterAndWorker(),
+      getLatestMixerTelemetry: () => this.worker.getLatestMixerTelemetry(),
+    });
+
+    this.capture.initWorkerRingBuffers();
+    this.syncSlotsToRouterAndWorker();
   }
 
   private syncSlotsToRouterAndWorker(): void {
-    const tapMap = this.capture.primaryRouter.setActivePhysicalChannels(
-      this.collectActivePhysicalChannels(),
+    this.capture.syncPrimaryAndMixerRouting(
+      this.slots.getLiveSlots(),
+      this.slots.getGlobalReferenceChannel(),
+      this.slots.getMeasurementConfig().sampleRate,
     );
-    this.sendToWorker({
-      type: 'sync-live-slots',
-      slots: this.slots.getSlots(),
-      channelTapMap: tapMap,
-      globalReferenceChannel: this.slots.getGlobalReferenceChannel(),
-    });
-    this.syncMixerWatchToWorker(tapMap);
-    this.emitCurrentFrames();
+    this.worker.emitCurrentFrames();
   }
 
-  private syncMixerWatchToWorker(primaryTapMap?: Record<number, number>): void {
-    const useSeparate = this.capture.isSeparateMixerActive(
-      this.inputMode === 'hardware',
-      this.selectedDeviceId,
-      this.mixerWatchConfig,
-    );
-
-    const tapMap = useSeparate
-      ? this.capture.secondaryMixerRouter.setActivePhysicalChannels(
-          collectEnabledMixerPhysicalChannels(this.mixerWatchConfig, -1),
-        )
-      : (primaryTapMap ?? this.capture.primaryRouter.getChannelTapMap());
-
-    const mixerSr = useSeparate
-      ? this.capture.secondaryMixerRouter.getSampleRate()
-      : this.getMeasurementConfig().sampleRate;
-
-    this.sendToWorker({
-      type: 'sync-mixer-watch',
-      config: this.mixerWatchConfig,
-      channelTapMap: tapMap,
-      mixerSampleRate: mixerSr,
-      useSeparateRingBuffer: useSeparate,
-    });
-  }
-
-  onLiveFrames(listener: LiveFramesCallback): () => void {
-    this.liveFramesListeners.add(listener);
-    this.emitCurrentFrames();
-    return () => this.liveFramesListeners.delete(listener);
-  }
-
-  onMeasurementConfigChange(listener: SlotConfigUpdateCallback): () => void {
-    this.configListeners.add(listener);
-    return () => this.configListeners.delete(listener);
-  }
-
-  onSplHistoryCheckpoints(listener: SplCheckpointsCallback): () => void {
-    this.splCheckpointsListeners.add(listener);
-    return () => this.splCheckpointsListeners.delete(listener);
-  }
-
-  onSplCsvExported(listener: SplCsvExportCallback): () => void {
-    this.splCsvExportListeners.add(listener);
-    return () => this.splCsvExportListeners.delete(listener);
-  }
-
-  getInputMode(): InputSourceMode {
-    return this.inputMode;
-  }
-
-  getMixerWatchConfig(): MixerWatchSessionConfig {
-    return this.mixerWatchConfig;
-  }
-
-  getMixerWatchAvailableChannels(): number {
-    if (this.inputMode === 'simulator') return 16;
-    if (
-      this.capture.isSeparateMixerActive(true, this.selectedDeviceId, this.mixerWatchConfig) &&
-      this.capture.secondaryMixerRouter.isStreamHealthy()
-    ) {
-      return this.capture.secondaryMixerRouter.getAvailableChannels();
-    }
-    return this.capture.primaryRouter.getAvailableChannels();
-  }
-
-  getMixerWatchSampleRate(): number {
-    if (
-      this.inputMode === 'hardware' &&
-      this.mixerWatchConfig.deviceMode === 'separate-device' &&
-      this.capture.secondaryMixerRouter.isStreamHealthy()
-    ) {
-      return this.capture.secondaryMixerRouter.getSampleRate();
-    }
-    return this.getMeasurementConfig().sampleRate;
-  }
-
-  getMixerWatchStatusNotice(): string {
-    return this.capture.getStatusNotice();
-  }
-
-  getLatestMixerTelemetry(): MixerWatchTelemetry {
-    return this.latestMixerTelemetry;
-  }
-
-  async setMixerWatchConfig(nextConfig: MixerWatchSessionConfig): Promise<void> {
-    const prev = this.mixerWatchConfig;
-    this.mixerWatchConfig = nextConfig;
-    this.capture.clearStatusNotice();
-    const res = await updateSecondaryMixerStream(
-      {
-        capture: this.capture,
-        selectedDeviceId: this.selectedDeviceId,
-        isPaused: this.isPaused,
-        isHardwareMode: this.inputMode === 'hardware',
-      },
-      prev,
-      nextConfig,
-    );
-    this.mixerWatchConfig = res.config;
-    if (res.shouldSync) {
-      this.syncSlotsToRouterAndWorker();
-    }
-  }
-
-  getGlobalReferenceChannel(): number {
-    return this.slots.getGlobalReferenceChannel();
-  }
-
-  setGlobalReferenceChannel(refChannel: number): void {
-    this.slots.setGlobalReferenceChannel(refChannel);
-    this.syncSlotsToRouterAndWorker();
-  }
-
-  getLiveSlots(): readonly LiveMeasurementSlotConfig[] {
-    return this.slots.getSlots();
-  }
-
-  getLiveSlot(slotId: string = 'live-measurement'): LiveMeasurementSlotConfig {
-    return this.slots.getSlot(slotId);
-  }
-
-  setLiveSlots(slots: readonly LiveMeasurementSlotConfig[]): void {
-    this.slots.setSlots(slots);
-    this.syncSlotsToRouterAndWorker();
-  }
-
-  addLiveSlot(partial?: Partial<LiveMeasurementSlotConfig>): LiveMeasurementSlotConfig {
-    const created = this.slots.addSlot(partial);
-    this.syncSlotsToRouterAndWorker();
-    return created;
-  }
-
-  removeLiveSlot(slotId: string): void {
-    if (this.slots.removeSlot(slotId)) {
-      this.latestFramesById.delete(slotId);
-      this.syncSlotsToRouterAndWorker();
-    }
-  }
-
-  updateLiveSlot(slotId: string, partial: Partial<LiveMeasurementSlotConfig>): void {
-    this.slots.updateSlot(slotId, partial);
-    this.syncSlotsToRouterAndWorker();
-  }
-
-  getMeasurementConfig(slotId?: string): MeasurementPipelineConfig {
-    return this.getLiveSlot(slotId).config;
-  }
-
-  getGeneratorConfig(): SignalGeneratorConfig {
-    return this.generatorConfig;
-  }
-
-  getPaused(): boolean {
-    return this.isPaused;
-  }
-
-  setPaused(paused: boolean): void {
-    this.isPaused = paused;
-    this.sendToWorker({ type: 'pause', paused });
-    this.capture.setPaused(paused);
-  }
-
-  /**
-   * Stops and releases all active `MediaStreamTrack`s at the OS/browser level (turning off
-   * OS mic recording indicators) while preserving `inputMode === 'hardware'` and routing settings.
-   */
-  disconnectHardwareStreams(): void {
-    this.isPaused = true;
-    this.sendToWorker({ type: 'pause', paused: true });
-    this.capture.stopAllStreams(false);
-  }
-
-  hasActiveHardwareCapture(): boolean {
-    return this.capture.hasActiveCapture();
-  }
-
-  setSimulatorPreset(presetId: SimulatorPresetId, slotId: string = this.slots.getSlot().id): void {
-    this.slots.updateSlot(slotId, { simulatorPreset: presetId });
-    this.sendToWorker({ type: 'set-simulator-preset', slotId, preset: presetId });
-  }
-
-  updateMeasurementConfig(
-    partial: Partial<MeasurementPipelineConfig>,
-    slotId: string = this.slots.getSlot().id,
-  ): void {
-    this.slots.applyMeasurementConfigPartial(partial, slotId);
-    this.sendToWorker({
-      type: 'update-measurement-config',
-      slotId,
-      config: partial,
-    });
-  }
-
-  updateGeneratorConfig(partial: Partial<SignalGeneratorConfig>): void {
-    this.generatorConfig = { ...this.generatorConfig, ...partial };
-    this.sendToWorker({ type: 'update-generator-config', config: partial });
-    this.capture.primaryRouter.updateGeneratorConfig(this.generatorConfig);
-  }
-
-  loadCalibrationFile(text: string, name: string, slotId: string = this.slots.getSlot().id): void {
-    this.sendToWorker({ type: 'load-calibration', slotId, text, name });
-  }
-
-  clearCalibration(slotId: string = this.slots.getSlot().id): void {
-    this.slots.clearCalibrationLabel(slotId);
-    this.sendToWorker({ type: 'clear-calibration', slotId });
-  }
-
-  findAndApplyDelay(slotId: string = this.slots.getSlot().id): void {
-    this.sendToWorker({ type: 'apply-estimated-delay', slotId });
-  }
-
-  resetAveraging(slotId?: string): void {
-    this.sendToWorker({ type: 'reset-averaging', slotId });
-  }
-
-  resetSplHistory(slotId?: string): void {
-    if (slotId) {
-      const existing = this.latestFramesById.get(slotId);
-      if (existing) {
-        this.latestFramesById.set(slotId, { ...existing, splHistory: undefined });
-      }
-    } else {
-      for (const [id, existing] of this.latestFramesById.entries()) {
-        this.latestFramesById.set(id, { ...existing, splHistory: undefined });
-      }
-    }
-    this.sendToWorker({ type: 'reset-spl-history', slotId });
-  }
-
-  setSplHistoryWindow(windowSec: SplHistoryWindowSec): void {
-    this.sendToWorker({ type: 'set-spl-history-window', windowSec });
-  }
-
-  hydrateSplHistory(checkpoints: readonly SplHistoryCheckpoint[]): void {
-    if (checkpoints.length > 0) {
-      this.sendToWorker({ type: 'hydrate-spl-history', checkpoints });
-    }
-  }
-
-  exportSplCsv(): void {
-    this.sendToWorker({ type: 'export-spl-csv' });
-  }
-
-  listInputDevices(): Promise<AudioDeviceOption[]> {
-    return this.capture.listInputDevices();
-  }
-
-  getAvailableChannels(): number {
-    return this.capture.primaryRouter.getAvailableChannels();
-  }
-
-  getAvailableOutputChannels(): number {
-    return this.capture.primaryRouter.getAvailableOutputChannels();
-  }
-
-  setGeneratorOutputChannel(outputChannel: number): void {
-    this.capture.primaryRouter.setGeneratorOutputChannel(outputChannel);
-  }
-
-  async setInputMode(
-    mode: InputSourceMode,
-    deviceId?: string,
-    measChannel?: number,
-    refChannel?: number,
-    slotId: string = this.slots.getSlot().id,
-  ): Promise<void> {
-    const switchSeq = ++this.inputModeSwitchSeq;
-    this.inputMode = mode;
-    if (measChannel !== undefined || refChannel !== undefined) {
-      const slot = this.getLiveSlot(slotId);
-      this.updateLiveSlot(slot.id, {
-        measurementChannel: measChannel ?? slot.measurementChannel,
-        referenceChannel: refChannel ?? slot.referenceChannel,
-      });
-    }
-
-    if (mode === 'simulator') {
-      this.capture.stopAllStreams();
-      this.sendToWorker({ type: 'set-input-mode', mode: 'simulator' });
-      this.syncMixerWatchToWorker();
-      return;
-    }
-
-    if (deviceId !== undefined) {
-      this.selectedDeviceId = deviceId;
-    }
-
-    try {
-      const hwSampleRate = await this.capture.startPrimaryStream({
-        deviceId: this.selectedDeviceId,
-        activePhysicalChannels: this.collectActivePhysicalChannels(),
-        generatorConfig: this.generatorConfig,
-        isPaused: this.isPaused,
-      });
-
-      if (switchSeq !== this.inputModeSwitchSeq) {
-        if (this.inputMode === 'simulator') {
-          this.capture.stopAllStreams();
-        }
-        return;
-      }
-
-      const primarySlot = this.slots.getSlot();
-      if (hwSampleRate !== primarySlot.config.sampleRate) {
-        this.updateMeasurementConfig({ sampleRate: hwSampleRate }, primarySlot.id);
-      }
-
-      if (
-        !this.isPaused &&
-        this.capture.isSeparateMixerActive(true, this.selectedDeviceId, this.mixerWatchConfig)
-      ) {
-        this.mixerWatchConfig = await this.capture.startSecondaryMixerStream({
-          isHardwareMode: true,
-          selectedDeviceId: this.selectedDeviceId,
-          isPaused: this.isPaused,
-          config: this.mixerWatchConfig,
-        });
-      } else {
-        this.capture.secondaryMixerRouter.stopStream();
-      }
-      this.syncSlotsToRouterAndWorker();
-      this.sendToWorker({ type: 'set-input-mode', mode: 'hardware' });
-    } catch (err) {
-      if (switchSeq === this.inputModeSwitchSeq) {
-        this.inputMode = 'simulator';
-        this.capture.secondaryMixerRouter.stopStream();
-        this.sendToWorker({ type: 'set-input-mode', mode: 'simulator' });
-      }
-      throw err;
-    }
-  }
-
-  isHardwareStreamHealthy(): boolean {
-    return this.capture.primaryRouter.isStreamHealthy();
-  }
-
-  async recoverHardwareStreamIfInterrupted(): Promise<boolean> {
-    return recoverHardwareStreams({
-      capture: this.capture,
-      selectedDeviceId: this.selectedDeviceId,
-      isPaused: this.isPaused,
-      isHardwareMode: this.inputMode === 'hardware',
-      mixerWatchConfig: this.mixerWatchConfig,
-      getPrimarySampleRate: () => this.slots.getSlot().config.sampleRate,
-      onPrimarySampleRateChanged: (sr) => {
-        this.updateMeasurementConfig({ sampleRate: sr }, this.slots.getSlot().id);
-      },
-      onMixerConfigUpdated: (updated) => {
-        this.mixerWatchConfig = updated;
-      },
-      onSyncRequired: () => this.syncSlotsToRouterAndWorker(),
-    });
-  }
-
-  dispose(): void {
+  public dispose(): void {
     this.capture.dispose();
-    this.bridge.dispose();
-    this.liveFramesListeners.clear();
-    this.configListeners.clear();
-    this.splCheckpointsListeners.clear();
-    this.splCsvExportListeners.clear();
+    this.worker.dispose();
   }
 }

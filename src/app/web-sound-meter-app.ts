@@ -22,7 +22,7 @@ import type {
 } from '../domain/workspace/types.js';
 import type { SplHistoryWindowSec } from '../dsp/spl-history-types.js';
 import { resolveEqDspConfig } from '../domain/sources/eq-source.js';
-import { SourceStore } from '../state/source-store.js';
+import { SourceStore, type SourceChangeKind } from '../state/source-store.js';
 import { loadWorkspaceSession } from '../persistence/workspace-session.js';
 import { appShellStyles } from './app-shell.css.js';
 import { AudioSessionController } from './controllers/audio-session-controller.js';
@@ -105,9 +105,35 @@ export class WebSoundMeterApp extends LitElement {
   });
 
   // Subscribe shell to top-level chart/banner slices
-  protected readonly audioSub = new StoreSubscriptionController(this, this.audio);
-  protected readonly workspaceSub = new StoreSubscriptionController(this, this.workspace);
-  protected readonly sourcesSub = new StoreSubscriptionController(this, this.sourceStore);
+  protected readonly audioSub = new StoreSubscriptionController(this, this.audio, {
+    select: () => ({
+      error: this.audio.audioStatusError,
+      deferred: this.audio.hardwareStreamDeferred,
+      paused: this.audio.isPaused,
+      reason: this.audio.hardwareDisconnectReason,
+      autoRelease: this.audio.autoReleaseMinutes,
+      hwDisc: this.audio.isHardwareDisconnected,
+    }),
+  });
+  protected readonly workspaceSub = new StoreSubscriptionController(this, this.workspace, {
+    select: () => ({
+      mode: this.workspace.workspaceMode,
+      preset: this.workspace.layoutPreset,
+      plots: this.workspace.chartPlotTypes,
+      inputMode: this.workspace.audioInputMode,
+      thresholds: this.workspace.splAlertThresholds,
+    }),
+  });
+  protected readonly sourcesSub = new StoreSubscriptionController<unknown, [SourceChangeKind]>(
+    this,
+    this.sourceStore,
+    {
+      // Skip 25 Hz 'live' frame ticks in mobile Show mode where <wsm-mobile-show-deck> owns its own chart
+      shouldProcess: (kind) =>
+        kind !== 'live' ||
+        !(this.workspace.workspaceMode === 'show' && this.shellWindow.mediaMatches),
+    },
+  );
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -117,7 +143,7 @@ export class WebSoundMeterApp extends LitElement {
     const initialUrl = this.workspace.hydrateFromSessionAndUrl(session, searchStr);
 
     this.mixerWatch.hydrate(session.mixerWatch);
-    this.sourceStore.setSelectedSourceId(initialUrl.selectedSourceId);
+    this.sourceStore.selection.select(initialUrl.selectedSourceId);
     this.audio.connect(session, initialUrl.simulatorPreset);
     syncBrowserUrlState(this.getUrlViewState(), 'replace');
   }
@@ -134,7 +160,10 @@ export class WebSoundMeterApp extends LitElement {
       ? 'wsm-mobile-show-deck'
       : 'wsm-show-sidebar';
     this.lazy.prefetchIdle(showKey, undefined, 2000);
-    if (this.sourceStore.getEqSources().length > 0 || this.sourceStore.getActiveEq() !== null) {
+    if (
+      this.sourceStore.authored.eq.length > 0 ||
+      this.sourceStore.selection.getActiveEq() !== null
+    ) {
       this.eqPrefetchScheduled = true;
       this.lazy.prefetchIdle('wsm-eq-inspector', undefined, 2000);
     }
@@ -149,7 +178,7 @@ export class WebSoundMeterApp extends LitElement {
     } else if (
       this.hasCompletedFirstUpdate &&
       !this.eqPrefetchScheduled &&
-      (this.sourceStore.getEqSources().length > 0 || this.sourceStore.getActiveEq() !== null)
+      (this.sourceStore.authored.eq.length > 0 || this.sourceStore.selection.getActiveEq() !== null)
     ) {
       this.eqPrefetchScheduled = true;
       this.lazy.prefetchIdle('wsm-eq-inspector', undefined, 2000);
@@ -168,10 +197,10 @@ export class WebSoundMeterApp extends LitElement {
   }
 
   private getUrlViewState(): UrlViewState {
-    const activeSlot = this.audio.engine?.getLiveSlot(this.sourceStore.getActiveLiveSourceId());
+    const activeSlot = this.audio.getLiveSlot(this.sourceStore.selection.activeLiveId);
     return this.workspace.buildUrlViewState({
       simulatorPreset: activeSlot?.simulatorPreset ?? 'pa-room-modes',
-      selectedSourceId: this.sourceStore.getSelectedSourceId(),
+      selectedSourceId: this.sourceStore.selection.selectedId,
     });
   }
 
@@ -195,15 +224,15 @@ export class WebSoundMeterApp extends LitElement {
     this.audio.syncWakeLock();
     this.workspace.layoutPreset = next.layoutPreset;
     this.workspace.chartPlotTypes = next.chartPlotTypes;
-    const activeId = this.sourceStore.getActiveLiveSourceId();
-    const activeSlot = this.audio.engine?.getLiveSlot(activeId);
+    const activeId = this.sourceStore.selection.activeLiveId;
+    const activeSlot = this.audio.getLiveSlot(activeId);
     if (activeSlot && next.simulatorPreset !== activeSlot.simulatorPreset) {
-      this.audio.engine?.setSimulatorPreset(next.simulatorPreset, activeId);
+      this.audio.setSimulatorPreset(next.simulatorPreset, activeId);
     }
     this.workspace.splWeighting = next.splWeighting;
     this.workspace.splTime = next.splTime;
     this.workspace.notify();
-    this.sourceStore.setSelectedSourceId(next.selectedSourceId);
+    this.sourceStore.selection.select(next.selectedSourceId);
     this.audio.persistState('none');
   }
 
@@ -221,12 +250,12 @@ export class WebSoundMeterApp extends LitElement {
       onAddLiveSource: this.audio.addLiveSlot,
       onAddEqSource: () => {
         if (this.workspace.workspaceMode !== 'tuning') return;
-        this.sourceStore.addVirtualEqSource();
+        this.sourceStore.authored.addEq();
         this.audio.persistState('replace');
       },
       onAddUnionSource: () => {
         if (this.workspace.workspaceMode !== 'tuning') return;
-        this.sourceStore.addUnionSource();
+        this.sourceStore.authored.addUnion();
         this.audio.persistState('replace');
       },
       onResetAveraging: () => this.audio.resetAveraging(undefined, true),
@@ -260,14 +289,14 @@ export class WebSoundMeterApp extends LitElement {
         if (this.workspace.collapseTuningAdvancedIfOpen()) {
           return;
         }
-        this.sourceStore.setSelectedSourceId(this.sourceStore.getActiveLiveSourceId());
+        this.sourceStore.selection.select(this.sourceStore.selection.activeLiveId);
         this.audio.persistState('replace');
       },
       onUndo: () => {
-        if (this.sourceStore.undo()) this.audio.persistState('replace');
+        if (this.sourceStore.authored.undo()) this.audio.persistState('replace');
       },
       onRedo: () => {
-        if (this.sourceStore.redo()) this.audio.persistState('replace');
+        if (this.sourceStore.authored.redo()) this.audio.persistState('replace');
       },
     });
   }
@@ -342,12 +371,12 @@ export class WebSoundMeterApp extends LitElement {
       this.workspace.workspaceMode === 'show'
         ? allSources.filter((s) => s.kind !== 'stored' && s.kind !== 'union')
         : allSources;
-    const activeEq = this.sourceStore.getActiveEq();
+    const activeEq = this.sourceStore.selection.getActiveEq();
     const activeEqMuted = activeEq ? Boolean(resolveEqDspConfig(activeEq).muted) : false;
     const isMobileShow = this.workspace.workspaceMode === 'show' && this.shellWindow.mediaMatches;
-    const extraFeedbackTracks = this.sourceStore.getMixerOnlyFeedbackTracks();
+    const extraFeedbackTracks = this.sourceStore.live.getMixerOnlyFeedbackTracks();
     const switchToTuningForEq = (eqId: string) => {
-      this.sourceStore.setSelectedSourceId(eqId);
+      this.sourceStore.selection.select(eqId);
       this.setWorkspaceMode('tuning');
     };
     const prefetchMixerWatch = () => this.lazy.prefetchHover('wsm-mixer-watch-modal');
@@ -433,9 +462,9 @@ export class WebSoundMeterApp extends LitElement {
                     }>,
                   ) => {
                     const { bandIndex, frequency, gainDb, q } = e.detail;
-                    this.sourceStore.dragActiveEqBand(bandIndex, frequency, gainDb, q);
+                    this.sourceStore.authored.dragActiveEqBand(bandIndex, frequency, gainDb, q);
                   }}
-                  @eq-band-drag-end=${() => this.sourceStore.endEqBandDrag()}
+                  @eq-band-drag-end=${() => this.sourceStore.authored.endEqDrag()}
                 ></wsm-chart-column>
 
                 ${

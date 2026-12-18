@@ -2,17 +2,15 @@
 // SPDX-License-Identifier: MIT
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AudioEngine } from '../../audio/audio-engine.js';
 import { createDefaultMixerWatchSessionConfig } from '../../domain/mixer-watch/model.js';
 import { createDefaultLiveSlot } from '../../domain/sources/live-slot.js';
 import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history-types.js';
 import type {
-  AudioSessionTarget,
   MixerWatchTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
 import { SourceStore } from '../../state/source-store.js';
-import { WsmShowSidebar } from './wsm-show-sidebar.js';
+import { WsmShowSidebar, type ShowSidebarAudioTarget } from './wsm-show-sidebar.js';
 
 describe('WsmShowSidebar, WsmLiveMicsCard & WsmShowLimitsCard', () => {
   afterEach(() => {
@@ -41,23 +39,26 @@ describe('WsmShowSidebar, WsmLiveMicsCard & WsmShowLimitsCard', () => {
       subscribe: () => () => {},
     };
 
-    const audio = {
-      engine: {
-        getLiveSlots: () => [slot],
-        getLiveSlot: () => slot,
-      } as unknown as AudioEngine,
+    const audio: ShowSidebarAudioTarget = {
+      getLiveSlots: () => [slot],
+      getLiveSlot: () => slot,
       availableChannels: 4,
       globalReferenceChannel: 1,
+      isHardwareDisconnected: false,
+      wakeLockActive: false,
       addLiveSlot: vi.fn(),
       removeLiveSlot: vi.fn(),
       toggleSourceVisibility: vi.fn(),
       updateLiveSlotMeta: vi.fn(),
       updateMeasurementConfig: vi.fn(),
+      findAndApplyDelay: vi.fn(),
+      resetAveraging: vi.fn(),
       resetShowLog,
       exportSplCsv,
+      setSplHistoryWindow: vi.fn(),
       persistState,
       subscribe: () => () => {},
-    } as unknown as AudioSessionTarget;
+    };
 
     const mixerWatch: MixerWatchTarget = {
       modalOpen: false,

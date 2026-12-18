@@ -3,18 +3,16 @@
 
 import { LAZY_LOAD_FALLBACK_MESSAGE, resetLazyLoadCacheForTests } from 'stagebus/ui/lazy-load';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AudioEngine } from '../../audio/audio-engine.js';
 import { createDefaultMixerWatchSessionConfig } from '../../domain/mixer-watch/model.js';
 import { createDefaultLiveSlot, createSkeletonLiveFrame } from '../../domain/sources/live-slot.js';
 import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history-types.js';
 import type {
-  AudioSessionTarget,
   MixerWatchTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
 import { SourceStore } from '../../state/source-store.js';
 import './inspectors/eq/wsm-eq-inspector.js';
-import { WsmTuningSidebar } from './wsm-tuning-sidebar.js';
+import { WsmTuningSidebar, type TuningSidebarAudioTarget } from './wsm-tuning-sidebar.js';
 
 describe('WsmTuningSidebar & Inspector Elements', () => {
   beforeEach(() => {
@@ -31,7 +29,7 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
   it('switches between Live, Stored, EQ (sbus-dsp-chain-editor), and Union inspectors via entity tree', async () => {
     const slot = createDefaultLiveSlot();
     const sources = new SourceStore({ loadAll: async () => [], save: () => {}, remove: () => {} });
-    sources.setLiveFrames([
+    sources.live.setFrames([
       {
         ...createSkeletonLiveFrame(slot),
         levels: {
@@ -69,12 +67,10 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
       subscribe: () => () => {},
     };
 
-    const audio = {
-      engine: {
-        getLiveSlots: () => [slot],
-        getLiveSlot: () => slot,
-      } as unknown as AudioEngine,
-      calibrationMgr: { getAll: () => [] },
+    const audio: TuningSidebarAudioTarget = {
+      getLiveSlots: () => [slot],
+      getLiveSlot: () => slot,
+      getSavedCalibrations: () => [],
       availableChannels: 2,
       globalReferenceChannel: 1,
       isHardwareDisconnected: false,
@@ -90,7 +86,7 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
       uploadCalibrationFile: vi.fn(),
       persistState: vi.fn(),
       subscribe: () => () => {},
-    } as unknown as AudioSessionTarget;
+    };
 
     const mixerWatch: MixerWatchTarget = {
       modalOpen: false,
@@ -155,7 +151,7 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
   it('scrolls the newly added eq-band-N card into view after adding an EQ band through WsmTuningSidebar', async () => {
     const slot = createDefaultLiveSlot();
     const sources = new SourceStore({ loadAll: async () => [], save: () => {}, remove: () => {} });
-    sources.setLiveFrames([createSkeletonLiveFrame(slot)]);
+    sources.live.setFrames([createSkeletonLiveFrame(slot)]);
 
     const workspace: WorkspaceLayoutTarget = {
       workspaceMode: 'tuning',
@@ -172,12 +168,10 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
       subscribe: () => () => {},
     };
 
-    const audio = {
-      engine: {
-        getLiveSlots: () => [slot],
-        getLiveSlot: () => slot,
-      } as unknown as AudioEngine,
-      calibrationMgr: { getAll: () => [] },
+    const audio: TuningSidebarAudioTarget = {
+      getLiveSlots: () => [slot],
+      getLiveSlot: () => slot,
+      getSavedCalibrations: () => [],
       availableChannels: 2,
       globalReferenceChannel: 1,
       isHardwareDisconnected: false,
@@ -193,7 +187,7 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
       uploadCalibrationFile: vi.fn(),
       persistState: vi.fn(),
       subscribe: () => () => {},
-    } as unknown as AudioSessionTarget;
+    };
 
     const mixerWatch: MixerWatchTarget = {
       modalOpen: false,
@@ -268,7 +262,7 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
     vi.useFakeTimers();
     const slot = createDefaultLiveSlot();
     const sources = new SourceStore({ loadAll: async () => [], save: () => {}, remove: () => {} });
-    sources.setLiveFrames([createSkeletonLiveFrame(slot)]);
+    sources.live.setFrames([createSkeletonLiveFrame(slot)]);
 
     const workspace: WorkspaceLayoutTarget = {
       workspaceMode: 'tuning',
@@ -285,12 +279,10 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
       subscribe: () => () => {},
     };
 
-    const audio = {
-      engine: {
-        getLiveSlots: () => [slot],
-        getLiveSlot: () => slot,
-      } as unknown as AudioEngine,
-      calibrationMgr: { getAll: () => [] },
+    const audio: TuningSidebarAudioTarget = {
+      getLiveSlots: () => [slot],
+      getLiveSlot: () => slot,
+      getSavedCalibrations: () => [],
       availableChannels: 2,
       globalReferenceChannel: 1,
       isHardwareDisconnected: false,
@@ -306,7 +298,7 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
       uploadCalibrationFile: vi.fn(),
       persistState: vi.fn(),
       subscribe: () => () => {},
-    } as unknown as AudioSessionTarget;
+    };
 
     const mixerWatch: MixerWatchTarget = {
       modalOpen: false,
@@ -357,7 +349,7 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
 
     // 25 Hz live ticks must not retry the failed loader
     for (let i = 0; i < 20; i++) {
-      sources.setLiveFrames([createSkeletonLiveFrame(slot)]);
+      sources.live.setFrames([createSkeletonLiveFrame(slot)]);
       await sidebar.updateComplete;
     }
     expect(eqLoader).toHaveBeenCalledTimes(3);

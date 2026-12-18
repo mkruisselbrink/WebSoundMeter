@@ -21,9 +21,14 @@ import type { InputSourceMode } from '../../dsp/dsp-worker-protocol.js';
 import type { GeneratorSignalType } from '../../dsp/signal-generator.js';
 import type { MeterIntegrationTime, WeightingCurve } from '../../dsp/weighting-meters.js';
 import type {
-  AudioSessionTarget,
+  GeneratorTarget,
+  HardwareRoutingTarget,
+  SplSessionTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
+
+/** Narrow audio contract required by `<wsm-topbar>`. */
+export type TopbarAudioTarget = HardwareRoutingTarget & GeneratorTarget & SplSessionTarget;
 import type { SourceStore } from '../../state/source-store.js';
 import './wsm-generator.js';
 import { renderMeterWaveIconSvg, renderWsmAppMarkSvg } from './wsm-icons.js';
@@ -43,7 +48,7 @@ export class WsmTopbar extends LitElement {
   static styles = wsmTopbarCss;
 
   @property({ attribute: false })
-  public audio: AudioSessionTarget | null = null;
+  public audio: TopbarAudioTarget | null = null;
 
   @property({ attribute: false })
   public workspace: WorkspaceLayoutTarget | null = null;
@@ -75,9 +80,53 @@ export class WsmTopbar extends LitElement {
   @property({ attribute: false })
   public onPrefetchHelp?: () => void;
 
-  private readonly audioSub = new StoreSubscriptionController(this, null);
-  private readonly workspaceSub = new StoreSubscriptionController(this, null);
-  private readonly sourcesSub = new StoreSubscriptionController(this, null);
+  private readonly audioSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.audio
+        ? {
+            audioDevices: this.audio.audioDevices,
+            selectedDeviceId: this.audio.selectedDeviceId,
+            selectedDeviceLabel: this.audio.selectedDeviceLabel,
+            availableChannels: this.audio.availableChannels,
+            globalReferenceChannel: this.audio.globalReferenceChannel,
+            isPaused: this.audio.isPaused,
+            isHardwareDisconnected: this.audio.isHardwareDisconnected,
+            autoReleaseMinutes: this.audio.autoReleaseMinutes,
+            availableOutputChannels: this.audio.availableOutputChannels,
+            generatorOutputChannel: this.audio.generatorOutputChannel,
+            genConfig: this.audio.genConfig,
+          }
+        : null,
+  });
+  private readonly workspaceSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.workspace
+        ? {
+            workspaceMode: this.workspace.workspaceMode,
+            layoutPreset: this.workspace.layoutPreset,
+            audioInputMode: this.workspace.audioInputMode,
+            splWeighting: this.workspace.splWeighting,
+            splTime: this.workspace.splTime,
+            splAlertThresholds: this.workspace.splAlertThresholds,
+          }
+        : null,
+  });
+  private readonly sourcesSub = new StoreSubscriptionController(this, null, {
+    shouldProcess: (kind) => !(this.isMobileShow && kind === 'live'),
+    select: () => {
+      if (!this.sources) return null;
+      const activeLiveId = this.sources.selection.activeLiveId;
+      const activeLive = this.sources.live.get(activeLiveId);
+      return {
+        canUndo: this.sources.authored.canUndo,
+        canRedo: this.sources.authored.canRedo,
+        activeLiveId,
+        activeLevels: activeLive?.levels,
+        liveCount: this.sources.live.getAll().length,
+        liveRevision: this.isMobileShow ? 0 : this.sources.liveRevision,
+      };
+    },
+  });
 
   protected willUpdate(): void {
     this.audioSub.setSource(this.audio);
@@ -218,8 +267,8 @@ export class WsmTopbar extends LitElement {
   protected render() {
     if (!this.audio || !this.workspace || !this.sources) return nothing;
     const mode = this.workspace.workspaceMode ?? 'tuning';
-    const activeLiveId = this.sources.getActiveLiveSourceId();
-    const activeLiveSource = this.sources.getLiveSource(activeLiveId);
+    const activeLiveId = this.sources.selection.activeLiveId;
+    const activeLiveSource = this.sources.live.get(activeLiveId);
     const audio = this.audio;
     const workspace = this.workspace;
     const sources = this.sources;
@@ -272,10 +321,10 @@ export class WsmTopbar extends LitElement {
                 class="sbus-seg-btn"
                 data-testid="btn-undo"
                 aria-label="Undo"
-                aria-disabled=${String(!sources.canUndo)}
+                aria-disabled=${String(!sources.authored.canUndo)}
                 title="Undo (Cmd/Ctrl+Z)"
                 @click=${() => {
-                  if (sources.undo()) audio.persistState('replace');
+                  if (sources.authored.undo()) audio.persistState('replace');
                 }}
               >
                 ${renderUndoIconSvg()}
@@ -285,10 +334,10 @@ export class WsmTopbar extends LitElement {
                 class="sbus-seg-btn"
                 data-testid="btn-redo"
                 aria-label="Redo"
-                aria-disabled=${String(!sources.canRedo)}
+                aria-disabled=${String(!sources.authored.canRedo)}
                 title="Redo (Cmd/Ctrl+Shift+Z)"
                 @click=${() => {
-                  if (sources.redo()) audio.persistState('replace');
+                  if (sources.authored.redo()) audio.persistState('replace');
                 }}
               >
                 ${renderRedoIconSvg()}
@@ -351,7 +400,7 @@ export class WsmTopbar extends LitElement {
                       .splWeighting=${workspace.splWeighting}
                       .splTime=${workspace.splTime}
                       .levels=${activeLiveSource?.levels}
-                      .allLiveSources=${sources.getLiveSources()}
+                      .allLiveSources=${sources.live.getAll()}
                       .splAlertThresholds=${workspace.splAlertThresholds}
                       .isHardwareDisconnected=${audio.isHardwareDisconnected}
                       @spl-weighting-change=${(e: CustomEvent<{ weighting: WeightingCurve }>) => {

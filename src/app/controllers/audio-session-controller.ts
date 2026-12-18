@@ -22,7 +22,7 @@ import {
 import type { WorkspaceSessionSnapshot } from '../../persistence/workspace-session.js';
 import { DEFAULT_AUTO_RELEASE_MINUTES } from '../../persistence/workspace-session.js';
 import type { SourceStore } from '../../state/source-store.js';
-import { isLiveSourceId } from '../../state/source-store.js';
+import { isLiveSourceId } from '../../state/source-selection-service.js';
 import { ScreenWakeLockController } from '../wake-lock.js';
 import { HardwareRecoveryController } from './hardware-recovery-controller.js';
 import type { MixerDeviceIdentity, MixerWatchController } from './mixer-watch-controller.js';
@@ -70,9 +70,11 @@ export class AudioSessionController {
     getHardwareStreamDeferred: () => this.hardwareStreamDeferred,
     getAutoReleaseMinutes: () => this.autoReleaseMinutes,
     hasEngine: () => this.engine !== null,
-    isHardwareStreamHealthy: () => this.engine?.isHardwareStreamHealthy() ?? false,
+    isHardwareStreamHealthy: () => this.engine?.capture.isHardwareStreamHealthy() ?? false,
     recoverHardwareStreamIfInterrupted: () =>
-      this.engine ? this.engine.recoverHardwareStreamIfInterrupted() : Promise.resolve(false),
+      this.engine
+        ? this.engine.capture.recoverHardwareStreamIfInterrupted()
+        : Promise.resolve(false),
     onAutoIdleDisconnect: () => this.disconnectHardware('auto-idle'),
     onRecoverySucceeded: () => {
       this.audioStatusError = '';
@@ -82,7 +84,7 @@ export class AudioSessionController {
       this.isPaused = true;
       this.hardwareStreamDeferred = true;
       this.hardwareDisconnectReason = 'launch';
-      this.engine?.setPaused(true);
+      this.engine?.capture.setPaused(true);
       this.syncWakeLock();
       this.notify();
     },
@@ -109,8 +111,32 @@ export class AudioSessionController {
   public get isHardwareDisconnected(): boolean {
     return (
       this.workspace.audioInputMode === 'hardware' &&
-      (this.hardwareStreamDeferred || !(this.engine?.hasActiveHardwareCapture() ?? false))
+      (this.hardwareStreamDeferred || !(this.engine?.capture.hasActiveHardwareCapture() ?? false))
     );
+  }
+
+  public get mixerWatchAvailableChannels(): number {
+    return this.engine?.capture.getMixerWatchAvailableChannels() ?? 16;
+  }
+
+  public get mixerWatchSampleRate(): number {
+    return this.engine?.capture.getMixerWatchSampleRate() ?? 48000;
+  }
+
+  public get mixerWatchStatusNotice(): string {
+    return this.engine?.capture.getMixerWatchStatusNotice() ?? '';
+  }
+
+  public getLiveSlots(): readonly LiveMeasurementSlotConfig[] {
+    return this.engine?.slots.getLiveSlots() ?? [];
+  }
+
+  public getLiveSlot(slotId?: string): LiveMeasurementSlotConfig | null {
+    return this.engine ? this.engine.slots.getLiveSlot(slotId) : null;
+  }
+
+  public getSavedCalibrations() {
+    return this.calibrationMgr.getAll();
   }
 
   public connect(
@@ -131,49 +157,49 @@ export class AudioSessionController {
     );
 
     this.engine = new AudioEngine();
-    this.engine.setGlobalReferenceChannel(this.globalReferenceChannel);
-    this.engine.setLiveSlots(hydratedSlots);
-    void this.engine.setMixerWatchConfig(this.mixerWatch.config);
+    this.engine.slots.setGlobalReferenceChannel(this.globalReferenceChannel);
+    this.engine.slots.setLiveSlots(hydratedSlots);
+    void this.engine.capture.setMixerWatchConfig(this.mixerWatch.config);
 
     const safeGenConfig =
       this.workspace.workspaceMode === 'show' && this.workspace.audioInputMode === 'hardware'
         ? { ...session.genConfig, enabled: false }
         : session.genConfig;
-    this.engine.updateGeneratorConfig(safeGenConfig);
-    this.engine.setGeneratorOutputChannel(this.generatorOutputChannel);
-    this.genConfig = { ...this.engine.getGeneratorConfig() };
+    this.engine.capture.updateGeneratorConfig(safeGenConfig);
+    this.engine.capture.setGeneratorOutputChannel(this.generatorOutputChannel);
+    this.genConfig = { ...this.engine.capture.getGeneratorConfig() };
 
     if (this.workspace.audioInputMode === 'hardware') {
       this.isPaused = true;
       this.hardwareStreamDeferred = true;
       this.hardwareDisconnectReason = 'launch';
-      this.engine.setPaused(true);
+      this.engine.capture.setPaused(true);
     }
 
-    void this.engine.listInputDevices().then((devices) => {
+    void this.engine.capture.listInputDevices().then((devices) => {
       if (devices.length > 0) {
         this.audioDevices = devices;
         this.notify();
       }
     });
 
-    this.engine.onLiveFrames((frames, mixerTelemetry) => {
+    this.engine.worker.onLiveFrames((frames, mixerTelemetry) => {
       this.mixerChannelLevelsDbFs = mixerTelemetry?.channelLevelsDbFs ?? {};
-      this.sourceStore.setLiveFrames(frames, mixerTelemetry?.mixerOnlyFeedbackTracks, {
+      this.sourceStore.live.setFrames(frames, mixerTelemetry?.mixerOnlyFeedbackTracks, {
         trustFrameVisibility: true,
       });
     });
 
-    this.engine.onMeasurementConfigChange(() => {
+    this.engine.worker.onMeasurementConfigChange(() => {
       this.persistState('none');
       this.notify();
     });
 
-    this.engine.onSplHistoryCheckpoints((checkpoints) => {
+    this.engine.worker.onSplHistoryCheckpoints((checkpoints) => {
       void saveSplShowCheckpointsToDb(checkpoints);
     });
 
-    this.engine.onSplCsvExported((csvText: string) => {
+    this.engine.worker.onSplCsvExported((csvText: string) => {
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
       downloadTextFile(csvText, `websoundmeter-spl-log-${stamp}.csv`, 'text/csv;charset=utf-8');
     });
@@ -193,24 +219,24 @@ export class AudioSessionController {
   private async hydratePersistentStores(): Promise<void> {
     const [, , splCheckpoints] = await Promise.all([
       this.sourceStore.loadFromPersistence(),
-      this.calibrationMgr.hydrateAndSyncEngine(this.engine),
+      this.calibrationMgr.hydrateAndSyncEngine(this.engine?.slots ?? null),
       loadAllSplShowCheckpointsFromDb(),
     ]);
     if (this.engine && splCheckpoints.length > 0) {
-      this.engine.hydrateSplHistory(splCheckpoints);
+      this.engine.worker.hydrateSplHistory(splCheckpoints);
     }
     this.persistState('replace');
     this.notify();
   }
 
   public persistState(urlMode: 'push' | 'replace' | 'none' = 'replace'): void {
-    const activeSlot = this.engine?.getLiveSlot(this.sourceStore.getActiveLiveSourceId());
-    const currentSlots = [...(this.engine?.getLiveSlots() ?? [])];
+    const activeSlot = this.engine?.slots.getLiveSlot(this.sourceStore.selection.activeLiveId);
+    const currentSlots = [...(this.engine?.slots.getLiveSlots() ?? [])];
 
     this.workspace.persist({
       urlMode,
       simulatorPreset: activeSlot?.simulatorPreset ?? 'pa-room-modes',
-      selectedSourceId: this.sourceStore.getSelectedSourceId(),
+      selectedSourceId: this.sourceStore.selection.selectedId,
       liveSlots: currentSlots,
       genConfig: this.genConfig,
       hardwareRouting: {
@@ -267,9 +293,9 @@ export class AudioSessionController {
       this.persistState('none');
       return;
     }
-    void this.engine.setMixerWatchConfig(nextConfig).then(() => {
+    void this.engine.capture.setMixerWatchConfig(nextConfig).then(() => {
       if (this.engine) {
-        this.mixerWatch.syncFromEngine(this.engine.getMixerWatchConfig());
+        this.mixerWatch.syncFromEngine(this.engine.capture.getMixerWatchConfig());
       }
       this.persistState('none');
       this.notify();
@@ -296,15 +322,15 @@ export class AudioSessionController {
     this.hardwareStreamDeferred = false;
     if (this.isPaused) {
       this.isPaused = false;
-      this.engine.setPaused(false);
+      this.engine.capture.setPaused(false);
       this.syncWakeLock();
     }
     try {
-      await this.engine.setInputMode(mode, this.selectedDeviceId);
+      await this.engine.capture.setInputMode(mode, this.selectedDeviceId);
       if (mode === 'hardware') {
-        this.audioDevices = await this.engine.listInputDevices();
-        this.availableChannels = this.engine.getAvailableChannels();
-        this.availableOutputChannels = this.engine.getAvailableOutputChannels();
+        this.audioDevices = await this.engine.capture.listInputDevices();
+        this.availableChannels = this.engine.capture.getAvailableChannels();
+        this.availableOutputChannels = this.engine.capture.getAvailableOutputChannels();
         const activeDev = this.audioDevices.find((d) => d.deviceId === this.selectedDeviceId);
         if (activeDev) {
           this.selectedDeviceLabel = activeDev.label;
@@ -317,7 +343,7 @@ export class AudioSessionController {
         }
       }
     } catch (err) {
-      this.workspace.audioInputMode = this.engine.getInputMode();
+      this.workspace.audioInputMode = this.engine.capture.getInputMode();
       const reason =
         err instanceof Error && err.message
           ? err.message
@@ -332,7 +358,7 @@ export class AudioSessionController {
   public readonly disconnectHardware = (reason: 'manual' | 'auto-idle' = 'manual'): void => {
     if (this.workspace.audioInputMode !== 'hardware' || !this.engine) return;
     this.hardwareRecovery.clearPauseAutoReleaseTimer();
-    this.engine.disconnectHardwareStreams();
+    this.engine.capture.disconnectHardwareStreams();
     this.isPaused = true;
     this.hardwareStreamDeferred = true;
     this.hardwareDisconnectReason = reason;
@@ -344,7 +370,7 @@ export class AudioSessionController {
   public readonly togglePause = async (): Promise<void> => {
     const nextPaused = !this.isPaused;
     this.isPaused = nextPaused;
-    this.engine?.setPaused(this.isPaused);
+    this.engine?.capture.setPaused(this.isPaused);
     this.syncWakeLock();
 
     if (nextPaused) {
@@ -356,15 +382,15 @@ export class AudioSessionController {
     this.hardwareRecovery.clearPauseAutoReleaseTimer();
     if (this.workspace.audioInputMode === 'hardware' && this.engine) {
       this.audioStatusError = '';
-      if (this.hardwareStreamDeferred || !this.engine.isHardwareStreamHealthy()) {
+      if (this.hardwareStreamDeferred || !this.engine.capture.isHardwareStreamHealthy()) {
         try {
-          await this.engine.setInputMode('hardware', this.selectedDeviceId);
+          await this.engine.capture.setInputMode('hardware', this.selectedDeviceId);
           this.hardwareStreamDeferred = false;
-          this.audioDevices = await this.engine.listInputDevices();
-          this.availableChannels = this.engine.getAvailableChannels();
-          this.availableOutputChannels = this.engine.getAvailableOutputChannels();
+          this.audioDevices = await this.engine.capture.listInputDevices();
+          this.availableChannels = this.engine.capture.getAvailableChannels();
+          this.availableOutputChannels = this.engine.capture.getAvailableOutputChannels();
         } catch (err) {
-          this.workspace.audioInputMode = this.engine.getInputMode();
+          this.workspace.audioInputMode = this.engine.capture.getInputMode();
           const reason =
             err instanceof Error && err.message
               ? err.message
@@ -387,22 +413,22 @@ export class AudioSessionController {
 
   public setGlobalReferenceChannel(refCh: number): void {
     this.globalReferenceChannel = refCh;
-    this.engine?.setGlobalReferenceChannel(refCh);
+    this.engine?.slots.setGlobalReferenceChannel(refCh);
     this.persistState('none');
     this.notify();
   }
 
   public setGeneratorOutputChannel(outCh: number): void {
     this.generatorOutputChannel = outCh;
-    this.engine?.setGeneratorOutputChannel(outCh);
+    this.engine?.capture.setGeneratorOutputChannel(outCh);
     this.persistState('none');
     this.notify();
   }
 
   public updateGenerator(partial: Partial<SignalGeneratorConfig>): void {
     if (!this.engine) return;
-    this.engine.updateGeneratorConfig(partial);
-    this.genConfig = { ...this.engine.getGeneratorConfig() };
+    this.engine.capture.updateGeneratorConfig(partial);
+    this.genConfig = { ...this.engine.capture.getGeneratorConfig() };
     this.persistState('none');
     this.notify();
   }
@@ -414,19 +440,26 @@ export class AudioSessionController {
 
   public readonly addLiveSlot = (): void => {
     if (!this.engine) return;
-    const created = this.engine.addLiveSlot();
-    this.sourceStore.setSelectedSourceId(created.id);
+    const created = this.engine.slots.addLiveSlot();
+    this.sourceStore.selection.select(created.id);
     this.persistState('replace');
     this.notify();
   };
 
   public readonly removeLiveSlot = (slotId: string): void => {
-    if (!this.engine || this.engine.getLiveSlots().length <= 1) return;
-    this.engine.removeLiveSlot(slotId);
+    if (!this.engine || this.engine.slots.getLiveSlots().length <= 1) return;
+    this.engine.slots.removeLiveSlot(slotId);
     this.sourceStore.removeLiveSource(slotId);
     this.persistState('replace');
     this.notify();
   };
+
+  public setSimulatorPreset(
+    presetId: LiveMeasurementSlotConfig['simulatorPreset'],
+    slotId?: string,
+  ): void {
+    this.engine?.slots.setSimulatorPreset(presetId, slotId);
+  }
 
   public updateLiveSlotMeta(
     slotId: string,
@@ -437,14 +470,14 @@ export class AudioSessionController {
       >
     >,
   ): void {
-    this.engine?.updateLiveSlot(slotId, partial);
+    this.engine?.slots.updateLiveSlot(slotId, partial);
     this.persistState(partial.simulatorPreset !== undefined ? 'push' : 'none');
     this.notify();
   }
 
   public toggleSourceVisibility(id: string, visible: boolean): void {
     if (isLiveSourceId(id)) {
-      this.engine?.updateLiveSlot(id, { visible });
+      this.engine?.slots.updateLiveSlot(id, { visible });
       this.persistState('none');
       this.notify();
       return;
@@ -457,53 +490,55 @@ export class AudioSessionController {
     partial: Partial<MeasurementPipelineConfig>,
     slotId: string,
   ): void {
-    this.engine?.updateMeasurementConfig(partial, slotId);
+    this.engine?.slots.updateMeasurementConfig(partial, slotId);
     this.persistState('none');
     this.notify();
   }
 
   public findAndApplyDelay(slotId?: string): void {
-    const targetId = slotId ?? this.sourceStore.getActiveLiveSourceId();
-    this.engine?.findAndApplyDelay(targetId);
+    const targetId = slotId ?? this.sourceStore.selection.activeLiveId;
+    this.engine?.slots.findAndApplyDelay(targetId);
   }
 
   public resetAveraging(slotId?: string, includeSplInTuning = false): void {
-    const targetId = slotId ?? this.sourceStore.getActiveLiveSourceId();
-    this.engine?.resetAveraging(targetId);
+    const targetId = slotId ?? this.sourceStore.selection.activeLiveId;
+    this.engine?.slots.resetAveraging(targetId);
     if (includeSplInTuning && this.workspace.workspaceMode !== 'show') {
-      this.engine?.resetSplHistory(targetId);
+      this.engine?.worker.resetSplHistory(targetId);
     }
   }
 
   public resetShowLog(): void {
-    this.engine?.resetSplHistory();
+    this.engine?.worker.resetSplHistory();
     void clearSplShowCheckpointsFromDb();
   }
 
   public exportSplCsv(): void {
-    this.engine?.exportSplCsv();
+    this.engine?.worker.exportSplCsv();
   }
 
   public setSplHistoryWindow(windowSec: SplHistoryWindowSec): void {
-    this.engine?.setSplHistoryWindow(windowSec);
+    this.engine?.worker.setSplHistoryWindow(windowSec);
   }
 
   public selectCalibration(slotId: string, calId: string | null): void {
-    this.calibrationMgr.selectForSlot(slotId, calId, this.engine);
+    this.calibrationMgr.selectForSlot(slotId, calId, this.engine?.slots ?? null);
     this.persistState('none');
     this.notify();
   }
 
   public deleteCalibration(slotId: string, calId: string): void {
-    this.calibrationMgr.deleteCalibration(calId, this.engine);
+    this.calibrationMgr.deleteCalibration(calId, this.engine?.slots ?? null);
     this.persistState('none');
     this.notify();
   }
 
   public uploadCalibrationFile(slotId: string, file: File): void {
-    void this.calibrationMgr.uploadFileForSlot(slotId, file, this.engine).then(() => {
-      this.persistState('none');
-      this.notify();
-    });
+    void this.calibrationMgr
+      .uploadFileForSlot(slotId, file, this.engine?.slots ?? null)
+      .then(() => {
+        this.persistState('none');
+        this.notify();
+      });
   }
 }

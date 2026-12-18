@@ -175,22 +175,22 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
 
   it('AudioEngine manages multiple live measurement slots, syncs tap maps, and handles hardware fallback', async () => {
     const engine = new AudioEngine();
-    expect(engine.getInputMode()).toBe('simulator');
-    expect(engine.getLiveSlots()).toHaveLength(1);
+    expect(engine.capture.getInputMode()).toBe('simulator');
+    expect(engine.slots.getLiveSlots()).toHaveLength(1);
 
     // Add a second live measurement slot on physical channel 21 (Ch 22)
-    const secondSlot = engine.addLiveSlot({
+    const secondSlot = engine.slots.addLiveSlot({
       name: 'Delay Tower Mic',
       measurementChannel: 21,
       referenceChannel: -1,
       simulatorPreset: 'flat-delayed',
     });
-    expect(engine.getLiveSlots()).toHaveLength(2);
+    expect(engine.slots.getLiveSlots()).toHaveLength(2);
     expect(secondSlot.measurementChannel).toBe(21);
 
     // Switch to hardware mode
-    await engine.setInputMode('hardware', 'dante-32');
-    expect(engine.getInputMode()).toBe('hardware');
+    await engine.capture.setInputMode('hardware', 'dante-32');
+    expect(engine.capture.getInputMode()).toBe('hardware');
 
     // Splitter should have routed Ch 0, Ch 1 (from slot 1), and Ch 21 (from slot 2)
     expect(mockSplitterConnect).toHaveBeenCalledWith(expect.anything(), 0, 0);
@@ -198,71 +198,78 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
     expect(mockSplitterConnect).toHaveBeenCalledWith(expect.anything(), 21, 2);
 
     // Pausing forwards to both worker and hardware worklet
-    engine.setPaused(true);
-    expect(engine.getPaused()).toBe(true);
+    engine.capture.setPaused(true);
+    expect(engine.capture.getPaused()).toBe(true);
     expect(mockWorkerPostMessage).toHaveBeenCalledWith({ type: 'pause', paused: true });
     expect(mockWorkletPostMessage).toHaveBeenCalledWith({ type: 'pause', paused: true });
 
     // Incoming worker config update notifies listeners with slotId
     const cfgSpy = vi.fn();
-    engine.onMeasurementConfigChange(cfgSpy);
+    engine.worker.onMeasurementConfigChange(cfgSpy);
     lastWorkerInstance?.onmessage?.({
       data: {
         type: 'measurement-config-updated',
         slotId: secondSlot.id,
-        config: { ...engine.getMeasurementConfig(secondSlot.id), delayMs: 8.5 },
+        config: { ...engine.slots.getMeasurementConfig(secondSlot.id), delayMs: 8.5 },
       },
     } as MessageEvent);
     expect(cfgSpy).toHaveBeenCalledWith(secondSlot.id, expect.objectContaining({ delayMs: 8.5 }));
 
     // Remove second live slot
-    engine.removeLiveSlot(secondSlot.id);
-    expect(engine.getLiveSlots()).toHaveLength(1);
+    engine.slots.removeLiveSlot(secondSlot.id);
+    expect(engine.slots.getLiveSlots()).toHaveLength(1);
 
     // If getUserMedia fails, AudioEngine reverts to simulator mode
     (
       globalThis.navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>
     ).mockRejectedValueOnce(new Error('Permission denied'));
-    await expect(engine.setInputMode('hardware')).rejects.toThrow('Permission denied');
-    expect(engine.getInputMode()).toBe('simulator');
+    await expect(engine.capture.setInputMode('hardware')).rejects.toThrow('Permission denied');
+    expect(engine.capture.getInputMode()).toBe('simulator');
 
     engine.dispose();
   });
 
   it('AudioEngine resolves global reference channel (-2) with per-slot overrides and shares transform/averaging settings across all slots', () => {
     const engine = new AudioEngine();
-    const slot1 = engine.getLiveSlot();
+    const slot1 = engine.slots.getLiveSlot();
     expect(slot1.referenceChannel).toBe(REFERENCE_CHANNEL_GLOBAL);
-    expect(engine.getGlobalReferenceChannel()).toBe(1);
+    expect(engine.slots.getGlobalReferenceChannel()).toBe(1);
     expect(
-      resolveEffectiveReferenceChannel(slot1.referenceChannel, engine.getGlobalReferenceChannel()),
+      resolveEffectiveReferenceChannel(
+        slot1.referenceChannel,
+        engine.slots.getGlobalReferenceChannel(),
+      ),
     ).toBe(1);
 
     // Update shared transform/averaging parameter on slot1 -> new slot inherits it
-    engine.updateMeasurementConfig(
+    engine.slots.updateMeasurementConfig(
       { fftSize: 16384, octaveSmoothing: '1/12', delayMs: 4.2 },
       slot1.id,
     );
-    const slot2 = engine.addLiveSlot({ name: 'FOH Mic 2', measurementChannel: 2 });
-    expect(engine.getMeasurementConfig(slot2.id).fftSize).toBe(16384);
-    expect(engine.getMeasurementConfig(slot2.id).octaveSmoothing).toBe('1/12');
+    const slot2 = engine.slots.addLiveSlot({ name: 'FOH Mic 2', measurementChannel: 2 });
+    expect(engine.slots.getMeasurementConfig(slot2.id).fftSize).toBe(16384);
+    expect(engine.slots.getMeasurementConfig(slot2.id).octaveSmoothing).toBe('1/12');
     // Per-slot parameter (delayMs) is NOT inherited from slot1
-    expect(engine.getMeasurementConfig(slot2.id).delayMs).toBe(0);
+    expect(engine.slots.getMeasurementConfig(slot2.id).delayMs).toBe(0);
 
     // Updating a shared setting from slot2 propagates to slot1, while per-slot gainDb stays on slot2
-    engine.updateMeasurementConfig({ windowType: 'blackman-harris', gainDb: 6.5 }, slot2.id);
-    expect(engine.getMeasurementConfig(slot1.id).windowType).toBe('blackman-harris');
-    expect(engine.getMeasurementConfig(slot2.id).windowType).toBe('blackman-harris');
-    expect(engine.getMeasurementConfig(slot1.id).gainDb).toBe(0);
-    expect(engine.getMeasurementConfig(slot2.id).gainDb).toBe(6.5);
+    engine.slots.updateMeasurementConfig({ windowType: 'blackman-harris', gainDb: 6.5 }, slot2.id);
+    expect(engine.slots.getMeasurementConfig(slot1.id).windowType).toBe('blackman-harris');
+    expect(engine.slots.getMeasurementConfig(slot2.id).windowType).toBe('blackman-harris');
+    expect(engine.slots.getMeasurementConfig(slot1.id).gainDb).toBe(0);
+    expect(engine.slots.getMeasurementConfig(slot2.id).gainDb).toBe(6.5);
 
     // Changing global reference channel updates collectActivePhysicalChannels for slots following global (-2)
-    engine.setGlobalReferenceChannel(7);
-    expect(engine.collectActivePhysicalChannels()).toEqual([0, 7, 2, 7]);
+    engine.slots.setGlobalReferenceChannel(7);
+    expect(
+      engine.slots.collectActivePhysicalChannels(engine.capture.getMixerWatchConfig()),
+    ).toEqual([0, 7, 2, 7]);
 
     // Overriding slot2 reference channel to physical Ch 5 (index 4)
-    engine.updateLiveSlot(slot2.id, { referenceChannel: 4 });
-    expect(engine.collectActivePhysicalChannels()).toEqual([0, 7, 2, 4]);
+    engine.slots.updateLiveSlot(slot2.id, { referenceChannel: 4 });
+    expect(
+      engine.slots.collectActivePhysicalChannels(engine.capture.getMixerWatchConfig()),
+    ).toEqual([0, 7, 2, 4]);
 
     engine.dispose();
   });
@@ -342,21 +349,21 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
     });
 
     const engine = new AudioEngine();
-    await engine.setInputMode('hardware', 'stale-ipad-uuid-from-yesterday');
+    await engine.capture.setInputMode('hardware', 'stale-ipad-uuid-from-yesterday');
     expect(gumSpy).toHaveBeenCalledTimes(2);
     expect(resumeSpy).toHaveBeenCalledTimes(1);
-    expect(engine.isHardwareStreamHealthy()).toBe(true);
+    expect(engine.capture.isHardwareStreamHealthy()).toBe(true);
 
     // Simulate iPadOS Home Screen backgrounding putting AudioContext into 'interrupted'
     contextState = 'interrupted';
-    expect(engine.isHardwareStreamHealthy()).toBe(false);
-    await expect(engine.recoverHardwareStreamIfInterrupted()).resolves.toBe(true);
+    expect(engine.capture.isHardwareStreamHealthy()).toBe(false);
+    await expect(engine.capture.recoverHardwareStreamIfInterrupted()).resolves.toBe(true);
     expect(resumeSpy).toHaveBeenCalledTimes(2);
-    expect(engine.isHardwareStreamHealthy()).toBe(true);
+    expect(engine.capture.isHardwareStreamHealthy()).toBe(true);
 
     // Simulate iPadOS ending the MediaStreamTrack while backgrounded -> re-acquires stream
     trackState = 'ended';
-    expect(engine.isHardwareStreamHealthy()).toBe(false);
+    expect(engine.capture.isHardwareStreamHealthy()).toBe(false);
     gumSpy.mockImplementationOnce(async () => {
       trackState = 'live';
       return {
@@ -364,8 +371,8 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
         getTracks: () => [{ stop: vi.fn() }],
       };
     });
-    await expect(engine.recoverHardwareStreamIfInterrupted()).resolves.toBe(true);
-    expect(engine.isHardwareStreamHealthy()).toBe(true);
+    await expect(engine.capture.recoverHardwareStreamIfInterrupted()).resolves.toBe(true);
+    expect(engine.capture.isHardwareStreamHealthy()).toBe(true);
 
     engine.dispose();
   });
@@ -415,19 +422,19 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
     });
 
     const engine = new AudioEngine();
-    await engine.setInputMode('hardware', 'scarlett-2i2');
-    expect(engine.getAvailableChannels()).toBe(2);
+    await engine.capture.setInputMode('hardware', 'scarlett-2i2');
+    expect(engine.capture.getAvailableChannels()).toBe(2);
 
     // 1. Desktop dual-device mode: Scarlett 2i2 (2 ch) + X-USB (32 ch) run simultaneously
-    await engine.setMixerWatchConfig({
+    await engine.capture.setMixerWatchConfig({
       ...createDefaultMixerWatchSessionConfig(),
       enabled: true,
       deviceMode: 'separate-device',
       separateDeviceId: 'x-usb-32',
       separateDeviceLabel: 'X-USB (32ch)',
     });
-    expect(engine.getMixerWatchAvailableChannels()).toBe(32);
-    expect(engine.getMixerWatchConfig().deviceMode).toBe('separate-device');
+    expect(engine.capture.getMixerWatchAvailableChannels()).toBe(32);
+    expect(engine.capture.getMixerWatchConfig().deviceMode).toBe('separate-device');
     expect(mockWorkerPostMessage).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'sync-mixer-watch',
@@ -436,21 +443,21 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
     );
 
     // 2. Single-route mobile OS preemption: opening a second device ends primary track -> recovers primary & falls back to follow-main
-    await engine.setMixerWatchConfig({
-      ...engine.getMixerWatchConfig(),
+    await engine.capture.setMixerWatchConfig({
+      ...engine.capture.getMixerWatchConfig(),
       enabled: false,
     });
     preemptPrimaryOnSecondDevice = true;
-    await engine.setMixerWatchConfig({
+    await engine.capture.setMixerWatchConfig({
       ...createDefaultMixerWatchSessionConfig(),
       enabled: true,
       deviceMode: 'separate-device',
       separateDeviceId: 'x-usb-32',
       separateDeviceLabel: 'X-USB (32ch)',
     });
-    expect(engine.isHardwareStreamHealthy()).toBe(true);
-    expect(engine.getMixerWatchConfig().deviceMode).toBe('follow-main');
-    expect(engine.getMixerWatchStatusNotice()).toContain('Follow Main Input');
+    expect(engine.capture.isHardwareStreamHealthy()).toBe(true);
+    expect(engine.capture.getMixerWatchConfig().deviceMode).toBe('follow-main');
+    expect(engine.capture.getMixerWatchStatusNotice()).toContain('Follow Main Input');
 
     engine.dispose();
   });
@@ -491,8 +498,8 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
     });
 
     const engine = new AudioEngine();
-    await engine.setInputMode('hardware', 'scarlett-2i2');
-    await engine.setMixerWatchConfig({
+    await engine.capture.setInputMode('hardware', 'scarlett-2i2');
+    await engine.capture.setMixerWatchConfig({
       ...createDefaultMixerWatchSessionConfig(),
       enabled: true,
       deviceMode: 'separate-device',
@@ -500,20 +507,20 @@ describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
       separateDeviceLabel: 'X-USB (32ch)',
     });
 
-    expect(engine.hasActiveHardwareCapture()).toBe(true);
+    expect(engine.capture.hasActiveHardwareCapture()).toBe(true);
 
-    engine.disconnectHardwareStreams();
+    engine.capture.disconnectHardwareStreams();
 
     expect(primaryStopSpy).toHaveBeenCalledTimes(1);
     expect(secondaryStopSpy).toHaveBeenCalledTimes(1);
-    expect(engine.getInputMode()).toBe('hardware');
-    expect(engine.getPaused()).toBe(true);
-    expect(engine.hasActiveHardwareCapture()).toBe(false);
+    expect(engine.capture.getInputMode()).toBe('hardware');
+    expect(engine.capture.getPaused()).toBe(true);
+    expect(engine.capture.hasActiveHardwareCapture()).toBe(false);
 
     // Resuming hardware capture re-opens both streams cleanly
-    engine.setPaused(false);
-    await engine.setInputMode('hardware', 'scarlett-2i2');
-    expect(engine.hasActiveHardwareCapture()).toBe(true);
+    engine.capture.setPaused(false);
+    await engine.capture.setInputMode('hardware', 'scarlett-2i2');
+    expect(engine.capture.hasActiveHardwareCapture()).toBe(true);
 
     engine.dispose();
   });

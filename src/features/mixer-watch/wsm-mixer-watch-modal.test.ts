@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AudioEngine } from '../../audio/audio-engine.js';
 import { createDefaultMixerWatchSessionConfig } from '../../domain/mixer-watch/model.js';
 import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history-types.js';
 import type {
-  AudioSessionTarget,
+  MixerWatchAudioTarget,
   MixerWatchTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
@@ -62,12 +61,10 @@ describe('WsmMixerWatchModal, WsmPatchPresets & WsmMixerChannelGrid', () => {
       subscribe: () => () => {},
     };
 
-    const audio = {
-      engine: {
-        getMixerWatchAvailableChannels: () => 16,
-        getMixerWatchSampleRate: () => 48000,
-        getMixerWatchStatusNotice: () => '',
-      } as unknown as AudioEngine,
+    const audio: MixerWatchAudioTarget = {
+      mixerWatchAvailableChannels: 16,
+      mixerWatchSampleRate: 48000,
+      mixerWatchStatusNotice: '',
       audioDevices: [],
       selectedDeviceId: '',
       selectedDeviceLabel: '',
@@ -75,7 +72,7 @@ describe('WsmMixerWatchModal, WsmPatchPresets & WsmMixerChannelGrid', () => {
       mixerChannelLevelsDbFs: { 0: -6, 1: -24 }, // Ch 1 Hot, Ch 2 Signal
       getEffectiveMixerDeviceIdentity: () => ({ deviceId: '', deviceLabel: '' }),
       subscribe: () => () => {},
-    } as unknown as AudioSessionTarget;
+    };
 
     const modalEl = new WsmMixerWatchModal();
     modalEl.audio = audio;

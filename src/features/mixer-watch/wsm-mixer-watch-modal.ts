@@ -17,11 +17,11 @@ import {
 } from '../../domain/mixer-watch/model.js';
 import { findAffinityProfileForDevice } from '../../persistence/mixer-patch-storage.js';
 import type {
-  AudioSessionTarget,
+  MixerWatchAudioTarget,
   MixerWatchTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
-import type { SourceStore } from '../../state/source-store.js';
+import type { SourceChangeKind, SourceStore } from '../../state/source-store.js';
 import './wsm-mixer-channel-grid.js';
 import { wsmMixerWatchModalCss } from './wsm-mixer-watch-modal.css.js';
 import './wsm-patch-presets.js';
@@ -32,7 +32,7 @@ export class WsmMixerWatchModal extends LitElement {
   static styles = wsmMixerWatchModalCss;
 
   @property({ attribute: false })
-  public audio: AudioSessionTarget | null = null;
+  public audio: MixerWatchAudioTarget | null = null;
 
   @property({ attribute: false })
   public workspace: WorkspaceLayoutTarget | null = null;
@@ -43,17 +43,46 @@ export class WsmMixerWatchModal extends LitElement {
   @property({ attribute: false })
   public mixerWatch: MixerWatchTarget | null = null;
 
-  private readonly mixerSub = new StoreSubscriptionController(this, null);
+  private readonly mixerSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.mixerWatch
+        ? {
+            modalOpen: this.mixerWatch.modalOpen,
+            config: this.mixerWatch.config,
+            library: this.mixerWatch.library,
+            draftPresetName: this.mixerWatch.draftPresetName,
+          }
+        : null,
+  });
   private readonly workspaceSub = new StoreSubscriptionController(this, null, {
     shouldProcess: () => Boolean(this.mixerWatch?.modalOpen),
+    select: () => (this.workspace ? { audioInputMode: this.workspace.audioInputMode } : null),
   });
   private readonly audioSub = new StoreSubscriptionController(this, null, {
     shouldProcess: () => Boolean(this.mixerWatch?.modalOpen),
+    select: () =>
+      this.audio
+        ? {
+            audioDevices: this.audio.audioDevices,
+            selectedDeviceId: this.audio.selectedDeviceId,
+            selectedDeviceLabel: this.audio.selectedDeviceLabel,
+            globalReferenceChannel: this.audio.globalReferenceChannel,
+            mixerChannelLevelsDbFs: this.audio.mixerChannelLevelsDbFs,
+            mixerWatchAvailableChannels: this.audio.mixerWatchAvailableChannels,
+            mixerWatchSampleRate: this.audio.mixerWatchSampleRate,
+            mixerWatchStatusNotice: this.audio.mixerWatchStatusNotice,
+          }
+        : null,
   });
-  private readonly sourcesSub = new StoreSubscriptionController(this, null, {
-    // Only refresh live dBFS LEDs at 25 Hz while the modal is actually open!
-    shouldProcess: () => Boolean(this.mixerWatch?.modalOpen),
-  });
+  private readonly sourcesSub = new StoreSubscriptionController<unknown, [SourceChangeKind]>(
+    this,
+    null,
+    {
+      // Only refresh live dBFS LEDs at 25 Hz while the modal is actually open!
+      shouldProcess: (kind) => Boolean(this.mixerWatch?.modalOpen) && kind === 'live',
+      select: () => (this.sources ? { liveRevision: this.sources.liveRevision } : null),
+    },
+  );
 
   protected willUpdate(): void {
     this.mixerSub.setSource(this.mixerWatch);
@@ -71,10 +100,10 @@ export class WsmMixerWatchModal extends LitElement {
     const workspace = this.workspace;
     const mixerWatch = this.mixerWatch;
     const { config, library } = mixerWatch;
-    const availableMixerChannels = audio.engine?.getMixerWatchAvailableChannels() ?? 16;
-    const mixerSampleRate = audio.engine?.getMixerWatchSampleRate() ?? 48000;
+    const availableMixerChannels = audio.mixerWatchAvailableChannels;
+    const mixerSampleRate = audio.mixerWatchSampleRate;
     const channelLevelsDbFs = audio.mixerChannelLevelsDbFs;
-    const statusNotice = audio.engine?.getMixerWatchStatusNotice() ?? '';
+    const statusNotice = audio.mixerWatchStatusNotice;
 
     const totalRows = Math.max(
       16,

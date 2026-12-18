@@ -78,8 +78,10 @@ describe('ShowNotchController', () => {
     const persistState = vi.fn();
     ctrl.applyFeedbackNotch(
       {
-        applyFeedbackNotchToEq: () => 'eq-1',
-        getEqSources: () => [eq],
+        authored: {
+          applyFeedbackNotch: () => 'eq-1',
+          eq: [eq],
+        },
       },
       { persistState },
       track,
@@ -139,8 +141,10 @@ describe('ShowNotchController', () => {
 
     ctrl.applyFeedbackNotch(
       {
-        applyFeedbackNotchToEq: () => 'eq-sub',
-        getEqSources: () => [subEq],
+        authored: {
+          applyFeedbackNotch: () => 'eq-sub',
+          eq: [subEq],
+        },
       },
       null,
       subTrack,
@@ -165,8 +169,10 @@ describe('ShowNotchController', () => {
 
     ctrl.applyFeedbackNotch(
       {
-        applyFeedbackNotchToEq: () => 'eq-hf',
-        getEqSources: () => [hfEq],
+        authored: {
+          applyFeedbackNotch: () => 'eq-hf',
+          eq: [hfEq],
+        },
       },
       null,
       ultrasonicTrack,

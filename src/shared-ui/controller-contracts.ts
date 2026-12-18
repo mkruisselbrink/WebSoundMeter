@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Narrow structural controller interfaces consumed by feature components so `src/features/**`
- * never imports `src/app/**`.
+ * Role-scoped structural controller contracts consumed by feature components so
+ * `src/features/**` never imports `src/app/**` or depends on a 40-member monolith.
  */
 
 import type { SubscribableSource } from 'stagebus/ui/controllers';
-import type { AudioEngine } from '../audio/audio-engine.js';
 import type { AudioDeviceOption } from '../audio/hardware-audio-router.js';
 import type {
   MixerDeviceMode,
@@ -21,7 +20,7 @@ import type { LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
 import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';
 import type { SplAlertThresholds, SplHistoryWindowSec } from '../dsp/spl-history-types.js';
 import type { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
-import type { CalibrationManager } from '../persistence/calibration-manager.js';
+import type { StoredCalibrationFile } from '../persistence/session-storage.js';
 
 /** Structural workspace layout state contract required by feature UI components. */
 export interface WorkspaceLayoutTarget extends SubscribableSource {
@@ -66,31 +65,13 @@ export interface MixerWatchTarget extends SubscribableSource {
   updatePatch(partial: Partial<MixerPatchData>): void;
 }
 
-/** Structural audio session controller contract required by feature UI components. */
-export interface AudioSessionTarget extends SubscribableSource {
-  readonly engine: AudioEngine | null;
-  readonly calibrationMgr: CalibrationManager;
-  readonly audioDevices: readonly AudioDeviceOption[];
-  readonly selectedDeviceId: string;
-  readonly selectedDeviceLabel: string;
+/** Role-scoped contract for live measurement slot configuration and DSP measurement controls. */
+export interface SlotSessionTarget extends SubscribableSource {
   readonly availableChannels: number;
-  readonly availableOutputChannels: number;
   readonly globalReferenceChannel: number;
-  readonly generatorOutputChannel: number;
-  readonly genConfig: SignalGeneratorConfig;
-  readonly isPaused: boolean;
   readonly isHardwareDisconnected: boolean;
-  readonly autoReleaseMinutes: number;
-  readonly wakeLockActive: boolean;
-  readonly mixerChannelLevelsDbFs: Readonly<Record<number, number>>;
-  persistState(urlMode: 'push' | 'replace' | 'none'): void;
-  selectInputSource(mode: InputSourceMode, deviceId: string): Promise<void>;
-  setGlobalReferenceChannel(refCh: number): void;
-  setGeneratorOutputChannel(outCh: number): void;
-  updateGenerator(partial: Partial<SignalGeneratorConfig>): void;
-  togglePause(): Promise<void>;
-  disconnectHardware(reason?: 'manual' | 'auto-idle'): void;
-  setAutoReleaseMinutes(minutes: number): void;
+  getLiveSlots(): readonly LiveMeasurementSlotConfig[];
+  getLiveSlot(slotId?: string): LiveMeasurementSlotConfig | null;
   addLiveSlot(): void;
   removeLiveSlot(slotId: string): void;
   toggleSourceVisibility(id: string, visible: boolean): void;
@@ -103,14 +84,65 @@ export interface AudioSessionTarget extends SubscribableSource {
       >
     >,
   ): void;
-  updateMeasurementConfig(partial: Partial<MeasurementPipelineConfig>, slotId?: string): void;
+  updateMeasurementConfig(partial: Partial<MeasurementPipelineConfig>, slotId: string): void;
   findAndApplyDelay(slotId?: string): void;
   resetAveraging(slotId?: string, showNotice?: boolean): void;
+  persistState(urlMode: 'push' | 'replace' | 'none'): void;
+}
+
+/** Role-scoped contract for microphone calibration library selection and upload. */
+export interface CalibrationTarget extends SubscribableSource {
+  getSavedCalibrations(): readonly StoredCalibrationFile[];
   selectCalibration(slotId: string, calId: string | null): void;
   deleteCalibration(slotId: string, calId: string): void;
   uploadCalibrationFile(slotId: string, file: File): void;
+}
+
+/** Role-scoped contract for internal signal generator controls. */
+export interface GeneratorTarget extends SubscribableSource {
+  readonly availableOutputChannels: number;
+  readonly generatorOutputChannel: number;
+  readonly genConfig: SignalGeneratorConfig;
+  setGeneratorOutputChannel(outCh: number): void;
+  updateGenerator(partial: Partial<SignalGeneratorConfig>): void;
+}
+
+/** Role-scoped contract for Live Show SPL compliance logging, CSV export, and wake lock status. */
+export interface SplSessionTarget extends SubscribableSource {
+  readonly isHardwareDisconnected: boolean;
+  readonly wakeLockActive: boolean;
+  persistState(urlMode: 'push' | 'replace' | 'none'): void;
   resetShowLog(): void;
   exportSplCsv(): void;
   setSplHistoryWindow(windowSec: SplHistoryWindowSec): void;
+}
+
+/** Role-scoped contract for hardware audio device selection, reference routing, and pause/standby. */
+export interface HardwareRoutingTarget extends SubscribableSource {
+  readonly audioDevices: readonly AudioDeviceOption[];
+  readonly selectedDeviceId: string;
+  readonly selectedDeviceLabel: string;
+  readonly availableChannels: number;
+  readonly globalReferenceChannel: number;
+  readonly isPaused: boolean;
+  readonly isHardwareDisconnected: boolean;
+  readonly autoReleaseMinutes: number;
+  selectInputSource(mode: InputSourceMode, deviceId: string): Promise<void>;
+  setGlobalReferenceChannel(refCh: number): void;
+  togglePause(): Promise<void>;
+  disconnectHardware(reason?: 'manual' | 'auto-idle'): void;
+  setAutoReleaseMinutes(minutes: number): void;
+}
+
+/** Role-scoped contract for Mixer Watch hardware device metadata and live dBFS levels. */
+export interface MixerWatchAudioTarget extends SubscribableSource {
+  readonly audioDevices: readonly AudioDeviceOption[];
+  readonly selectedDeviceId: string;
+  readonly selectedDeviceLabel: string;
+  readonly globalReferenceChannel: number;
+  readonly mixerChannelLevelsDbFs: Readonly<Record<number, number>>;
+  readonly mixerWatchAvailableChannels: number;
+  readonly mixerWatchSampleRate: number;
+  readonly mixerWatchStatusNotice: string;
   getEffectiveMixerDeviceIdentity(): { readonly deviceId: string; readonly deviceLabel: string };
 }

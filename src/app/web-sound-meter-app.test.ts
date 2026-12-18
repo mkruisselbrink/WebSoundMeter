@@ -172,7 +172,7 @@ describe('WebSoundMeterApp lifecycle & resilient lazy loading', () => {
 
     const mobileApp = document.createElement('web-sound-meter-app') as WebSoundMeterApp;
     mobileApp.lazyLoaders = loaders;
-    mobileApp.sourceStore.addVirtualEqSource();
+    mobileApp.sourceStore.authored.addEq();
     document.body.appendChild(mobileApp);
     await mobileApp.updateComplete;
 
@@ -224,7 +224,7 @@ describe('WebSoundMeterApp lifecycle & resilient lazy loading', () => {
       // must NOT trigger any new import attempts or unhandled rejections
       const slot = createDefaultLiveSlot();
       for (let i = 0; i < 50; i++) {
-        app.sourceStore.setLiveFrames([createSkeletonLiveFrame(slot)]);
+        app.sourceStore.live.setFrames([createSkeletonLiveFrame(slot)]);
         await app.updateComplete;
       }
       expect(showLoader).toHaveBeenCalledTimes(3);

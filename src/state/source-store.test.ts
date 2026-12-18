@@ -91,36 +91,36 @@ describe('SourceStore', () => {
 
     const f1 = createMockLiveFrame('live-measurement', 'FOH Center', 1.0);
     const f2 = createMockLiveFrame('live-2', 'FOH Outfill', 0.5);
-    store.setLiveFrames([f1, f2]);
-    expect(store.getLiveSources()).toHaveLength(2);
-    expect(store.getLiveSource('live-measurement')?.visible).toBe(true);
-    expect(store.getLiveSource('live-2')?.visible).toBe(true);
+    store.live.setFrames([f1, f2]);
+    expect(store.live.getAll()).toHaveLength(2);
+    expect(store.live.get('live-measurement')?.visible).toBe(true);
+    expect(store.live.get('live-2')?.visible).toBe(true);
 
     // Hide second live measurement
     store.toggleVisibility('live-2', false);
-    expect(store.getLiveSource('live-2')?.visible).toBe(false);
+    expect(store.live.get('live-2')?.visible).toBe(false);
 
     // Subsequent incoming frames must preserve visibility per live slot
-    store.setLiveFrames([f1, f2]);
-    expect(store.getLiveSource('live-measurement')?.visible).toBe(true);
-    expect(store.getLiveSource('live-2')?.visible).toBe(false);
+    store.live.setFrames([f1, f2]);
+    expect(store.live.get('live-measurement')?.visible).toBe(true);
+    expect(store.live.get('live-2')?.visible).toBe(false);
 
     // Selecting 'live-2' makes it the active live source
-    store.setSelectedSourceId('live-2');
-    expect(store.getActiveLiveSourceId()).toBe('live-2');
+    store.selection.select('live-2');
+    expect(store.selection.activeLiveId).toBe('live-2');
 
     // Adding a Math Union automatically defaults to averaging the active live sources
-    const union = store.addUnionSource();
+    const union = store.authored.addUnion();
     expect(union.sourceIds).toEqual(['live-measurement', 'live-2']);
     const evaluatedUnion = store.getAllSources().find((s) => s.id === union.id);
     expect(evaluatedUnion).toBeDefined();
     expect(evaluatedUnion!.freqData.magnitude[10]).toBeCloseTo(0.75, 4);
 
     // Removing 'live-2' cleans it up and falls back active live source to 'live-measurement'
-    store.setSelectedSourceId('live-2');
+    store.selection.select('live-2');
     store.removeLiveSource('live-2');
-    expect(store.getLiveSources()).toHaveLength(1);
-    expect(store.getSelectedSourceId()).toBe('live-measurement');
+    expect(store.live.getAll()).toHaveLength(1);
+    expect(store.selection.selectedId).toBe('live-measurement');
   });
 
   it('captures, updates, and deletes stored traces while syncing persistence', () => {
@@ -129,39 +129,39 @@ describe('SourceStore', () => {
     const listener = vi.fn();
     store.subscribe(listener);
 
-    store.setLiveFrame(createMockLiveFrame());
+    store.live.setFrame(createMockLiveFrame());
     const captured = store.captureCurrentTrace();
     expect(captured).not.toBeNull();
     expect(captured!.name).toBe('Live Measurement #1');
-    expect(store.getStoredSources().length).toBe(1);
+    expect(store.authored.stored.length).toBe(1);
     expect(saved.has(captured!.id)).toBe(true);
 
     // Capturing again while a stored trace is selected captures the live source, not the stored trace
     const captured2 = store.captureCurrentTrace();
     expect(captured2).not.toBeNull();
     expect(captured2!.name).toBe('Live Measurement #2');
-    expect(store.getStoredSources().length).toBe(2);
-    store.deleteStoredSource(captured2!.id);
+    expect(store.authored.stored.length).toBe(2);
+    store.authored.deleteStored(captured2!.id);
 
-    store.updateStoredSource(captured!.id, { name: 'Main PA Left', gainOffsetDb: -2.5 });
-    expect(store.getStoredSources()[0].name).toBe('Main PA Left');
+    store.authored.updateStored(captured!.id, { name: 'Main PA Left', gainOffsetDb: -2.5 });
+    expect(store.authored.stored[0].name).toBe('Main PA Left');
     expect(saved.get(captured!.id)?.name).toBe('Main PA Left');
     expect(saved.get(captured!.id)?.gainOffsetDb).toBe(-2.5);
 
-    store.deleteStoredSource(captured!.id);
-    expect(store.getStoredSources().length).toBe(0);
+    store.authored.deleteStored(captured!.id);
+    expect(store.authored.stored.length).toBe(0);
     expect(saved.has(captured!.id)).toBe(false);
-    expect(store.getSelectedSourceId()).toBe('live-measurement');
+    expect(store.selection.selectedId).toBe('live-measurement');
     expect(listener).toHaveBeenCalled();
   });
 
   it('memoizes Virtual EQ and Union source evaluations and persists them across reloads', async () => {
     const { adapter, savedEq, savedUnion } = createMemoryPersistence();
     const store = new SourceStore(adapter);
-    store.setLiveFrame(createMockLiveFrame());
+    store.live.setFrame(createMockLiveFrame());
 
-    const eq = store.addVirtualEqSource();
-    const union = store.addUnionSource();
+    const eq = store.authored.addEq();
+    const union = store.authored.addUnion();
     expect(savedEq.has(eq.id)).toBe(true);
     expect(savedUnion.has(union.id)).toBe(true);
 
@@ -175,22 +175,22 @@ describe('SourceStore', () => {
     expect(unionData1).toBeDefined();
 
     // Dragging an EQ band invalidates EQ evaluation and updates persisted EQ
-    store.setSelectedSourceId(eq.id);
-    store.dragActiveEqBand(1, 250, -4.5);
+    store.selection.select(eq.id);
+    store.authored.dragActiveEqBand(1, 250, -4.5);
     const thirdEval = store.getAllSources();
     const eqData2 = thirdEval.find((s) => s.id === eq.id);
     expect(eqData2).not.toBe(eqData1);
-    expect(store.getEqSources()[0].bands[1].frequency).toBe(250);
+    expect(store.authored.eq[0].bands[1].frequency).toBe(250);
     expect(savedEq.get(eq.id)?.bands[1].gainDb).toBe(-4.5);
 
     // Hydrate a second store from the same persistence adapter
     const reloadedStore = new SourceStore(adapter);
-    reloadedStore.setSelectedSourceId('non-existent-id');
+    reloadedStore.selection.select('non-existent-id');
     await reloadedStore.loadFromPersistence();
-    expect(reloadedStore.getEqSources()).toHaveLength(1);
-    expect(reloadedStore.getUnionSources()).toHaveLength(1);
+    expect(reloadedStore.authored.eq).toHaveLength(1);
+    expect(reloadedStore.authored.union).toHaveLength(1);
     // Orphaned selectedSourceId is reset to live-measurement
-    expect(reloadedStore.getSelectedSourceId()).toBe('live-measurement');
+    expect(reloadedStore.selection.selectedId).toBe('live-measurement');
   });
 
   it('deduplicates feedback ring log entries and inserts/deepens surgical Notch EQ cuts', () => {
@@ -217,25 +217,25 @@ describe('SourceStore', () => {
       },
     ];
 
-    store.setLiveFrames([frameWithFeedback]);
-    expect(store.getFeedbackRingLog()).toHaveLength(1);
-    expect(store.getFeedbackRingLog()[0].isoBandHz).toBe(2500);
+    store.live.setFrames([frameWithFeedback]);
+    expect(store.live.getFeedbackRingLog()).toHaveLength(1);
+    expect(store.live.getFeedbackRingLog()[0].isoBandHz).toBe(2500);
 
     // First click on Notch EQ creates a Virtual EQ targeting 'live-measurement' with a severity-scaled cut
-    const eqId = store.applyFeedbackNotchToEq(store.getFeedbackRingLog()[0]);
-    const eq1 = store.getEqSources().find((e) => e.id === eqId)!;
+    const eqId = store.authored.applyFeedbackNotch(store.live.getFeedbackRingLog()[0]);
+    const eq1 = store.authored.eq.find((e) => e.id === eqId)!;
     expect(eq1.targetSourceId).toBe('live-measurement');
     expect(eq1.bands[0].frequency).toBe(2480);
     expect(eq1.bands[0].q).toBe(24);
     expect(eq1.bands[0].gainDb).toBe(-12.0);
 
     // Second click on Notch EQ for the same frequency deepens the existing band by -3 dB -> -15 dB
-    store.applyFeedbackNotchToEq(store.getFeedbackRingLog()[0]);
-    const eq2 = store.getEqSources().find((e) => e.id === eqId)!;
+    store.authored.applyFeedbackNotch(store.live.getFeedbackRingLog()[0]);
+    const eq2 = store.authored.eq.find((e) => e.id === eqId)!;
     expect(eq2.bands[0].gainDb).toBe(-15.0);
 
-    store.clearFeedbackRingLog();
-    expect(store.getFeedbackRingLog()).toHaveLength(0);
+    store.live.clearFeedbackRingLog();
+    expect(store.live.getFeedbackRingLog()).toHaveLength(0);
   });
 
   it('merges culprit-attributed mixer rings with FOH slot rings and creates isolated per-culprit Notch EQs', () => {
@@ -262,8 +262,8 @@ describe('SourceStore', () => {
         loopLocation: 'in-mix',
       },
     ];
-    store.setLiveFrames([fohFrame]);
-    expect(store.getFeedbackRingLog()).toHaveLength(1);
+    store.live.setFrames([fohFrame]);
+    expect(store.live.getFeedbackRingLog()).toHaveLength(1);
 
     // Next frame resolves Stage Vox 2 (Ch 2) as the culprit at 2481 Hz + a stage-only 630 Hz ring on Acoustic Gtr (Ch 3)
     const enrichedFoh = createMockLiveFrame('live-measurement', 'FOH Mic', 1.0);
@@ -311,20 +311,20 @@ describe('SourceStore', () => {
       },
     ];
 
-    store.setLiveFrames([enrichedFoh], stageOnlyTracks);
+    store.live.setFrames([enrichedFoh], stageOnlyTracks);
     // 2480/2481 Hz merged in-place (not duplicated!), plus 630 Hz stage-only track = 2 log items total
-    expect(store.getFeedbackRingLog()).toHaveLength(2);
-    const voxEntry = store.getFeedbackRingLog().find((t) => t.isoBandHz === 2500)!;
-    const gtrEntry = store.getFeedbackRingLog().find((t) => t.isoBandHz === 630)!;
+    expect(store.live.getFeedbackRingLog()).toHaveLength(2);
+    const voxEntry = store.live.getFeedbackRingLog().find((t) => t.isoBandHz === 2500)!;
+    const gtrEntry = store.live.getFeedbackRingLog().find((t) => t.isoBandHz === 630)!;
     expect(voxEntry.culprit?.channelName).toBe('Stage Vox 2');
 
     // Applying Notch EQ creates separate Virtual EQ cheat-sheets per culprit channel
-    const voxEqId = store.applyFeedbackNotchToEq(voxEntry);
-    const gtrEqId = store.applyFeedbackNotchToEq(gtrEntry);
+    const voxEqId = store.authored.applyFeedbackNotch(voxEntry);
+    const gtrEqId = store.authored.applyFeedbackNotch(gtrEntry);
     expect(voxEqId).not.toBe(gtrEqId);
 
-    const voxEq = store.getEqSources().find((e) => e.id === voxEqId)!;
-    const gtrEq = store.getEqSources().find((e) => e.id === gtrEqId)!;
+    const voxEq = store.authored.eq.find((e) => e.id === voxEqId)!;
+    const gtrEq = store.authored.eq.find((e) => e.id === gtrEqId)!;
     expect(voxEq.name).toBe('Notch — Stage Vox 2 (Ch 2)');
     expect(voxEq.culpritKey).toBe('mixer-ch-1');
     expect(voxEq.targetSourceId).toBe('live-measurement');
@@ -337,26 +337,26 @@ describe('SourceStore', () => {
     vi.useFakeTimers();
     const { adapter, savedEq } = createMemoryPersistence();
     const store = new SourceStore(adapter);
-    store.setLiveFrame(createMockLiveFrame());
+    store.live.setFrame(createMockLiveFrame());
 
-    const eq = store.addVirtualEqSource();
+    const eq = store.authored.addEq();
     const originalFreq = eq.bands[1].frequency;
     const originalGainDb = eq.bands[1].gainDb;
-    store.setSelectedSourceId(eq.id);
+    store.selection.select(eq.id);
 
     // Leading-edge drag persists immediately and arms the 150ms debounce window;
     // a follow-up drag within 150ms queues pendingDraggedEq for the trailing timer.
-    store.dragActiveEqBand(1, 250, -4.5);
+    store.authored.dragActiveEqBand(1, 250, -4.5);
     vi.advanceTimersByTime(50);
-    store.dragActiveEqBand(1, 340, -7.5);
-    expect(store.getEqSources()[0].bands[1].frequency).toBe(340);
-    expect(store.getEqSources()[0].bands[1].gainDb).toBe(-7.5);
+    store.authored.dragActiveEqBand(1, 340, -7.5);
+    expect(store.authored.eq[0].bands[1].frequency).toBe(340);
+    expect(store.authored.eq[0].bands[1].gainDb).toBe(-7.5);
 
     // Undo within the 150ms window reverts the EQ and persists the undone state;
     // advancing past 150ms must NOT allow the stale drag timer to overwrite saveEq.
-    expect(store.undo()).toBe(true);
-    expect(store.getEqSources()[0].bands[1].frequency).toBe(originalFreq);
-    expect(store.getEqSources()[0].bands[1].gainDb).toBe(originalGainDb);
+    expect(store.authored.undo()).toBe(true);
+    expect(store.authored.eq[0].bands[1].frequency).toBe(originalFreq);
+    expect(store.authored.eq[0].bands[1].gainDb).toBe(originalGainDb);
     expect(savedEq.get(eq.id)?.bands[1].frequency).toBe(originalFreq);
     expect(savedEq.get(eq.id)?.bands[1].gainDb).toBe(originalGainDb);
 

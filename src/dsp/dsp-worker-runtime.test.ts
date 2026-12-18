@@ -3,12 +3,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { createDefaultMixerWatchSessionConfig } from '../domain/mixer-watch/model.js';
+import type { WorkerOutboundMessage } from './dsp-worker-protocol.js';
 import { DspWorkerRuntime } from './dsp-worker-runtime.js';
-import type { DetectedFeedbackTrack } from './feedback-detector.js';
 
 describe('DspWorkerRuntime', () => {
   it('processes simulator ticks across slots, rejects vibrato vocals on pa-room-modes, and attributes Stage Vox 2 feedback on feedback-ring-demo', () => {
-    const outbound: Array<Record<string, unknown>> = [];
+    const outbound: WorkerOutboundMessage[] = [];
     const runtime = new DspWorkerRuntime((msg) => outbound.push(msg));
 
     runtime.handleMessage({
@@ -26,12 +26,13 @@ describe('DspWorkerRuntime', () => {
     for (let i = 0; i < 12; i++) {
       runtime.tick(0.04, 1_700_000_000_000 + i * 40);
     }
-    const warmupMsg = outbound[outbound.length - 1] as {
-      frames: Array<{ feedbackTracks?: readonly DetectedFeedbackTrack[] }>;
-      mixerTelemetry: { mixerOnlyFeedbackTracks: readonly DetectedFeedbackTrack[] };
-    };
+    const warmupMsg = outbound[outbound.length - 1] as Extract<
+      WorkerOutboundMessage,
+      { type: 'measurement-frames' }
+    >;
+    expect(warmupMsg.type).toBe('measurement-frames');
     expect(warmupMsg.frames[0]?.feedbackTracks ?? []).toHaveLength(0);
-    expect(warmupMsg.mixerTelemetry.mixerOnlyFeedbackTracks).toHaveLength(0);
+    expect(warmupMsg.mixerTelemetry?.mixerOnlyFeedbackTracks ?? []).toHaveLength(0);
 
     // 2. Switch to 'feedback-ring-demo' and run 35 ticks -> pinpoints Stage Vox 2
     runtime.handleMessage({
@@ -43,17 +44,17 @@ describe('DspWorkerRuntime', () => {
       runtime.tick(0.04, 1_700_000_001_000 + i * 40);
     }
 
-    const latest = outbound[outbound.length - 1] as {
-      frames: Array<{ feedbackTracks?: readonly DetectedFeedbackTrack[] }>;
-      mixerTelemetry: {
-        channelLevelsDbFs: Record<number, number>;
-        mixerOnlyFeedbackTracks: readonly DetectedFeedbackTrack[];
-      };
-    };
-    expect(Object.keys(latest.mixerTelemetry.channelLevelsDbFs).length).toBeGreaterThanOrEqual(4);
+    const latest = outbound[outbound.length - 1] as Extract<
+      WorkerOutboundMessage,
+      { type: 'measurement-frames' }
+    >;
+    expect(latest.type).toBe('measurement-frames');
+    expect(
+      Object.keys(latest.mixerTelemetry?.channelLevelsDbFs ?? {}).length,
+    ).toBeGreaterThanOrEqual(4);
     const allTracks = [
       ...(latest.frames[0]?.feedbackTracks ?? []),
-      ...latest.mixerTelemetry.mixerOnlyFeedbackTracks,
+      ...(latest.mixerTelemetry?.mixerOnlyFeedbackTracks ?? []),
     ];
     expect(allTracks.some((t) => t.culprit?.channelName === 'Stage Vox 2')).toBe(true);
   });

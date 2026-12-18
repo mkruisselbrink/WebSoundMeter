@@ -2,15 +2,11 @@
 // SPDX-License-Identifier: MIT
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AudioEngine } from '../../audio/audio-engine.js';
 import { DEFAULT_GENERATOR_CONFIG } from '../../dsp/signal-generator.js';
 import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history-types.js';
-import type {
-  AudioSessionTarget,
-  WorkspaceLayoutTarget,
-} from '../../shared-ui/controller-contracts.js';
+import type { WorkspaceLayoutTarget } from '../../shared-ui/controller-contracts.js';
 import { SourceStore } from '../../state/source-store.js';
-import { WsmTopbar } from './wsm-topbar.js';
+import { WsmTopbar, type TopbarAudioTarget } from './wsm-topbar.js';
 
 function createTopbarTargets(overrides?: {
   workspaceMode?: 'tuning' | 'show';
@@ -31,9 +27,7 @@ function createTopbarTargets(overrides?: {
     subscribe: () => () => {},
   };
 
-  const audio: AudioSessionTarget = {
-    engine: null as unknown as AudioEngine,
-    calibrationMgr: {} as AudioSessionTarget['calibrationMgr'],
+  const audio: TopbarAudioTarget = {
     audioDevices: [{ deviceId: 'mic-1', label: 'USB PreAmp' }],
     selectedDeviceId: 'mic-1',
     selectedDeviceLabel: 'USB PreAmp',
@@ -46,7 +40,6 @@ function createTopbarTargets(overrides?: {
     isHardwareDisconnected: false,
     autoReleaseMinutes: 5,
     wakeLockActive: false,
-    mixerChannelLevelsDbFs: {},
     persistState: vi.fn(),
     selectInputSource: vi.fn(async () => {}),
     setGlobalReferenceChannel: vi.fn(),
@@ -55,20 +48,9 @@ function createTopbarTargets(overrides?: {
     togglePause: vi.fn(async () => {}),
     disconnectHardware: vi.fn(),
     setAutoReleaseMinutes: vi.fn(),
-    addLiveSlot: vi.fn(),
-    removeLiveSlot: vi.fn(),
-    toggleSourceVisibility: vi.fn(),
-    updateLiveSlotMeta: vi.fn(),
-    updateMeasurementConfig: vi.fn(),
-    findAndApplyDelay: vi.fn(),
-    resetAveraging: vi.fn(),
     resetShowLog: vi.fn(),
     exportSplCsv: vi.fn(),
     setSplHistoryWindow: vi.fn(),
-    selectCalibration: vi.fn(),
-    deleteCalibration: vi.fn(),
-    uploadCalibrationFile: vi.fn(),
-    getEffectiveMixerDeviceIdentity: () => ({ deviceId: '', deviceLabel: '' }),
     subscribe: () => () => {},
   };
 

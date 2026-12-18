@@ -23,10 +23,14 @@ import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
 import type { LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
 import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
 import type {
-  AudioSessionTarget,
+  CalibrationTarget,
   MixerWatchTarget,
+  SlotSessionTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
+
+/** Narrow audio contract required by `<wsm-tuning-sidebar>`. */
+export type TuningSidebarAudioTarget = SlotSessionTarget & CalibrationTarget;
 import '../../shared-ui/wsm-ring-log-card.js';
 import {
   isLiveSourceId,
@@ -56,7 +60,7 @@ export class WsmTuningSidebar extends LitElement {
   static styles = wsmTuningSidebarCss;
 
   @property({ attribute: false })
-  public audio: AudioSessionTarget | null = null;
+  public audio: TuningSidebarAudioTarget | null = null;
 
   @property({ attribute: false })
   public workspace: WorkspaceLayoutTarget | null = null;
@@ -92,9 +96,37 @@ export class WsmTuningSidebar extends LitElement {
 
   private frdExportTimer: number | null = null;
 
-  private readonly audioSub = new StoreSubscriptionController(this, null);
-  private readonly workspaceSub = new StoreSubscriptionController(this, null);
-  private readonly mixerSub = new StoreSubscriptionController(this, null);
+  private readonly audioSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.audio
+        ? {
+            availableChannels: this.audio.availableChannels,
+            globalReferenceChannel: this.audio.globalReferenceChannel,
+            isHardwareDisconnected: this.audio.isHardwareDisconnected,
+            slots: this.audio.getLiveSlots(),
+            calibrations: this.audio.getSavedCalibrations(),
+          }
+        : null,
+  });
+  private readonly workspaceSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.workspace
+        ? {
+            splWeighting: this.workspace.splWeighting,
+            audioInputMode: this.workspace.audioInputMode,
+            tuningAdvancedOpen: this.workspace.tuningAdvancedOpen,
+          }
+        : null,
+  });
+  private readonly mixerSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.mixerWatch
+        ? {
+            enabled: this.mixerWatch.config.enabled,
+            enabledChannelCount: this.mixerWatch.enabledChannelCount,
+          }
+        : null,
+  });
   private readonly sourcesSub = new StoreSubscriptionController<unknown, [SourceChangeKind]>(
     this,
     null,
@@ -103,11 +135,11 @@ export class WsmTuningSidebar extends LitElement {
       // and Mixer Watch ring log is inactive!
       shouldProcess: (kind) => {
         if (kind !== 'live') return true;
-        const sel = this.sources?.getSelectedSourceId() ?? 'live-measurement';
+        const sel = this.sources?.selection.selectedId ?? 'live-measurement';
         return (
           isLiveSourceId(sel) ||
           Boolean(this.mixerWatch?.config.enabled) ||
-          (this.sources?.getFeedbackRingLog().length ?? 0) > 0
+          (this.sources?.live.getFeedbackRingLog().length ?? 0) > 0
         );
       },
     },
@@ -146,8 +178,8 @@ export class WsmTuningSidebar extends LitElement {
     this.mixerSub.setSource(this.mixerWatch);
     this.sourcesSub.setSource(this.sources);
 
-    const selectedId = this.sources?.getSelectedSourceId();
-    if (selectedId && this.sources?.getEqSources().some((e) => e.id === selectedId)) {
+    const selectedId = this.sources?.selection.selectedId;
+    if (selectedId && this.sources?.authored.eq.some((e) => e.id === selectedId)) {
       void this.lazy.ensure('wsm-eq-inspector');
     }
     if (this.workspace?.tuningAdvancedOpen) {
@@ -155,19 +187,21 @@ export class WsmTuningSidebar extends LitElement {
     }
   }
 
-  private renderActiveInspector(allSources: readonly SourceData[]): TemplateResult {
+  private renderActiveInspector(
+    allSources: readonly SourceData[],
+  ): TemplateResult | typeof nothing {
     const audio = this.audio!;
     const workspace = this.workspace!;
     const sources = this.sources!;
     const mixerWatch = this.mixerWatch!;
-    const selectedId = sources.getSelectedSourceId();
-    const activeLiveId = sources.getActiveLiveSourceId();
-    const liveSlot = audio.engine!.getLiveSlot(activeLiveId);
-    const activeLiveSource = sources.getLiveSource(activeLiveId);
-    const canDeleteSlot = (audio.engine?.getLiveSlots().length ?? 1) > 1;
+    const selectedId = sources.selection.selectedId;
+    const activeLiveId = sources.selection.activeLiveId;
+    const liveSlot = audio.getLiveSlot(activeLiveId);
+    const activeLiveSource = sources.live.get(activeLiveId);
+    const canDeleteSlot = audio.getLiveSlots().length > 1;
 
     if (!isLiveSourceId(selectedId)) {
-      const stored = sources.getStoredSources().find((s) => s.id === selectedId);
+      const stored = sources.authored.stored.find((s) => s.id === selectedId);
       if (stored) {
         return html`
           <wsm-stored-inspector
@@ -175,7 +209,7 @@ export class WsmTuningSidebar extends LitElement {
             @export-stored-frd=${(e: CustomEvent<{ stored: SourceData }>) =>
               this.exportSourceFrd(e.detail.stored)}
             @delete-stored=${(e: CustomEvent<{ id: string }>) => {
-              sources.deleteStoredSource(e.detail.id);
+              sources.authored.deleteStored(e.detail.id);
               audio.persistState('replace');
             }}
             @update-stored=${(
@@ -185,12 +219,12 @@ export class WsmTuningSidebar extends LitElement {
                   Pick<SourceData, 'name' | 'gainOffsetDb' | 'delayOffsetMs' | 'invertPolarity'>
                 >;
               }>,
-            ) => sources.updateStoredSource(e.detail.id, e.detail.partial)}
+            ) => sources.authored.updateStored(e.detail.id, e.detail.partial)}
           ></wsm-stored-inspector>
         `;
       }
 
-      const eq = sources.getEqSources().find((s) => s.id === selectedId);
+      const eq = sources.authored.eq.find((s) => s.id === selectedId);
       if (eq) {
         if (this.lazy.hasError('wsm-eq-inspector')) {
           return this.lazy.renderFallback('wsm-eq-inspector', {
@@ -198,15 +232,16 @@ export class WsmTuningSidebar extends LitElement {
           });
         }
         const eqHandlers: EqInspectorHandlers = {
-          onRename: (eqId, name) => sources.renameEqSource(eqId, name),
+          onRename: (eqId, name) => sources.authored.renameEq(eqId, name),
           onExportFrd: (eqId) => this.exportSourceFrd(allSources.find((s) => s.id === eqId)),
           onAutoFlatten: (eqId) => sources.autoFlattenRoomModesWithEq(eqId),
           onTargetSourceChange: (eqId, targetSourceId) =>
-            sources.setEqTargetSource(eqId, targetSourceId),
-          onUpdateEqBand: (eqId, bandIdx, partial) => sources.updateEqBand(eqId, bandIdx, partial),
-          onUpdateEqDsp: (eqId, patch, txKey) => sources.updateEqDsp(eqId, patch, txKey),
+            sources.authored.setEqTarget(eqId, targetSourceId),
+          onUpdateEqBand: (eqId, bandIdx, partial) =>
+            sources.authored.updateEqBand(eqId, bandIdx, partial),
+          onUpdateEqDsp: (eqId, patch, txKey) => sources.authored.updateEqDsp(eqId, patch, txKey),
           onDelete: (eqId) => {
-            sources.deleteEqSource(eqId);
+            sources.authored.deleteEq(eqId);
             audio.persistState('replace');
           },
         };
@@ -219,7 +254,7 @@ export class WsmTuningSidebar extends LitElement {
         `;
       }
 
-      const union = sources.getUnionSources().find((s) => s.id === selectedId);
+      const union = sources.authored.union.find((s) => s.id === selectedId);
       if (union) {
         return html`
           <wsm-union-inspector
@@ -230,17 +265,19 @@ export class WsmTuningSidebar extends LitElement {
                 unionId: string;
                 partial: Partial<Pick<UnionSourceConfig, 'name' | 'operation' | 'sourceIds'>>;
               }>,
-            ) => sources.updateUnionSource(e.detail.unionId, e.detail.partial)}
+            ) => sources.authored.updateUnion(e.detail.unionId, e.detail.partial)}
             @export-union-frd=${(e: CustomEvent<{ unionId: string }>) =>
               this.exportSourceFrd(allSources.find((s) => s.id === e.detail.unionId))}
             @delete-union=${(e: CustomEvent<{ unionId: string }>) => {
-              sources.deleteUnionSource(e.detail.unionId);
+              sources.authored.deleteUnion(e.detail.unionId);
               audio.persistState('replace');
             }}
           ></wsm-union-inspector>
         `;
       }
     }
+
+    if (!liveSlot) return nothing;
 
     const advancedHasError =
       workspace.tuningAdvancedOpen && this.lazy.hasError('wsm-advanced-settings');
@@ -258,7 +295,7 @@ export class WsmTuningSidebar extends LitElement {
         .globalReferenceChannel=${audio.globalReferenceChannel}
         .showAdvanced=${workspace.tuningAdvancedOpen && !advancedHasError}
         .canDeleteSlot=${canDeleteSlot}
-        .savedCalibrations=${audio.calibrationMgr.getAll()}
+        .savedCalibrations=${audio.getSavedCalibrations()}
         .activeCalibrationId=${liveSlot.activeCalibrationId ?? ''}
         .mixerWatchEnabled=${mixerWatch.config.enabled}
         .mixerWatchChannelCount=${mixerWatch.enabledChannelCount}
@@ -302,7 +339,7 @@ export class WsmTuningSidebar extends LitElement {
   }
 
   protected render() {
-    if (!this.audio || !this.workspace || !this.sources || !this.mixerWatch || !this.audio.engine) {
+    if (!this.audio || !this.workspace || !this.sources || !this.mixerWatch) {
       return nothing;
     }
 
@@ -310,8 +347,8 @@ export class WsmTuningSidebar extends LitElement {
     const sources = this.sources;
     const mixerWatch = this.mixerWatch;
     const allSources = sources.getAllSources();
-    const selectedSourceId = sources.getSelectedSourceId();
-    const feedbackRingLog = sources.getFeedbackRingLog();
+    const selectedSourceId = sources.selection.selectedId;
+    const feedbackRingLog = sources.live.getFeedbackRingLog();
     const treeItems: EntityTreeItem[] = allSources.map((src) => ({
       id: src.id,
       title: src.name,
@@ -334,7 +371,7 @@ export class WsmTuningSidebar extends LitElement {
             list-test-id="source-list"
             .items=${treeItems}
             @entity-select=${(e: CustomEvent<EntitySelectEventDetail>) => {
-              sources.setSelectedSourceId(e.detail.id);
+              sources.selection.select(e.detail.id);
               audio.persistState('replace');
             }}
             @entity-toggle=${(e: CustomEvent<EntityToggleEventDetail>) =>
@@ -356,7 +393,7 @@ export class WsmTuningSidebar extends LitElement {
                 data-testid="btn-add-eq"
                 title="Add Virtual Parametric EQ & Crossover Source"
                 @click=${() => {
-                  sources.addVirtualEqSource();
+                  sources.authored.addEq();
                   audio.persistState('replace');
                 }}
               >
@@ -368,7 +405,7 @@ export class WsmTuningSidebar extends LitElement {
                 data-testid="btn-add-union"
                 title="Add Math / Union Source"
                 @click=${() => {
-                  sources.addUnionSource();
+                  sources.authored.addUnion();
                   audio.persistState('replace');
                 }}
               >
@@ -390,7 +427,7 @@ export class WsmTuningSidebar extends LitElement {
                   if (file) {
                     void file.text().then((text) => {
                       try {
-                        sources.importFrdStoredSource(text, file.name);
+                        sources.authored.importFrd(text, file.name);
                         this.frdImportError = null;
                         audio.persistState('replace');
                       } catch (err) {
@@ -476,10 +513,10 @@ export class WsmTuningSidebar extends LitElement {
                   .feedbackRingLog=${feedbackRingLog}
                   .canViewEqInTuning=${false}
                   @apply-feedback-notch=${(e: CustomEvent<{ track: DetectedFeedbackTrack }>) => {
-                    sources.applyFeedbackNotchToEq(e.detail.track);
+                    sources.authored.applyFeedbackNotch(e.detail.track);
                     audio.persistState('none');
                   }}
-                  @clear-ring-log=${() => sources.clearFeedbackRingLog()}
+                  @clear-ring-log=${() => sources.live.clearFeedbackRingLog()}
                 ></wsm-ring-log-card>
               `
             : nothing

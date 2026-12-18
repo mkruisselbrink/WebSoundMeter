@@ -13,12 +13,16 @@ import type { LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js
 import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
 import type { SplAlertThresholds } from '../../dsp/spl-history-types.js';
 import type {
-  AudioSessionTarget,
   MixerWatchTarget,
+  SlotSessionTarget,
+  SplSessionTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
 import '../../shared-ui/wsm-ring-log-card.js';
-import type { SourceStore } from '../../state/source-store.js';
+import type { SourceChangeKind, SourceStore } from '../../state/source-store.js';
+
+/** Narrow audio contract required by `<wsm-show-sidebar>`. */
+export type ShowSidebarAudioTarget = SlotSessionTarget & SplSessionTarget;
 import './wsm-live-mics-card.js';
 import { ShowNotchController } from './show-notch-controller.js';
 import './wsm-show-limits-card.js';
@@ -34,7 +38,7 @@ export class WsmShowSidebar extends LitElement {
   static styles = wsmShowSidebarCss;
 
   @property({ attribute: false })
-  public audio: AudioSessionTarget | null = null;
+  public audio: ShowSidebarAudioTarget | null = null;
 
   @property({ attribute: false })
   public workspace: WorkspaceLayoutTarget | null = null;
@@ -50,10 +54,42 @@ export class WsmShowSidebar extends LitElement {
 
   private readonly notch = new ShowNotchController(this);
 
-  private readonly audioSub = new StoreSubscriptionController(this, null);
-  private readonly workspaceSub = new StoreSubscriptionController(this, null);
-  private readonly mixerSub = new StoreSubscriptionController(this, null);
-  private readonly sourcesSub = new StoreSubscriptionController(this, null);
+  private readonly audioSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.audio
+        ? {
+            availableChannels: this.audio.availableChannels,
+            globalReferenceChannel: this.audio.globalReferenceChannel,
+            slots: this.audio.getLiveSlots(),
+          }
+        : null,
+  });
+  private readonly workspaceSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.workspace
+        ? {
+            audioInputMode: this.workspace.audioInputMode,
+            splWeighting: this.workspace.splWeighting,
+            splAlertThresholds: this.workspace.splAlertThresholds,
+          }
+        : null,
+  });
+  private readonly mixerSub = new StoreSubscriptionController(this, null, {
+    select: () =>
+      this.mixerWatch
+        ? {
+            enabled: this.mixerWatch.config.enabled,
+            enabledChannelCount: this.mixerWatch.enabledChannelCount,
+          }
+        : null,
+  });
+  private readonly sourcesSub = new StoreSubscriptionController<unknown, [SourceChangeKind]>(
+    this,
+    null,
+    {
+      shouldProcess: (kind) => kind !== 'authored',
+    },
+  );
 
   protected willUpdate(): void {
     this.audioSub.setSource(this.audio);
@@ -79,16 +115,16 @@ export class WsmShowSidebar extends LitElement {
           .availableChannels=${audio.availableChannels}
           .globalReferenceChannel=${audio.globalReferenceChannel}
           .splWeighting=${workspace.splWeighting}
-          .selectedSourceId=${sources.getActiveLiveSourceId()}
-          .liveSlots=${audio.engine?.getLiveSlots() ?? []}
-          .liveSources=${sources.getLiveSources()}
+          .selectedSourceId=${sources.selection.activeLiveId}
+          .liveSlots=${audio.getLiveSlots()}
+          .liveSources=${sources.live.getAll()}
           .splAlertThresholds=${workspace.splAlertThresholds}
           .mixerWatchEnabled=${mixerWatch.config.enabled}
           .mixerWatchChannelCount=${mixerWatch.enabledChannelCount}
           @open-mixer-watch=${() => mixerWatch.openModal()}
           @add-live-slot=${audio.addLiveSlot}
           @select-slot=${(e: CustomEvent<{ slotId: string }>) => {
-            sources.setSelectedSourceId(e.detail.slotId);
+            sources.selection.select(e.detail.slotId);
             audio.persistState('replace');
           }}
           @delete-slot=${(e: CustomEvent<{ slotId: string }>) =>
@@ -112,14 +148,14 @@ export class WsmShowSidebar extends LitElement {
         ></wsm-live-mics-card>
 
         <wsm-ring-log-card
-          .feedbackRingLog=${sources.getFeedbackRingLog()}
+          .feedbackRingLog=${sources.live.getFeedbackRingLog()}
           .lastNotchConfirmation=${this.notch.lastNotchConfirmation ?? null}
           .canViewEqInTuning=${Boolean(this.onViewEqInTuning)}
           @apply-feedback-notch=${(e: CustomEvent<{ track: DetectedFeedbackTrack }>) =>
             this.notch.applyFeedbackNotch(sources, audio, e.detail.track)}
           @clear-ring-log=${() => {
             this.notch.dismissNotchConfirmation();
-            sources.clearFeedbackRingLog();
+            sources.live.clearFeedbackRingLog();
           }}
           @view-eq-in-tuning=${(e: CustomEvent<{ eqId: string }>) =>
             this.onViewEqInTuning?.(e.detail.eqId)}

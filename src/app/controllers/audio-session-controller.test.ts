@@ -31,10 +31,14 @@ describe('AudioSessionController', () => {
     const { workspace, mixerWatch, audio } = makeControllerSetup();
     const updateGenMock = vi.fn();
     audio.engine = {
-      updateGeneratorConfig: updateGenMock,
-      getGeneratorConfig: () => ({ enabled: false, type: 'pink', levelDbFs: -12 }),
-      getLiveSlot: () => ({ simulatorPreset: 'pa-room-modes' }),
-      getLiveSlots: () => [],
+      capture: {
+        updateGeneratorConfig: updateGenMock,
+        getGeneratorConfig: () => ({ enabled: false, type: 'pink', levelDbFs: -12 }),
+      },
+      slots: {
+        getLiveSlot: () => ({ simulatorPreset: 'pa-room-modes' }),
+        getLiveSlots: () => [],
+      },
     } as unknown as AudioEngine;
 
     workspace.workspaceMode = 'show';
@@ -72,18 +76,22 @@ describe('AudioSessionController', () => {
     const disconnectHardwareStreams = vi.fn();
 
     audio.engine = {
-      setInputMode,
-      getInputMode: () => 'simulator',
-      setPaused: vi.fn(),
-      updateGeneratorConfig: vi.fn(),
-      getGeneratorConfig: () => ({ enabled: false, type: 'pink', levelDbFs: -12 }),
-      getLiveSlot: () => ({ simulatorPreset: 'pa-room-modes' }),
-      getLiveSlots: () => [],
-      listInputDevices: async () => [{ deviceId: 'dev-1', label: 'USB Pre' }],
-      getAvailableChannels: () => 2,
-      getAvailableOutputChannels: () => 2,
-      isHardwareStreamHealthy: () => true,
-      disconnectHardwareStreams,
+      capture: {
+        setInputMode,
+        getInputMode: () => 'simulator',
+        setPaused: vi.fn(),
+        updateGeneratorConfig: vi.fn(),
+        getGeneratorConfig: () => ({ enabled: false, type: 'pink', levelDbFs: -12 }),
+        listInputDevices: async () => [{ deviceId: 'dev-1', label: 'USB Pre' }],
+        getAvailableChannels: () => 2,
+        getAvailableOutputChannels: () => 2,
+        isHardwareStreamHealthy: () => true,
+        disconnectHardwareStreams,
+      },
+      slots: {
+        getLiveSlot: () => ({ simulatorPreset: 'pa-room-modes' }),
+        getLiveSlots: () => [],
+      },
     } as unknown as AudioEngine;
 
     await audio.selectInputSource('hardware', 'dev-1');

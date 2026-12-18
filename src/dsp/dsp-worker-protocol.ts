@@ -7,8 +7,11 @@
 
 import type { RingBufferStorage } from './ring-buffer.js';
 import type { MixerWatchSessionConfig } from '../domain/mixer-watch/model.js';
+import type { SourceData } from '../domain/sources/source-data.js';
 import type { InputSourceMode } from '../domain/workspace/types.js';
 import type { MeasurementPipelineConfig } from './analyzer-pipeline.js';
+import type { DelayEstimate } from './deconvolution.js';
+import type { DetectedFeedbackTrack } from './feedback-detector.js';
 import type { SignalGeneratorConfig } from './signal-generator.js';
 import type { SplHistoryCheckpoint, SplHistoryWindowSec } from './spl-history-types.js';
 import type { SimulatorPresetId, SimulatorRigConfig } from './synthetic-rig.js';
@@ -74,3 +77,28 @@ export type WorkerInboundMessage =
   | { type: 'audio-chunk'; channels: Float32Array[] }
   | { type: 'mixer-audio-chunk'; channels: Float32Array[] }
   | { type: 'pause'; paused: boolean };
+
+/** Mixer Watch live channel levels and mixer-only feedback tracks emitted by the DSP worker. */
+export interface WorkerMixerTelemetryPayload {
+  readonly channelLevelsDbFs: Readonly<Record<number, number>>;
+  readonly mixerOnlyFeedbackTracks: readonly DetectedFeedbackTrack[];
+}
+
+/** Discriminated union of typed messages emitted by the DSP worker to the main thread. */
+export type WorkerOutboundMessage =
+  | {
+      type: 'measurement-frames';
+      frames: readonly SourceData[];
+      mixerTelemetry?: WorkerMixerTelemetryPayload;
+    }
+  | { type: 'measurement-frame'; sourceData: SourceData }
+  | { type: 'measurement-config-updated'; slotId: string; config: MeasurementPipelineConfig }
+  | { type: 'simulator-config-updated'; slotId: string; config: SimulatorRigConfig }
+  | { type: 'calibration-loaded'; slotId: string; name: string; pointCount: number }
+  | { type: 'delay-found'; slotId: string; estimate: DelayEstimate }
+  | { type: 'spl-history-checkpoints'; checkpoints: readonly SplHistoryCheckpoint[] }
+  | { type: 'spl-csv-exported'; csv: string }
+  | { type: 'worker-error'; error: string };
+
+/** Strongly-typed outbound message emitter callback used by `DspWorkerRuntime`. */
+export type WorkerPostMessageFn = (msg: WorkerOutboundMessage) => void;

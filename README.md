@@ -35,10 +35,11 @@
 
 ```text
 Audio Thread (AudioWorklet + Dynamic 64ch ChannelSplitter)
-  └── capture-worklet.ts ──► MultiChannelRingBuffer (8 Hardware Taps + Internal Loopback)
+  └── src/threads/capture.worklet.ts ──► MultiChannelRingBuffer (src/dsp/ring-buffer.ts)
                                      │
-DSP Worker Thread (dsp.worker.ts) ◄──┘
+DSP Worker Thread (src/threads/dsp.worker.ts) ◄──┘
   ├── SignalGenerator + Per-Slot SyntheticAcousticRig (Simulator Mode)
+  ├── DspWorkerRuntime & Message Router (src/dsp/dsp-worker-runtime.ts, dsp-worker-message-router.ts)
   └── Multi-Slot MeasurementPipeline[]
         ├── Pre-Gain dBFS Meter + Input Gain, Polarity & Pre-Filters (Z / A / C / 1 kHz Notch)
         ├── BroadbandMeterBank (IEC 61672 A / C / Z, Fast / Slow / Impulse / Leq) + SplHistoryTracker
@@ -48,8 +49,11 @@ DSP Worker Thread (dsp.worker.ts) ◄──┘
                 │
 Main Thread (Lit 3 UI + Charts) ◄────┘
   ├── AudioEngine & HardwareAudioRouter (src/audio/)
-  ├── SourceStore, WorkspaceSession & SessionStorage (src/sources/)
-  ├── WebSoundMeterApp (src/ui/app-shell.ts, topbar/*, inspectors/*)
+  ├── Domain Models & Source Evaluators (src/domain/)
+  ├── Reactive Source & Telemetry Stores (src/state/)
+  ├── IndexedDB & URL Session Persistence (src/persistence/)
+  ├── WebSoundMeterApp & Session Controllers (src/app/web-sound-meter-app.ts, src/app/controllers/)
+  ├── Feature Views & Lazy Modules (src/features/*, src/shared-ui/*)
   └── ChartPanel (src/charts/* — @foh/charts WebGL2 + HiDPI Canvas2D)
 ```
 
