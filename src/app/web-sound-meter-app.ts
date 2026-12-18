@@ -93,7 +93,7 @@ export class WebSoundMeterApp extends LitElement {
   }
 
   protected firstUpdated(): void {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !this.isConnected) return;
     const prefetch = () => {
       this.idlePrefetchId = null;
       void lazyElement('wsm-show-sidebar', () => import('../features/show/wsm-show-sidebar.js'));

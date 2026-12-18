@@ -71,7 +71,12 @@ function featureSiblingBans(selfFeature) {
       message: 'Feature modules must not import src/app/**; receive state via properties/events.',
     },
     {
-      group: others.flatMap((name) => [`../${name}/**`, `**/features/${name}/**`]),
+      group: others.flatMap((name) => [
+        `../${name}/**`,
+        `../../${name}/**`,
+        `../../../${name}/**`,
+        `**/${name}/**`,
+      ]),
       message: `Feature '${selfFeature}' must not import sibling features directly; extract shared UI to src/shared-ui/.`,
     },
   ];

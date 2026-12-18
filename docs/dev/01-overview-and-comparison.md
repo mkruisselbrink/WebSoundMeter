@@ -38,7 +38,7 @@ SourceData
 
 Because every chart reads `SourceData`, `SourceStore` (`src/state/source-store.ts`) treats all of the following as interchangeable visual traces:
 
-1. **Live Measurements (`+ Meas`)**: One or more simultaneous dual-channel ($M / R$) analyzers running in a dedicated DSP Web Worker (`src/dsp/dsp.worker.ts`). Each Live Measurement has its own hardware $M / R$ channel routing (across 2 to 64+ channel interfaces) or its own Demo Simulator preset, independent delay/gain/calibration settings, and can feed live spatial averages (`Math Union`) or `Virtual Parametric EQ`.
+1. **Live Measurements (`+ Meas`)**: One or more simultaneous dual-channel ($M / R$) analyzers running in a dedicated DSP Web Worker (`src/threads/dsp.worker.ts`). Each Live Measurement has its own hardware $M / R$ channel routing (across 2 to 64+ channel interfaces) or its own Demo Simulator preset, independent delay/gain/calibration settings, and can feed live spatial averages (`Math Union`) or `Virtual Parametric EQ`.
 2. **Stored Traces (`StoredSource`)**: Frozen snapshots of any source's `SourceData`, complete with user notes, gain offset ($\text{dB}$), delay offset ($\text{ms}$), JSON import/export, and IndexedDB persistence.
 3. **Virtual Parametric EQ (`EqualizerSource`)**: Applies a cascade of up to 8 parametric biquad filters (`peaking`, `lowshelf`, `highshelf`, `lowpass`, `highpass`, `notch`, `allpass`) to any live or stored source's transfer function, predicting the resulting Magnitude and Phase response in real time.
 4. **Math Union (`UnionSource`)**: Combines multiple live or stored sources in real time using Vector Average, Power Average, RMS Average, Subtract ($A - B$), Minimum, or Maximum.

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Mixer Input Watch Configuration & Named Patch Profile Persistence (`src/sources/mixer-patch-storage.ts`).
+ * Mixer Input Watch Configuration & Named Patch Profile Persistence (`src/persistence/mixer-patch-storage.ts`).
  *
  * Supports both:
  *  1. Manual named patch presets (e.g. "X32 — Band A", "SQ-5 — Sunday Lavs") selectable anytime.
@@ -20,14 +20,11 @@ import {
   type MixerPatchProfile,
   type MixerTapMode,
   type MixerWatchChannelConfig,
-  type MixerWatchSensitivityMode,
   type MixerWatchSessionConfig,
   collectEnabledMixerPhysicalChannels,
   createDefaultMixerPatchData,
-  createDefaultMixerWatchChannels,
   createDefaultMixerWatchSessionConfig,
   hydrateMixerPatchData,
-  hydrateMixerWatchSessionConfig,
   sanitizeMixerChannels,
 } from '../domain/mixer-watch/model.js';
 
@@ -35,18 +32,13 @@ export {
   MAX_MIXER_WATCH_CHANNELS,
   collectEnabledMixerPhysicalChannels,
   createDefaultMixerPatchData,
-  createDefaultMixerWatchChannels,
   createDefaultMixerWatchSessionConfig,
   hydrateMixerPatchData,
-  hydrateMixerWatchSessionConfig,
   sanitizeMixerChannels,
   type MixerDeviceMode,
-  type MixerPatchData,
   type MixerPatchLibraryState,
-  type MixerPatchProfile,
   type MixerTapMode,
   type MixerWatchChannelConfig,
-  type MixerWatchSensitivityMode,
   type MixerWatchSessionConfig,
 };
 

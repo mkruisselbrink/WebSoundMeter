@@ -117,11 +117,10 @@ export class ChartPanelElement extends SbusChartPanelBase {
     this.applyDefaultBoundsForPlot(this.plotType);
   }
 
-  protected updated(changed: Map<string, unknown>): void {
+  protected willUpdate(changed: Map<string, unknown>): void {
     if (changed.has('plotType')) {
       this.applyDefaultBoundsForPlot(this.plotType);
     }
-    super.updated(changed);
   }
 
   private applyDefaultBoundsForPlot(type: PlotType): void {

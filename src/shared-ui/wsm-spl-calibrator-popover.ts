@@ -122,6 +122,7 @@ export class WsmSplCalibratorPopover extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.popoverEl?.removeAttribute('data-open');
     this.anchorEl?.setAttribute('aria-expanded', 'false');
     this.anchorEl = null;
   }

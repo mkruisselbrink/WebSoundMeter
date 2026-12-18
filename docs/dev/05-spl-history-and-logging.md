@@ -156,7 +156,7 @@ export interface SplHistoryData {
    - Each `AnalyzerPipeline` instance owns one `BroadbandMeterBank`, one `SplHistoryTracker`, and one `FeedbackDetector` (see [`06-feedback-detection-design.md`](./06-feedback-detection-design.md)).
    - On `pushSamples(samplesM, samplesR)` (sample-rate clock): `BroadbandMeterBank` filters samples and `SplHistoryTracker.advanceSamples(count)` commits a `250 ms` Tier A bucket every $0.25 F_s$ samples and a `1,000 ms` Tier B bucket every $1.0 F_s$ samples.
    - On `computeFrame()` (25 Hz worker tick): `TransferFunctionAnalyzer` updates FFT magnitudes, `FeedbackDetector.processFrame(...)` updates active feedback tracks, and `SplHistoryTracker` attaches `rollingLeq` to `broadbandLevels`.
-3. **Decoupled 4 Hz Worker → UI Transport (`src/dsp/dsp.worker.ts`)**:
+3. **Decoupled 4 Hz Worker → UI Transport (`src/threads/dsp.worker.ts`)**:
    - While FFT `measurement-frames` are posted to the main thread at **25 Hz** (`40 ms`), `SplHistoryTracker` only produces new history points at **4 Hz** (`250 ms`).
    - To avoid structured-cloning `SplHistoryData` (`~48 KB` per slot) on every `40 ms` tick, the worker sets `data.splHistory` **only on frames where `epochSeq` advanced** (every `250 ms`, cutting structured-clone bandwidth by **$6.25\times$** to `~192 KB/s` per slot).
    - On intermediate `40 ms` frames where `frame.data.splHistory === undefined`, `SourceStore.updateLiveMeasurementSlot()` retains the slot's current `SplHistoryData` reference in-place.
@@ -172,11 +172,11 @@ export interface SplHistoryData {
 - **Coordinate Mapping**:
   - Linear X-axis in relative time (`xUnit: 's'`, formatted as `-15m`, `-10m`, `-5m`, `0s` on major gridlines).
   - Linear Y-axis in `dB` (`defaultYMin: 50`, `defaultYMax: 115`, `yStep: 10`).
-- **Chart Header Controls (`src/charts/wsm-chart-controls.ts`)**:
+- **Chart Header Controls (`src/charts/wsm-chart-header.ts`)**:
   - **Time Span Dropdown**: `1 min (4 Hz)` | `5 min (4 Hz)` | `15 min` | `60 min` | `4 hours`
   - **Trace Mode Dropdown**: `dBA (Fast + Leq1m)` | `dBA vs dBC (Leq1m)` | `Compliance (Leq15m + Leq60m + Peak)` | `Multi-Mic Comparison`
   - **Threshold Guides Toggle**: `[✓ Limits (98 / 102 dB)]`
-- **2D Canvas & WebGL2 Rendering (`@foh/charts`)**:
+- **2D Canvas & WebGL2 Rendering (`stagebus/charts`)**:
   - Renders primary traces via WebGL2 `GlTraceRenderer` (`solid`, `dashed`, `area` fill styles) and draws horizontal warning/limit threshold guides on the 2D Canvas overlay.
 - **Accessibility & Touch Ergonomics**:
   - **Color-Deficient Vision Support**: Threshold lines and Topbar compliance badges never rely on color alone:

@@ -26,8 +26,6 @@ import {
 } from '../../persistence/workspace-session.js';
 import { parseUrlViewState, plotsForLayoutPreset, syncBrowserUrlState } from '../url-state.js';
 
-export type { LayoutPreset };
-
 /** Reactive store managing workspace mode, layout presets, SPL preferences, and URL sync. */
 export class WorkspaceLayoutController {
   workspaceMode: WorkspaceMode = 'tuning';

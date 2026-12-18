@@ -18,7 +18,7 @@ Web Audio's `AudioWorkletProcessor.process()` runs on a real-time audio thread i
                     or chunked Float32Array via MessagePort        │
                                                                    ▼
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ 2. DSP WORKER THREAD (src/dsp/dsp.worker.ts - Pure TypeScript Float32Array)│
+│ 2. DSP WORKER THREAD (src/threads/dsp.worker.ts - Pure TypeScript Float32Array)│
 │                                                                            │
 │  • Ingests hardware [M, R] blocks OR synthesizes blocks via                │
 │    `SyntheticAcousticRig` when running in Built-in Demo Simulator mode     │
@@ -39,7 +39,7 @@ Web Audio's `AudioWorkletProcessor.process()` runs on a real-time audio thread i
 ┌────────────────────────────────────────────────────────────────────────────┐
 │ 3. UI & RENDERING THREAD (Main Thread - Lit 3 + WebGL2 / 2D Canvas)        │
 │                                                                            │
-│  • `<wsm-app-shell>` orchestrates Top Bar, Chart Panels, and Source Drawer │
+│  • `<web-sound-meter-app>` orchestrates Top Bar, Charts & Sidebars          │
 │  • `SourceStore` evaluates Virtual EQ (`EqualizerSource`) and Math Union   │
 │    (`UnionSource`) graphs whenever live or stored sources update           │
 │  • `<wsm-chart-panel>` renders traces via WebGL2 (`GlTraceRenderer`) and   │
@@ -129,22 +129,22 @@ For each frequency bin $k$ at frame $t$, given complex spectra $M_t(k)$ and $R_t
 - **Sub-Sample Auto Delay Finder**:
   Locates the peak index $n_{\text{peak}} = \arg\max_n |h[n]|$ and applies 3-point parabolic interpolation over $(|h[n_{\text{peak}}-1]|, |h[n_{\text{peak}}]|, |h[n_{\text{peak}}+1]|)$ to estimate propagation delay with sub-sample accuracy (`delayMs` and `delaySamples`).
 
-### 3.4 $O(1)$ Prefix-Sum Fractional-Octave Smoothing (`@foh/dsp`)
+### 3.4 $O(1)$ Prefix-Sum Fractional-Octave Smoothing (`stagebus/dsp`)
 
 - Builds a cumulative prefix-sum array $P[i] = \sum_{m=0}^{i} X[m]$ in $O(K)$ time.
 - For each bin $i$ and fractional bandwidth $1/B$ octave (`1/1` through `1/48`), computes lower and upper bin bounds $i_{\text{low}} = \lfloor i \cdot 2^{-1/(2B)} \rfloor$ and $i_{\text{high}} = \lceil i \cdot 2^{+1/(2B)} \rceil$ and evaluates the smoothed value in $O(1)$ time per bin. Phase vectors $(\cos\phi, \sin\phi)$ are smoothed as unit complex vectors and re-normalized so $\pm 180^\circ$ wrap boundaries never average toward $0^\circ$.
 
-### 3.5 Broadband Weighting & SPL/Leq Metering (`src/dsp/weighting-meters.ts` & `@foh/acoustics`)
+### 3.5 Broadband Weighting & SPL/Leq Metering (`src/dsp/weighting-meters.ts` & `stagebus/acoustics`)
 
 - Designs bilinear-transformed IEC 61672-1 Class 1 **A-weighting** and **C-weighting** IIR biquad cascades alongside flat **Z-weighting**.
 - Tracks exponential time-weighted **Fast** ($\tau = 125\text{ ms}$), **Slow** ($\tau = 1000\text{ ms}$), **Impulse** ($\tau_{\text{attack}} = 35\text{ ms}$, $\tau_{\text{decay}} = 1500\text{ ms}$), true energy-equivalent **$L\_{\text{eq}}$**, and instantaneous **Peak** across all three weightings simultaneously.
 
 ---
 
-## 4. Hybrid WebGL2 + 2D Canvas Chart Engine (`src/charts/` & `@foh/charts`)
+## 4. Hybrid WebGL2 + 2D Canvas Chart Engine (`src/charts/` & `stagebus/charts`)
 
 Each `<wsm-chart-panel>` (`src/charts/wsm-chart-panel.ts`) maps `SourceData[]` onto `stagebus/charts`'s `<sbus-chart-panel>`:
 
-1. **`plot-types.ts` & `wsm-chart-adapter.ts`**: Plot type metadata, `SourceData`-to-NDC trace builders, Group Delay ($-\frac{d\phi}{d\omega}$) and Crest Factor ($\text{Peak}/\text{RMS}$) extractors, SPL history timelines, and RTA peak-hold state.
-2. **`wsm-chart-controls.ts`**: Plot-mode selector, fractional-octave smoothing dropdown, Y-span controls, RTA scale/peak-hold toggles, and SPL compliance span/trace selectors.
+1. **`plot-types.ts` & `chart-scene-adapter.ts`**: Plot type metadata, `SourceData`-to-NDC trace builders, Group Delay ($-\frac{d\phi}{d\omega}$) and Crest Factor ($\text{Peak}/\text{RMS}$) extractors, SPL history timelines, and RTA peak-hold state.
+2. **`wsm-chart-header.ts`**: Plot-mode selector, fractional-octave smoothing dropdown, Y-span controls, RTA scale/peak-hold toggles, and SPL compliance span/trace selectors.
 3. **`stagebus/charts` (`<sbus-chart-panel>`)**: Zero-GC `Float32Array` WebGL2 trace renderer (`gl-trace-renderer.ts`) with per-bin coherence alpha and $\pm 180^\circ$ phase-wrap splitting, `WeakMap`-cached RTA bars, HiDPI 2D Canvas grids/legends/cursor HUD (`canvas-grid-painter.ts`, `canvas-overlays.ts`), and draggable EQ handles (`Shift`+drag / wheel for $Q$).
