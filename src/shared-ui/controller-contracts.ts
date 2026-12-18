@@ -30,9 +30,11 @@ export interface WorkspaceLayoutTarget extends SubscribableSource {
   readonly splWeighting: WeightingCurve;
   readonly splTime: MeterIntegrationTime;
   readonly splAlertThresholds: SplAlertThresholds;
+  readonly tuningAdvancedOpen: boolean;
   setSplWeighting(curve: WeightingCurve): void;
   setSplTime(time: MeterIntegrationTime): void;
   updateSplThresholds(partial: Partial<SplAlertThresholds>): void;
+  setTuningAdvancedOpen(open: boolean): void;
 }
 
 /** Structural Mixer Input Watch controller contract required by feature UI components. */

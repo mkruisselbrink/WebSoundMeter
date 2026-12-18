@@ -9,13 +9,12 @@
 import {
   SbusChartPanelBase,
   computeZoomedYRange,
-  sbusChartPanelStyles,
   type ChartScene,
   type CoherenceBlankingMode,
   type CursorReadoutModel,
 } from 'stagebus/charts';
 import type { BiquadSpec } from 'stagebus/dsp';
-import { css, type TemplateResult } from 'lit';
+import { html, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import {
@@ -31,124 +30,20 @@ import {
   buildWsmCursorReadoutModel,
   type RtaDisplayMode,
 } from './chart-scene-adapter.js';
-import { renderWsmChartHeader } from './wsm-chart-controls.js';
+import './wsm-chart-header.js';
+import { wsmChartPanelCss } from './wsm-chart-panel.css.js';
 
 export type { RtaDisplayMode };
 
 @customElement('wsm-chart-panel')
-/** Interactive WebSoundMeter acoustic chart panel component backed by `SbusChartPanelBase`. */
+/**
+ * Interactive WebSoundMeter acoustic chart panel component backed by `SbusChartPanelBase`.
+ *
+ * @fires plot-type-change - Bubbled from `<wsm-chart-header>` when the plot selector changes.
+ * @fires spl-window-change - Bubbled from `<wsm-chart-header>` when the SPL window selector changes.
+ */
 export class ChartPanelElement extends SbusChartPanelBase {
-  static styles = [
-    sbusChartPanelStyles,
-    css`
-      :host {
-        min-height: 190px;
-        border-radius: 8px;
-        container-type: inline-size;
-      }
-
-      .chart-header {
-        min-height: 32px;
-        height: auto;
-        padding: 4px 8px;
-        gap: 6px;
-      }
-
-      .header-left select {
-        max-width: 100%;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      .header-center {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        min-width: 0;
-      }
-
-      .header-center .label-muted {
-        display: block;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .spl-trace-legend {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
-        padding: 3px 10px;
-        background: var(--_sbus-bg-header, #0f172a);
-        border-bottom: 1px solid var(--_sbus-border-subtle, #1e293b);
-        font-family: var(--_sbus-font-mono, monospace);
-        font-size: 10px;
-        color: var(--_sbus-text-muted, #94a3b8);
-      }
-
-      .spl-legend-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        white-space: nowrap;
-      }
-
-      .spl-legend-swatch {
-        display: inline-block;
-        width: 16px;
-        height: 0;
-        border-top: 2px solid var(--wsm-spl-legend-color, #38bdf8);
-      }
-
-      .spl-legend-swatch.thick {
-        border-top-width: 2.5px;
-      }
-
-      .spl-legend-swatch.dashed {
-        border-top-style: dashed;
-      }
-
-      .spl-legend-swatch.dotted {
-        border-top-style: dotted;
-      }
-
-      .spl-legend-swatch.thin {
-        border-top-width: 1.5px;
-        opacity: 0.72;
-      }
-
-      @container (max-width: 720px) {
-        .header-center {
-          display: none;
-        }
-      }
-
-      @media (pointer: coarse) {
-        .header-center {
-          display: none;
-        }
-      }
-
-      @container (max-width: 520px) {
-        .chart-header {
-          flex-wrap: wrap;
-          row-gap: 4px;
-          overflow-x: visible;
-        }
-
-        .header-left {
-          display: contents;
-        }
-
-        .header-right {
-          margin-left: auto;
-          flex-shrink: 0;
-        }
-      }
-    `,
-  ];
+  static styles = wsmChartPanelCss;
 
   @property({ type: String })
   plotType: PlotType = 'magnitude';
@@ -238,18 +133,6 @@ export class ChartPanelElement extends SbusChartPanelBase {
     this.clearCursor();
   }
 
-  private handlePlotTypeChange = (e: Event): void => {
-    const nextType = (e.target as HTMLSelectElement).value as PlotType;
-    this.plotType = nextType;
-    this.dispatchEvent(
-      new CustomEvent('plot-type-change', {
-        detail: { plotType: nextType },
-        bubbles: true,
-        composed: true,
-      }),
-    );
-  };
-
   private resetZoom = (): void => {
     this.applyDefaultBoundsForPlot(this.plotType);
     this.requestChartRepaint();
@@ -290,63 +173,60 @@ export class ChartPanelElement extends SbusChartPanelBase {
 
   protected renderHeader(): TemplateResult {
     const primarySplSource = this.sources.find((s) => s.visible && s.active);
-    return renderWsmChartHeader({
-      plotType: this.plotType,
-      hidePlotTypeSelector: this.hidePlotTypeSelector,
-      rtaMode: this.rtaMode,
-      showPeakHold: this.showPeakHold,
-      coherenceMode: this.coherenceMode,
-      coherenceThreshold: this.coherenceThreshold,
-      showFeedbackWatch: this.showFeedbackWatch,
-      splWindowSec: this.splWindowSec,
-      splTraceMode: this.splTraceMode,
-      showSplThresholds: this.showSplThresholds,
-      splLegendColor: primarySplSource?.color ?? '#38bdf8',
-      onPlotTypeChange: this.handlePlotTypeChange,
-      onRtaModeChange: (mode) => {
-        this.rtaMode = mode;
-        this.requestChartRepaint();
-      },
-      onTogglePeakHold: (enabled) => {
-        this.showPeakHold = enabled;
-        this.requestChartRepaint();
-      },
-      onCoherenceModeChange: (mode) => {
-        this.coherenceMode = mode;
-        this.requestChartRepaint();
-      },
-      onCoherenceThresholdChange: (threshold) => {
-        this.coherenceThreshold = threshold;
-        this.requestChartRepaint();
-      },
-      onToggleFeedbackWatch: (enabled) => {
-        this.showFeedbackWatch = enabled;
-        this.requestChartRepaint();
-      },
-      onSplWindowChange: (windowSec) => {
-        this.splWindowSec = windowSec;
-        this.xMin = -windowSec;
-        this.xMax = 0;
-        this.dispatchEvent(
-          new CustomEvent('spl-window-change', {
-            detail: { windowSec },
-            bubbles: true,
-            composed: true,
-          }),
-        );
-        this.requestChartRepaint();
-      },
-      onSplTraceModeChange: (mode) => {
-        this.splTraceMode = mode;
-        this.requestChartRepaint();
-      },
-      onToggleSplThresholds: (enabled) => {
-        this.showSplThresholds = enabled;
-        this.requestChartRepaint();
-      },
-      onZoomY: this.zoomY,
-      onResetZoom: this.resetZoom,
-    });
+    return html`
+      <wsm-chart-header
+        .plotType=${this.plotType}
+        .hidePlotTypeSelector=${this.hidePlotTypeSelector}
+        .rtaMode=${this.rtaMode}
+        .showPeakHold=${this.showPeakHold}
+        .coherenceMode=${this.coherenceMode}
+        .coherenceThreshold=${this.coherenceThreshold}
+        .showFeedbackWatch=${this.showFeedbackWatch}
+        .splWindowSec=${this.splWindowSec}
+        .splTraceMode=${this.splTraceMode}
+        .showSplThresholds=${this.showSplThresholds}
+        .splLegendColor=${primarySplSource?.color ?? '#38bdf8'}
+        @plot-type-change=${(e: CustomEvent<{ plotType: PlotType }>) => {
+          this.plotType = e.detail.plotType;
+        }}
+        @rta-mode-change=${(e: CustomEvent<{ mode: RtaDisplayMode }>) => {
+          this.rtaMode = e.detail.mode;
+          this.requestChartRepaint();
+        }}
+        @peak-hold-toggle=${(e: CustomEvent<{ enabled: boolean }>) => {
+          this.showPeakHold = e.detail.enabled;
+          this.requestChartRepaint();
+        }}
+        @coherence-mode-change=${(e: CustomEvent<{ mode: CoherenceBlankingMode }>) => {
+          this.coherenceMode = e.detail.mode;
+          this.requestChartRepaint();
+        }}
+        @coherence-threshold-change=${(e: CustomEvent<{ threshold: number }>) => {
+          this.coherenceThreshold = e.detail.threshold;
+          this.requestChartRepaint();
+        }}
+        @feedback-watch-toggle=${(e: CustomEvent<{ enabled: boolean }>) => {
+          this.showFeedbackWatch = e.detail.enabled;
+          this.requestChartRepaint();
+        }}
+        @spl-window-change=${(e: CustomEvent<{ windowSec: SplHistoryWindowSec }>) => {
+          this.splWindowSec = e.detail.windowSec;
+          this.xMin = -e.detail.windowSec;
+          this.xMax = 0;
+          this.requestChartRepaint();
+        }}
+        @spl-trace-mode-change=${(e: CustomEvent<{ mode: SplHistoryTraceMode }>) => {
+          this.splTraceMode = e.detail.mode;
+          this.requestChartRepaint();
+        }}
+        @spl-thresholds-toggle=${(e: CustomEvent<{ enabled: boolean }>) => {
+          this.showSplThresholds = e.detail.enabled;
+          this.requestChartRepaint();
+        }}
+        @zoom-y=${(e: CustomEvent<{ factor: number }>) => this.zoomY(e.detail.factor)}
+        @reset-zoom=${this.resetZoom}
+      ></wsm-chart-header>
+    `;
   }
 }
 

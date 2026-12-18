@@ -6,96 +6,28 @@
  */
 
 import { StoreSubscriptionController } from 'stagebus/ui/controllers';
-import { sbusControlsCss, sbusPanelsCss, sbusPopoverCss, sbusTokensCss } from 'stagebus/ui/styles';
-import { LitElement, css, nothing } from 'lit';
+import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
+import type { LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
+import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
+import type { SplAlertThresholds } from '../../dsp/spl-history.js';
 import type {
   AudioSessionTarget,
   MixerWatchTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
+import '../../shared-ui/wsm-ring-log-card.js';
 import type { SourceStore } from '../../state/source-store.js';
-import { wsmShowAndRingLogCss } from './show-cards.css.js';
+import './wsm-live-mics-card.js';
 import { ShowNotchController } from './show-notch-controller.js';
-import { renderShowSidebar } from './show-sidebar-view.js';
+import './wsm-show-limits-card.js';
+import { wsmShowSidebarCss } from './wsm-show-sidebar.css.js';
 
 @customElement('wsm-show-sidebar')
 /** Live Show sidebar web component rendering mic watch, feedback ring log, and SPL limits. */
 export class WsmShowSidebar extends LitElement {
-  static styles = [
-    sbusTokensCss,
-    sbusControlsCss,
-    sbusPanelsCss,
-    sbusPopoverCss,
-    wsmShowAndRingLogCss,
-    css`
-      :host {
-        display: flex;
-        flex-direction: column;
-        flex-shrink: 0;
-        min-height: 0;
-        box-sizing: border-box;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      .sidebar.show-sidebar {
-        width: 340px;
-        flex: 1;
-        min-height: 0;
-        background: var(--_sbus-bg-header, #0f172a);
-        border-left: 1px solid var(--_sbus-border-subtle, #1e293b);
-        display: flex;
-        flex-direction: column;
-        overflow-y: auto;
-        padding: 10px;
-      }
-
-      /* Tablet Portrait (680px - 959px): Full-Width Charts Over 2-Column Show Control Deck */
-      @media (max-width: 959px) and (min-width: 680px) {
-        :host {
-          width: 100%;
-          height: 100%;
-        }
-
-        .sidebar.show-sidebar {
-          width: 100%;
-          border-left: 0;
-          border-top: 1px solid var(--_sbus-border-subtle, #1e293b);
-          display: grid;
-          grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-          grid-auto-rows: min-content;
-          align-items: start;
-          gap: 10px;
-          overflow-y: auto;
-        }
-
-        .sidebar.show-sidebar > .sbus-form-section,
-        .sidebar.show-sidebar > wsm-ring-log-card {
-          margin-bottom: 0;
-        }
-
-        .sidebar.show-sidebar > .card-live-mics {
-          grid-column: 1;
-          grid-row: 1 / span 2;
-        }
-
-        .sidebar.show-sidebar > wsm-ring-log-card {
-          grid-column: 2;
-          grid-row: 1;
-          border-top: 0;
-          padding-top: 0;
-        }
-
-        .sidebar.show-sidebar > .card-show-limits {
-          grid-column: 2;
-          grid-row: 2;
-        }
-      }
-    `,
-  ];
+  static styles = wsmShowSidebarCss;
 
   @property({ attribute: false })
   public audio: AudioSessionTarget | null = null;
@@ -131,48 +63,77 @@ export class WsmShowSidebar extends LitElement {
       return nothing;
     }
 
-    return renderShowSidebar({
-      audioInputMode: this.workspace.audioInputMode,
-      availableChannels: this.audio.availableChannels,
-      globalReferenceChannel: this.audio.globalReferenceChannel,
-      splWeighting: this.workspace.splWeighting,
-      popoverRoot: this.renderRoot,
-      selectedSourceId: this.sources.getActiveLiveSourceId(),
-      liveSlots: this.audio.engine?.getLiveSlots() ?? [],
-      liveSources: this.sources.getLiveSources(),
-      feedbackRingLog: this.sources.getFeedbackRingLog(),
-      splAlertThresholds: this.workspace.splAlertThresholds,
-      mixerWatchEnabled: this.mixerWatch.config.enabled,
-      mixerWatchChannelCount: this.mixerWatch.enabledChannelCount,
-      resetLogArmed: this.notch.resetLogArmed,
-      lastNotchConfirmation: this.notch.lastNotchConfirmation,
-      onViewEqInTuning: this.onViewEqInTuning,
-      onDismissNotchConfirmation: () => this.notch.dismissNotchConfirmation(),
-      onOpenMixerWatch: () => this.mixerWatch?.openModal(),
-      onAddLiveSource: this.audio.addLiveSlot,
-      onSelectSlot: (slotId) => {
-        this.sources?.setSelectedSourceId(slotId);
-        this.audio?.persistState('replace');
-      },
-      onDeleteSlot: (slotId) => this.audio?.removeLiveSlot(slotId),
-      onToggleSlotVisibility: (id, vis) => this.audio?.toggleSourceVisibility(id, vis),
-      onUpdateSlotMeta: (slotId, partial) => this.audio?.updateLiveSlotMeta(slotId, partial),
-      onUpdateSlotConfig: (slotId, partial) => this.audio?.updateMeasurementConfig(partial, slotId),
-      onSlotFeedbackModeChange: (slotId, mode) =>
-        this.audio?.updateMeasurementConfig({ feedbackMode: mode }, slotId),
-      onApplyFeedbackNotch: (track) =>
-        this.notch.applyFeedbackNotch(this.sources, this.audio, track),
-      onClearFeedbackRingLog: () => {
-        this.notch.dismissNotchConfirmation();
-        this.sources?.clearFeedbackRingLog();
-      },
-      onUpdateSplThresholds: (partial) => {
-        this.workspace?.updateSplThresholds(partial);
-        this.audio?.persistState('none');
-      },
-      onResetShowLog: () => this.notch.armOrConfirmResetLog(() => this.audio?.resetShowLog()),
-      onExportSplCsv: () => this.audio?.exportSplCsv(),
-    });
+    const audio = this.audio;
+    const workspace = this.workspace;
+    const sources = this.sources;
+    const mixerWatch = this.mixerWatch;
+
+    return html`
+      <aside class="sidebar show-sidebar" data-testid="show-sidebar" data-doc-region="show-sidebar">
+        <wsm-live-mics-card
+          .audioInputMode=${workspace.audioInputMode}
+          .availableChannels=${audio.availableChannels}
+          .globalReferenceChannel=${audio.globalReferenceChannel}
+          .splWeighting=${workspace.splWeighting}
+          .selectedSourceId=${sources.getActiveLiveSourceId()}
+          .liveSlots=${audio.engine?.getLiveSlots() ?? []}
+          .liveSources=${sources.getLiveSources()}
+          .splAlertThresholds=${workspace.splAlertThresholds}
+          .mixerWatchEnabled=${mixerWatch.config.enabled}
+          .mixerWatchChannelCount=${mixerWatch.enabledChannelCount}
+          @open-mixer-watch=${() => mixerWatch.openModal()}
+          @add-live-slot=${audio.addLiveSlot}
+          @select-slot=${(e: CustomEvent<{ slotId: string }>) => {
+            sources.setSelectedSourceId(e.detail.slotId);
+            audio.persistState('replace');
+          }}
+          @delete-slot=${(e: CustomEvent<{ slotId: string }>) =>
+            audio.removeLiveSlot(e.detail.slotId)}
+          @toggle-slot-visibility=${(e: CustomEvent<{ slotId: string; visible: boolean }>) =>
+            audio.toggleSourceVisibility(e.detail.slotId, e.detail.visible)}
+          @update-slot-meta=${(
+            e: CustomEvent<{
+              slotId: string;
+              partial: Partial<
+                Pick<
+                  LiveMeasurementSlotConfig,
+                  'name' | 'simulatorPreset' | 'measurementChannel' | 'referenceChannel'
+                >
+              >;
+            }>,
+          ) => audio.updateLiveSlotMeta(e.detail.slotId, e.detail.partial)}
+          @update-slot-config=${(
+            e: CustomEvent<{ slotId: string; partial: Partial<MeasurementPipelineConfig> }>,
+          ) => audio.updateMeasurementConfig(e.detail.partial, e.detail.slotId)}
+        ></wsm-live-mics-card>
+
+        <wsm-ring-log-card
+          .feedbackRingLog=${sources.getFeedbackRingLog()}
+          .lastNotchConfirmation=${this.notch.lastNotchConfirmation ?? null}
+          .canViewEqInTuning=${Boolean(this.onViewEqInTuning)}
+          @apply-feedback-notch=${(e: CustomEvent<{ track: DetectedFeedbackTrack }>) =>
+            this.notch.applyFeedbackNotch(sources, audio, e.detail.track)}
+          @clear-ring-log=${() => {
+            this.notch.dismissNotchConfirmation();
+            sources.clearFeedbackRingLog();
+          }}
+          @view-eq-in-tuning=${(e: CustomEvent<{ eqId: string }>) =>
+            this.onViewEqInTuning?.(e.detail.eqId)}
+          @dismiss-notch-confirmation=${() => this.notch.dismissNotchConfirmation()}
+        ></wsm-ring-log-card>
+
+        <wsm-show-limits-card
+          .splAlertThresholds=${workspace.splAlertThresholds}
+          .resetLogArmed=${this.notch.resetLogArmed}
+          @update-spl-thresholds=${(e: CustomEvent<{ partial: Partial<SplAlertThresholds> }>) => {
+            workspace.updateSplThresholds(e.detail.partial);
+            audio.persistState('none');
+          }}
+          @reset-show-log=${() => this.notch.armOrConfirmResetLog(() => audio.resetShowLog())}
+          @export-spl-csv=${() => audio.exportSplCsv()}
+        ></wsm-show-limits-card>
+      </aside>
+    `;
   }
 }
 

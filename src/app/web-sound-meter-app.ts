@@ -12,7 +12,7 @@ import { ShellWindowController, StoreSubscriptionController } from 'stagebus/ui/
 import { hasOpenPopover } from 'stagebus/ui/popover';
 import { LitElement, html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
-import '../charts/wsm-chart-panel.js';
+import '../charts/wsm-chart-column.js';
 import type {
   LayoutPreset,
   PlotType,
@@ -40,7 +40,6 @@ import { lazyElement } from './lazy-element.js';
 import '../features/topbar/wsm-topbar.js';
 import { parseUrlViewState, syncBrowserUrlState } from './url-state.js';
 import '../features/tuning/wsm-tuning-sidebar.js';
-import type { WsmTuningSidebar } from '../features/tuning/wsm-tuning-sidebar.js';
 
 @customElement('web-sound-meter-app')
 /**
@@ -250,10 +249,7 @@ export class WebSoundMeterApp extends LitElement {
           this.mixerWatch.closeModal();
           return;
         }
-        const tuningSidebar = this.renderRoot.querySelector(
-          'wsm-tuning-sidebar',
-        ) as WsmTuningSidebar | null;
-        if (tuningSidebar?.collapseAdvancedIfOpen()) {
+        if (this.workspace.collapseTuningAdvancedIfOpen()) {
           return;
         }
         this.sourceStore.setSelectedSourceId(this.sourceStore.getActiveLiveSourceId());
@@ -394,42 +390,37 @@ export class WebSoundMeterApp extends LitElement {
             `
           : html`
               <div class="workspace" data-mode=${this.workspace.workspaceMode}>
-                <main class="charts-column" data-doc-region="charts-column">
-                  ${this.workspace.chartPlotTypes.map(
-                    (pt, idx) => html`
-                      <wsm-chart-panel
-                        data-testid="chart-panel-${idx}"
-                        data-doc-region="chart-${idx}"
-                        .plotType=${pt}
-                        .sources=${chartSources}
-                        .extraFeedbackTracks=${extraFeedbackTracks}
-                        .eqBands=${activeEq && !activeEqMuted ? activeEq.bands : null}
-                        .splAlertThresholds=${this.workspace.splAlertThresholds}
-                        @plot-type-change=${(e: CustomEvent<{ plotType: PlotType }>) => {
-                          this.workspace.updateChartPlotTypeAt(idx, e.detail.plotType);
-                          this.audio.persistState('replace');
-                        }}
-                        @spl-window-change=${(
-                          e: CustomEvent<{ windowSec: SplHistoryWindowSec }>,
-                        ) => {
-                          this.audio.setSplHistoryWindow(e.detail.windowSec);
-                        }}
-                        @eq-band-drag=${(
-                          e: CustomEvent<{
-                            bandIndex: number;
-                            frequency: number;
-                            gainDb: number;
-                            q?: number;
-                          }>,
-                        ) => {
-                          const { bandIndex, frequency, gainDb, q } = e.detail;
-                          this.sourceStore.dragActiveEqBand(bandIndex, frequency, gainDb, q);
-                        }}
-                        @eq-band-drag-end=${() => this.sourceStore.endEqBandDrag()}
-                      ></wsm-chart-panel>
-                    `,
-                  )}
-                </main>
+                <wsm-chart-column
+                  class="charts-column"
+                  role="main"
+                  data-doc-region="charts-column"
+                  .plotTypes=${this.workspace.chartPlotTypes}
+                  .sources=${chartSources}
+                  .extraFeedbackTracks=${extraFeedbackTracks}
+                  .eqBands=${activeEq && !activeEqMuted ? activeEq.bands : null}
+                  .splAlertThresholds=${this.workspace.splAlertThresholds}
+                  @chart-plot-type-change=${(
+                    e: CustomEvent<{ idx: number; plotType: PlotType }>,
+                  ) => {
+                    this.workspace.updateChartPlotTypeAt(e.detail.idx, e.detail.plotType);
+                    this.audio.persistState('replace');
+                  }}
+                  @spl-window-change=${(e: CustomEvent<{ windowSec: SplHistoryWindowSec }>) => {
+                    this.audio.setSplHistoryWindow(e.detail.windowSec);
+                  }}
+                  @eq-band-drag=${(
+                    e: CustomEvent<{
+                      bandIndex: number;
+                      frequency: number;
+                      gainDb: number;
+                      q?: number;
+                    }>,
+                  ) => {
+                    const { bandIndex, frequency, gainDb, q } = e.detail;
+                    this.sourceStore.dragActiveEqBand(bandIndex, frequency, gainDb, q);
+                  }}
+                  @eq-band-drag-end=${() => this.sourceStore.endEqBandDrag()}
+                ></wsm-chart-column>
 
                 ${
                   this.workspace.workspaceMode === 'show'

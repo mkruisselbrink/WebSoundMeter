@@ -24,6 +24,7 @@ import { DEFAULT_AUTO_RELEASE_MINUTES } from '../../persistence/workspace-sessio
 import type { SourceStore } from '../../state/source-store.js';
 import { isLiveSourceId } from '../../state/source-store.js';
 import { ScreenWakeLockController } from '../wake-lock.js';
+import { HardwareRecoveryController } from './hardware-recovery-controller.js';
 import type { MixerDeviceIdentity, MixerWatchController } from './mixer-watch-controller.js';
 import type { WorkspaceLayoutController } from './workspace-layout-controller.js';
 
@@ -53,8 +54,6 @@ export class AudioSessionController {
   public revision = 0;
 
   private readonly listeners = new Set<() => void>();
-  private pauseAutoReleaseTimer: ReturnType<typeof setTimeout> | null = null;
-  private recoveringHardwareAudio = false;
 
   private readonly wakeLock = new ScreenWakeLockController({
     onChange: (active) => {
@@ -65,24 +64,29 @@ export class AudioSessionController {
     },
   });
 
-  private readonly foregroundAudioRecoveryHandler = (): void => {
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-      return;
-    }
-    void this.recoverHardwareAudioIfNeeded();
-  };
-
-  private readonly gestureAudioRecoveryHandler = (): void => {
-    if (
-      this.workspace.audioInputMode === 'hardware' &&
-      !this.isPaused &&
-      !this.hardwareStreamDeferred &&
-      this.engine &&
-      !this.engine.isHardwareStreamHealthy()
-    ) {
-      void this.recoverHardwareAudioIfNeeded();
-    }
-  };
+  private readonly hardwareRecovery = new HardwareRecoveryController({
+    getAudioInputMode: () => this.workspace.audioInputMode,
+    getIsPaused: () => this.isPaused,
+    getHardwareStreamDeferred: () => this.hardwareStreamDeferred,
+    getAutoReleaseMinutes: () => this.autoReleaseMinutes,
+    hasEngine: () => this.engine !== null,
+    isHardwareStreamHealthy: () => this.engine?.isHardwareStreamHealthy() ?? false,
+    recoverHardwareStreamIfInterrupted: () =>
+      this.engine ? this.engine.recoverHardwareStreamIfInterrupted() : Promise.resolve(false),
+    onAutoIdleDisconnect: () => this.disconnectHardware('auto-idle'),
+    onRecoverySucceeded: () => {
+      this.audioStatusError = '';
+      this.notify();
+    },
+    onRecoveryFailed: () => {
+      this.isPaused = true;
+      this.hardwareStreamDeferred = true;
+      this.hardwareDisconnectReason = 'launch';
+      this.engine?.setPaused(true);
+      this.syncWakeLock();
+      this.notify();
+    },
+  });
 
   constructor(
     public readonly workspace: WorkspaceLayoutController,
@@ -176,27 +180,11 @@ export class AudioSessionController {
 
     void this.hydratePersistentStores();
     this.syncWakeLock();
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('pageshow', this.foregroundAudioRecoveryHandler);
-      window.addEventListener('pointerdown', this.gestureAudioRecoveryHandler, {
-        passive: true,
-      });
-    }
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', this.foregroundAudioRecoveryHandler);
-    }
+    this.hardwareRecovery.attach();
   }
 
   public disconnect(): void {
-    this.clearPauseAutoReleaseTimer();
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('pageshow', this.foregroundAudioRecoveryHandler);
-      window.removeEventListener('pointerdown', this.gestureAudioRecoveryHandler);
-    }
-    if (typeof document !== 'undefined') {
-      document.removeEventListener('visibilitychange', this.foregroundAudioRecoveryHandler);
-    }
+    this.hardwareRecovery.detach();
     this.wakeLock.dispose();
     this.engine?.dispose();
     this.engine = null;
@@ -288,59 +276,6 @@ export class AudioSessionController {
     });
   }
 
-  private clearPauseAutoReleaseTimer(): void {
-    if (this.pauseAutoReleaseTimer !== null) {
-      clearTimeout(this.pauseAutoReleaseTimer);
-      this.pauseAutoReleaseTimer = null;
-    }
-  }
-
-  private schedulePauseAutoReleaseTimer(): void {
-    this.clearPauseAutoReleaseTimer();
-    if (
-      this.workspace.audioInputMode === 'hardware' &&
-      this.isPaused &&
-      !this.hardwareStreamDeferred &&
-      this.autoReleaseMinutes > 0
-    ) {
-      const delayMs = this.autoReleaseMinutes * 60_000;
-      this.pauseAutoReleaseTimer = setTimeout(() => {
-        this.pauseAutoReleaseTimer = null;
-        this.disconnectHardware('auto-idle');
-      }, delayMs);
-    }
-  }
-
-  private async recoverHardwareAudioIfNeeded(): Promise<void> {
-    if (
-      this.recoveringHardwareAudio ||
-      !this.engine ||
-      this.workspace.audioInputMode !== 'hardware' ||
-      this.isPaused ||
-      this.hardwareStreamDeferred ||
-      this.engine.isHardwareStreamHealthy()
-    ) {
-      return;
-    }
-    this.recoveringHardwareAudio = true;
-    try {
-      const ok = await this.engine.recoverHardwareStreamIfInterrupted();
-      if (ok) {
-        this.audioStatusError = '';
-      } else {
-        this.clearPauseAutoReleaseTimer();
-        this.isPaused = true;
-        this.hardwareStreamDeferred = true;
-        this.hardwareDisconnectReason = 'launch';
-        this.engine.setPaused(true);
-        this.syncWakeLock();
-      }
-      this.notify();
-    } finally {
-      this.recoveringHardwareAudio = false;
-    }
-  }
-
   public readonly selectInputSource = async (
     mode: InputSourceMode,
     deviceId: string,
@@ -357,7 +292,7 @@ export class AudioSessionController {
       const dev = this.audioDevices.find((d) => d.deviceId === deviceId);
       this.selectedDeviceLabel = dev ? dev.label : '';
     }
-    this.clearPauseAutoReleaseTimer();
+    this.hardwareRecovery.clearPauseAutoReleaseTimer();
     this.hardwareStreamDeferred = false;
     if (this.isPaused) {
       this.isPaused = false;
@@ -396,7 +331,7 @@ export class AudioSessionController {
 
   public readonly disconnectHardware = (reason: 'manual' | 'auto-idle' = 'manual'): void => {
     if (this.workspace.audioInputMode !== 'hardware' || !this.engine) return;
-    this.clearPauseAutoReleaseTimer();
+    this.hardwareRecovery.clearPauseAutoReleaseTimer();
     this.engine.disconnectHardwareStreams();
     this.isPaused = true;
     this.hardwareStreamDeferred = true;
@@ -413,12 +348,12 @@ export class AudioSessionController {
     this.syncWakeLock();
 
     if (nextPaused) {
-      this.schedulePauseAutoReleaseTimer();
+      this.hardwareRecovery.schedulePauseAutoReleaseTimer();
       this.notify();
       return;
     }
 
-    this.clearPauseAutoReleaseTimer();
+    this.hardwareRecovery.clearPauseAutoReleaseTimer();
     if (this.workspace.audioInputMode === 'hardware' && this.engine) {
       this.audioStatusError = '';
       if (this.hardwareStreamDeferred || !this.engine.isHardwareStreamHealthy()) {
@@ -445,7 +380,7 @@ export class AudioSessionController {
 
   public setAutoReleaseMinutes(minutes: number): void {
     this.autoReleaseMinutes = minutes;
-    this.schedulePauseAutoReleaseTimer();
+    this.hardwareRecovery.schedulePauseAutoReleaseTimer();
     this.persistState('none');
     this.notify();
   }

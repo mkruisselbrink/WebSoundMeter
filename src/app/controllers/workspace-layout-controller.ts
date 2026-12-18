@@ -41,6 +41,7 @@ export class WorkspaceLayoutController {
   splWeighting: WeightingCurve = 'A';
   splTime: MeterIntegrationTime = 'Fast';
   audioInputMode: InputSourceMode = 'simulator';
+  tuningAdvancedOpen = false;
   revision = 0;
 
   private readonly listeners = new Set<() => void>();
@@ -168,6 +169,19 @@ export class WorkspaceLayoutController {
   updateSplThresholds(partial: Partial<SplAlertThresholds>): void {
     this.splAlertThresholds = { ...this.splAlertThresholds, ...partial };
     this.notify();
+  }
+
+  setTuningAdvancedOpen(open: boolean): void {
+    if (this.tuningAdvancedOpen === open) return;
+    this.tuningAdvancedOpen = open;
+    this.notify();
+  }
+
+  collapseTuningAdvancedIfOpen(): boolean {
+    if (!this.tuningAdvancedOpen) return false;
+    this.tuningAdvancedOpen = false;
+    this.notify();
+    return true;
   }
 
   buildUrlViewState(params: {

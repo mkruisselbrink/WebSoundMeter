@@ -149,6 +149,10 @@ export const wsmRingLogCss = css`
     color: var(--_sbus-text-primary);
   }
 
+  .ring-text-col {
+    min-width: 0;
+  }
+
   .ring-iso-tag {
     font-size: 10px;
     padding: 0 4px;

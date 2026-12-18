@@ -83,7 +83,7 @@ export default createSbusEslintConfig({
   globals,
   prettierConfig,
   consistentTypeImports: 'error',
-  maxLines: 'warn',
+  maxLines: { level: 'error', max: 500, skipBlankLines: true, skipComments: true },
   spdxFiles: [
     'src/**/*.{ts,js,mjs}',
     'tests/**/*.{ts,js,mjs}',

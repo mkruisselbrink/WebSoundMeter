@@ -5,7 +5,7 @@
  * Complete Dual-Channel Measurement DSP Pipeline.
  *
  * Orchestrates:
- *  - Circular sample buffers (65,536 samples) for Measurement (M) and Reference (R)
+ *  - Circular sample buffers (131,072 samples) for Measurement (M) and Reference (R)
  *  - Sample-accurate Delay Compensation (aligning R to M by `delaySamples`)
  *  - Input Gain, Polarity, and Pre-filtering (Z, A, C, 1kHz Notch)
  *  - Broadband SPL / Leq / Peak Metering (IEC 61672 A/C/Z, Fast/Slow/Impulse/Leq)
@@ -16,15 +16,7 @@
  */
 
 import type { CalibrationCurve } from 'stagebus/acoustics';
-import { createWeightingBiquadCoeffs, interpolateCalibrationCurve } from 'stagebus/acoustics';
-import {
-  BiquadCascade,
-  OCTAVE_SMOOTHING_FRACTIONS,
-  Radix2FFT,
-  computeBiquadCoefficients,
-  smoothMagnitudeOctave,
-  smoothPhaseOctave,
-} from 'stagebus/dsp';
+import { BiquadCascade, Radix2FFT } from 'stagebus/dsp';
 import type { SourceData } from '../domain/sources/source-data.js';
 import type { DelayEstimate } from './deconvolution.js';
 import { DeconvolutionAnalyzer } from './deconvolution.js';
@@ -39,10 +31,14 @@ import {
   resolveEffectiveReferenceChannel,
   splitMeasurementConfigPartial,
 } from './measurement-config.js';
+import {
+  PipelineSnapshotBuilder,
+  applyInputPreFilters,
+  buildCalibrationArrays,
+} from './pipeline-snapshot-builder.js';
 import type { SplHistoryData, SplHistoryWindowSec } from './spl-history.js';
 import { SplHistoryTracker } from './spl-history.js';
 import { TransferFunctionAnalyzer } from './transfer-function.js';
-import type { BroadbandLevelsSnapshot } from './weighting-meters.js';
 import { BroadbandMeterBank } from './weighting-meters.js';
 
 export {
@@ -73,6 +69,7 @@ export class MeasurementPipeline {
   private readonly meters: BroadbandMeterBank;
   private readonly splHistory: SplHistoryTracker;
   private readonly feedbackDetector: FeedbackDetector;
+  private readonly snapshotBuilder: PipelineSnapshotBuilder;
   private lastExportedSplEpochSeq: number = -1;
   private cachedSplHistory: SplHistoryData | undefined;
 
@@ -88,14 +85,6 @@ export class MeasurementPipeline {
   private specMIm: Float32Array;
   private specRRe: Float32Array;
   private specRIm: Float32Array;
-  private smoothPrefixA: Float64Array;
-  private smoothPrefixB: Float64Array;
-
-  // Smoothed output buffers
-  private outModule: Float32Array;
-  private outMagnitude: Float32Array;
-  private outPhaseRe: Float32Array;
-  private outPhaseIm: Float32Array;
 
   // Calibration
   private calibrationCurve: CalibrationCurve | null = null;
@@ -149,13 +138,7 @@ export class MeasurementPipeline {
     this.specMIm = new Float32Array(B);
     this.specRRe = new Float32Array(B);
     this.specRIm = new Float32Array(B);
-    this.smoothPrefixA = new Float64Array(B + 1);
-    this.smoothPrefixB = new Float64Array(B + 1);
-
-    this.outModule = new Float32Array(B);
-    this.outMagnitude = new Float32Array(B);
-    this.outPhaseRe = new Float32Array(B);
-    this.outPhaseIm = new Float32Array(B);
+    this.snapshotBuilder = new PipelineSnapshotBuilder(B);
 
     this.rebuildInputFilters();
   }
@@ -188,12 +171,7 @@ export class MeasurementPipeline {
       this.specMIm = new Float32Array(B);
       this.specRRe = new Float32Array(B);
       this.specRIm = new Float32Array(B);
-      this.smoothPrefixA = new Float64Array(B + 1);
-      this.smoothPrefixB = new Float64Array(B + 1);
-      this.outModule = new Float32Array(B);
-      this.outMagnitude = new Float32Array(B);
-      this.outPhaseRe = new Float32Array(B);
-      this.outPhaseIm = new Float32Array(B);
+      this.snapshotBuilder.resize(B);
       this.rebuildCalibrationArrays();
     } else {
       if (partial.windowType !== undefined) {
@@ -247,12 +225,7 @@ export class MeasurementPipeline {
   }
 
   private rebuildCalibrationArrays(): void {
-    if (!this.calibrationCurve || this.calibrationCurve.points.length === 0) {
-      this.calGainLinear = undefined;
-      this.calPhaseRad = undefined;
-      return;
-    }
-    const { gainLinear, phaseRad } = interpolateCalibrationCurve(
+    const { gainLinear, phaseRad } = buildCalibrationArrays(
       this.calibrationCurve,
       this.tf.frequency,
     );
@@ -261,20 +234,12 @@ export class MeasurementPipeline {
   }
 
   private rebuildInputFilters(): void {
-    const sr = this.config.sampleRate;
-    const fType = this.config.inputFilter;
-    if (fType === 'Z') {
-      this.preFilterM.setCoefficientsList([]);
-      this.preFilterR.setCoefficientsList([]);
-    } else if (fType === 'A' || fType === 'C') {
-      const coeffs = createWeightingBiquadCoeffs(fType, sr);
-      this.preFilterM.setCoefficientsList(coeffs);
-      this.preFilterR.setCoefficientsList(coeffs);
-    } else if (fType === 'notch-1k') {
-      const notch = computeBiquadCoefficients({ type: 'notch', frequency: 1000, q: 3.0 }, sr);
-      this.preFilterM.setCoefficientsList([notch]);
-      this.preFilterR.setCoefficientsList([notch]);
-    }
+    applyInputPreFilters(
+      this.preFilterM,
+      this.preFilterR,
+      this.config.inputFilter,
+      this.config.sampleRate,
+    );
   }
 
   resetAveraging(): void {
@@ -303,73 +268,15 @@ export class MeasurementPipeline {
     const levelsSnapshot = this.meters.getSnapshot(this.splHistory.getRollingLeq());
     this.lastExportedSplEpochSeq = this.splHistory.getEpochSeq();
     this.cachedSplHistory = this.splHistory.exportWindow();
-    return this.buildSourceSnapshot(levelsSnapshot, this.cachedSplHistory, []);
-  }
-
-  private buildSourceSnapshot(
-    levelsSnapshot: BroadbandLevelsSnapshot,
-    exportedSplHistory: SplHistoryData | undefined,
-    feedbackTracks: DetectedFeedbackTrack[],
-  ): SourceData {
-    const N = this.config.fftSize;
-    const smoothFrac = OCTAVE_SMOOTHING_FRACTIONS[this.config.octaveSmoothing];
-    let moduleOut = this.tf.module;
-    let magnitudeOut = this.tf.magnitude;
-    let phaseReOut = this.tf.phaseReal;
-    let phaseImOut = this.tf.phaseImag;
-    if (smoothFrac > 0) {
-      smoothMagnitudeOctave(this.tf.module, this.outModule, smoothFrac, this.smoothPrefixA);
-      smoothMagnitudeOctave(this.tf.magnitude, this.outMagnitude, smoothFrac, this.smoothPrefixA);
-      smoothPhaseOctave(
-        this.tf.phaseReal,
-        this.tf.phaseImag,
-        this.outPhaseRe,
-        this.outPhaseIm,
-        smoothFrac,
-        this.smoothPrefixA,
-        this.smoothPrefixB,
-      );
-      moduleOut = this.outModule;
-      magnitudeOut = this.outMagnitude;
-      phaseReOut = this.outPhaseRe;
-      phaseImOut = this.outPhaseIm;
-    }
-
-    return {
-      id: this.config.id,
-      name: this.config.name,
-      kind: 'measurement',
-      color: this.config.color,
-      visible: true,
-      active: true,
-      gainOffsetDb: 0,
-      delayOffsetMs: 0,
-      invertPolarity: false,
-      notes: `FFT ${N} | ${this.config.windowType} | Avg: ${this.config.averagingType} | Delay: ${this.config.delayMs.toFixed(2)} ms`,
-      createdAt: '',
-      sampleRate: this.config.sampleRate,
-      freqData: {
-        length: this.tf.binCount,
-        frequency: this.tf.frequency,
-        module: moduleOut,
-        magnitude: magnitudeOut,
-        phaseReal: phaseReOut,
-        phaseImag: phaseImOut,
-        coherence: this.tf.coherence,
-        peakSquared: this.tf.peakSquared,
-        meanSquared: this.tf.meanSquared,
-      },
-      timeData: {
-        length: this.deconv.size,
-        timeMs: this.deconv.timeMs,
-        impulse: this.deconv.impulse,
-        stepResponse: this.deconv.stepResponse,
-      },
-      levels: levelsSnapshot,
-      delayEstimate: this.latestDelayEstimate,
-      ...(exportedSplHistory ? { splHistory: exportedSplHistory } : {}),
-      feedbackTracks,
-    };
+    return this.snapshotBuilder.build(
+      this.config,
+      this.tf,
+      this.deconv,
+      this.latestDelayEstimate,
+      levelsSnapshot,
+      this.cachedSplHistory,
+      [],
+    );
   }
 
   setSplHistoryWindowSec(windowSec: SplHistoryWindowSec): void {
@@ -428,8 +335,6 @@ export class MeasurementPipeline {
     delaySamples: number,
   ): void {
     const mask = this.bufferMask;
-    // If delaySamples > 0, Measurement arrives `delaySamples` AFTER Reference,
-    // so we read Reference from `delaySamples` earlier in the circular buffer.
     const offsetM = delaySamples < 0 ? -delaySamples : 0;
     const offsetR = delaySamples > 0 ? delaySamples : 0;
 
@@ -555,6 +460,14 @@ export class MeasurementPipeline {
       exportedSplHistory = this.cachedSplHistory;
     }
 
-    return this.buildSourceSnapshot(levelsSnapshot, exportedSplHistory, feedbackTracks);
+    return this.snapshotBuilder.build(
+      this.config,
+      this.tf,
+      this.deconv,
+      this.latestDelayEstimate,
+      levelsSnapshot,
+      exportedSplHistory,
+      feedbackTracks,
+    );
   }
 }

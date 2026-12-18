@@ -116,6 +116,30 @@ export const wsmShowCardsCss = css`
     font-size: 11px;
   }
 
+  .show-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .show-limits-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .show-mic-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .show-sim-preset-select {
+    flex: 1;
+    min-width: 0;
+  }
+
   .show-cal-btn {
     border-color: var(--_sbus-accent-bright);
     color: var(--_sbus-accent-bright);

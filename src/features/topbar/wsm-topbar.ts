@@ -6,188 +6,41 @@
  */
 
 import { StoreSubscriptionController, type WcoSafeInsets } from 'stagebus/ui/controllers';
-import { sbusControlsCss, sbusTokensCss, sbusTopbarCss } from 'stagebus/ui/styles';
-import { LitElement, css, nothing } from 'lit';
+import {
+  renderChevronDownSvg,
+  renderHelpQuestionSvg,
+  renderRedoIconSvg,
+  renderSlidersIconSvg,
+  renderUndoIconSvg,
+} from 'stagebus/ui/icons';
+import { closePopoverById, syncAnchoredPopoverToggle } from 'stagebus/ui/popover';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { LayoutPreset, WorkspaceMode } from '../../domain/workspace/types.js';
+import type { InputSourceMode } from '../../dsp/dsp-worker-protocol.js';
 import type { GeneratorSignalType } from '../../dsp/signal-generator.js';
+import type { MeterIntegrationTime, WeightingCurve } from '../../dsp/weighting-meters.js';
 import type {
   AudioSessionTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
 import type { SourceStore } from '../../state/source-store.js';
-import { renderTopbar } from './topbar-view.js';
+import './wsm-generator.js';
+import { renderMeterWaveIconSvg, renderWsmAppMarkSvg } from './wsm-icons.js';
+import './wsm-input-routing.js';
+import './wsm-spl-meter.js';
+import { wsmTopbarCss } from './wsm-topbar.css.js';
+
+function layoutPanelCount(preset: LayoutPreset): 1 | 2 | 3 {
+  if (preset === 'single') return 1;
+  if (preset === 'pa-triple' || preset === 'show-triple') return 3;
+  return 2;
+}
 
 @customElement('wsm-topbar')
 /** Topbar web component subscribed to audio, workspace, and source store state. */
 export class WsmTopbar extends LitElement {
-  static styles = [
-    sbusTokensCss,
-    sbusControlsCss,
-    sbusTopbarCss,
-    css`
-      :host {
-        display: block;
-        width: 100%;
-        flex-shrink: 0;
-        box-sizing: border-box;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      .wsm-pause-pill {
-        inline-size: 66px;
-      }
-
-      .wsm-pause-pill[aria-pressed='true'] {
-        inline-size: auto;
-        min-inline-size: 74px;
-        padding-inline: 8px;
-      }
-
-      .wsm-pause-pill.sbus-tb-paused,
-      .wsm-transport-split > .wsm-pause-pill.sbus-tb-paused[aria-pressed='true'] {
-        background: rgba(245, 158, 11, 0.22);
-        border-color: #f59e0b;
-        color: #fbbf24;
-      }
-
-      .wsm-stop-btn {
-        padding: 0 6px;
-        min-inline-size: 26px;
-      }
-
-      .wsm-popover-full-btn {
-        inline-size: 100%;
-        justify-content: center;
-        margin-top: 2px;
-      }
-
-      .wsm-io-pill {
-        flex: 0 1 auto;
-        min-inline-size: 68px;
-        max-inline-size: 300px;
-        overflow: hidden;
-      }
-
-      .wsm-io-pill > svg {
-        flex-shrink: 0;
-      }
-
-      .wsm-io-pill .sbus-pill-val {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .wsm-io-ref-tag {
-        flex-shrink: 0;
-        white-space: nowrap;
-        color: var(--_sbus-text-secondary);
-        font-size: 11px;
-      }
-
-      .wsm-gen-toggle-btn {
-        inline-size: 68px;
-      }
-
-      .spl-show-inline {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-      }
-
-      .sbus-lcd.disconnected {
-        opacity: 0.55;
-      }
-
-      .sbus-lcd.disconnected .sbus-lcd-primary {
-        color: var(--_sbus-text-muted);
-      }
-
-      @container topbar (max-width: 1579px) {
-        .wsm-io-pill {
-          max-inline-size: 196px;
-        }
-      }
-
-      @container topbar (max-width: 1379px) {
-        .wsm-io-pill {
-          max-inline-size: 172px;
-        }
-      }
-
-      @container topbar (max-width: 1219px) {
-        .wsm-pause-pill:not([aria-pressed='true']) {
-          inline-size: 30px;
-        }
-        .wsm-io-pill {
-          max-inline-size: 140px;
-        }
-      }
-
-      @container topbar (max-width: 1019px) {
-        .wsm-io-pill {
-          max-inline-size: 112px;
-        }
-        .wsm-transport-split + .wsm-io-pill {
-          max-inline-size: 98px;
-        }
-        .wsm-stop-btn {
-          padding: 0 5px;
-          min-inline-size: 24px;
-        }
-        .wsm-gen-toggle-btn {
-          inline-size: 52px;
-        }
-        .spl-show-inline {
-          gap: 4px;
-        }
-      }
-
-      @container topbar (max-width: 779px) {
-        .wsm-io-pill > svg:first-child {
-          display: none;
-        }
-        .wsm-io-pill {
-          max-inline-size: 104px;
-        }
-        .wsm-transport-split + .wsm-io-pill {
-          max-inline-size: 86px;
-        }
-      }
-
-      @container topbar (max-width: 739px) {
-        .wsm-pause-pill[aria-pressed='true'] {
-          min-inline-size: 30px;
-          padding-inline: 6px;
-        }
-        .wsm-gen-toggle-btn {
-          inline-size: 28px;
-          padding-inline: 5px;
-        }
-        .wsm-pause-pill .sbus-hide-below-narrow,
-        .wsm-gen-toggle-btn .sbus-hide-below-narrow {
-          display: none;
-        }
-      }
-
-      @media (pointer: coarse) {
-        .wsm-pause-pill {
-          inline-size: 70px;
-        }
-
-        @container topbar (max-width: 1219px) {
-          .wsm-pause-pill:not([aria-pressed='true']) {
-            inline-size: 34px;
-          }
-        }
-      }
-    `,
-  ];
+  static styles = wsmTopbarCss;
 
   @property({ attribute: false })
   public audio: AudioSessionTarget | null = null;
@@ -229,68 +82,321 @@ export class WsmTopbar extends LitElement {
     this.sourcesSub.setSource(this.sources);
   }
 
+  protected updated(): void {
+    if (this.wcoVisible && this.wcoInsets) {
+      this.style.setProperty('--sbus-wco-left', `${this.wcoInsets.left}px`);
+      this.style.setProperty('--sbus-wco-right', `${this.wcoInsets.right}px`);
+      this.style.setProperty('--sbus-wco-top', `${this.wcoInsets.top}px`);
+      this.style.setProperty('--sbus-wco-height', `${this.wcoInsets.height}px`);
+    } else {
+      this.style.removeProperty('--sbus-wco-left');
+      this.style.removeProperty('--sbus-wco-right');
+      this.style.removeProperty('--sbus-wco-top');
+      this.style.removeProperty('--sbus-wco-height');
+    }
+  }
+
+  private selectCountPreset(count: 1 | 2 | 3, mode: WorkspaceMode): void {
+    const isShow = mode === 'show';
+    const next: LayoutPreset =
+      count === 1
+        ? 'single'
+        : count === 2
+          ? isShow
+            ? 'show-dual'
+            : 'tf-dual'
+          : isShow
+            ? 'show-triple'
+            : 'pa-triple';
+    this.onLayoutPresetChange?.(next);
+  }
+
+  private renderLayoutControls(mode: WorkspaceMode, layoutPreset: LayoutPreset): TemplateResult {
+    const activeCount = layoutPanelCount(layoutPreset);
+    return html`
+      <div class="sbus-segmented" role="group" aria-label="Chart Layout">
+        <button
+          type="button"
+          class="sbus-seg-btn sbus-hide-below-narrow"
+          data-testid="btn-layout-1x"
+          aria-pressed=${String(activeCount === 1)}
+          title="Single Chart Layout (1)"
+          @click=${() => this.selectCountPreset(1, mode)}
+        >
+          1x
+        </button>
+        <button
+          type="button"
+          class="sbus-seg-btn sbus-hide-below-narrow"
+          data-testid="btn-layout-2x"
+          aria-pressed=${String(activeCount === 2)}
+          title="Dual Chart Layout (2)"
+          @click=${() => this.selectCountPreset(2, mode)}
+        >
+          2x
+        </button>
+        <button
+          type="button"
+          class="sbus-seg-btn sbus-hide-below-narrow"
+          data-testid="btn-layout-3x"
+          aria-pressed=${String(activeCount === 3)}
+          title="Triple Chart Layout (3)"
+          @click=${() => this.selectCountPreset(3, mode)}
+        >
+          3x
+        </button>
+        <button
+          type="button"
+          class="sbus-seg-btn"
+          data-testid="btn-layout-popover"
+          data-popover-trigger="wsm-layout-popover"
+          popovertarget="wsm-layout-popover"
+          aria-label="More Chart Layout Presets"
+          aria-expanded="false"
+          title="More Chart Layout Presets (Show 2x/3x, PA 3x, TF 2x)"
+        >
+          ${renderChevronDownSvg()}
+        </button>
+      </div>
+
+      <div
+        id="wsm-layout-popover"
+        popover="auto"
+        class="sbus-popover"
+        data-doc-region="layout-popover"
+        @toggle=${(ev: Event) => {
+          syncAnchoredPopoverToggle(ev, this.renderRoot);
+        }}
+      >
+        <div class="sbus-popover-title">Chart Layout Preset</div>
+        <div class="sbus-popover-grid">
+          <div class="sbus-popover-row">
+            <label for="wsm-select-layout">Active Preset</label>
+            <select
+              id="wsm-select-layout"
+              name="chart-layout"
+              aria-label="Chart Layout"
+              data-testid="select-layout"
+              .value=${layoutPreset}
+              @change=${(e: Event) => {
+                this.onLayoutPresetChange?.((e.target as HTMLSelectElement).value as LayoutPreset);
+                closePopoverById(this.renderRoot, 'wsm-layout-popover');
+              }}
+            >
+              <optgroup label="Live Show Monitoring">
+                <option value="show-dual" ?selected=${layoutPreset === 'show-dual'}>
+                  Live Show 2x (RTA + SPL History)
+                </option>
+                <option value="show-triple" ?selected=${layoutPreset === 'show-triple'}>
+                  Live Show 3x (RTA + Mag + SPL History)
+                </option>
+                <option value="rta-mix" ?selected=${layoutPreset === 'rta-mix'}>
+                  Live Mixing 2x (RTA + Magnitude)
+                </option>
+              </optgroup>
+              <optgroup label="System Tuning & Alignment">
+                <option value="pa-triple" ?selected=${layoutPreset === 'pa-triple'}>
+                  PA Alignment 3x (Mag + Phase + Impulse)
+                </option>
+                <option value="tf-dual" ?selected=${layoutPreset === 'tf-dual'}>
+                  Transfer Function 2x (Mag + Phase)
+                </option>
+                <option value="single" ?selected=${layoutPreset === 'single'}>
+                  Single Chart 1x
+                </option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   protected render() {
     if (!this.audio || !this.workspace || !this.sources) return nothing;
+    const mode = this.workspace.workspaceMode ?? 'tuning';
     const activeLiveId = this.sources.getActiveLiveSourceId();
     const activeLiveSource = this.sources.getLiveSource(activeLiveId);
+    const audio = this.audio;
+    const workspace = this.workspace;
+    const sources = this.sources;
 
-    return renderTopbar({
-      workspaceMode: this.workspace.workspaceMode,
-      layoutPreset: this.workspace.layoutPreset,
-      isMobileShow: this.isMobileShow,
-      wcoVisible: this.wcoVisible,
-      wcoInsets: this.wcoInsets,
-      updateReady: this.updateReady,
-      canUndo: this.sources.canUndo,
-      canRedo: this.sources.canRedo,
-      popoverRoot: this.renderRoot,
-      audioInputMode: this.workspace.audioInputMode,
-      audioDevices: this.audio.audioDevices,
-      selectedDeviceId: this.audio.selectedDeviceId,
-      selectedDeviceLabel: this.audio.selectedDeviceLabel,
-      availableChannels: this.audio.availableChannels,
-      availableOutputChannels: this.audio.availableOutputChannels,
-      globalReferenceChannel: this.audio.globalReferenceChannel,
-      generatorOutputChannel: this.audio.generatorOutputChannel,
-      genConfig: this.audio.genConfig,
-      isPaused: this.audio.isPaused,
-      isHardwareDisconnected: this.audio.isHardwareDisconnected,
-      autoReleaseMinutes: this.audio.autoReleaseMinutes,
-      splWeighting: this.workspace.splWeighting,
-      splTime: this.workspace.splTime,
-      levels: activeLiveSource?.levels,
-      allLiveSources: this.sources.getLiveSources(),
-      splAlertThresholds: this.workspace.splAlertThresholds,
-      onWorkspaceModeChange: (mode) => this.onWorkspaceModeChange?.(mode),
-      onLayoutPresetChange: (preset) => this.onLayoutPresetChange?.(preset),
-      onUndo: () => {
-        if (this.sources?.undo()) this.audio?.persistState('replace');
-      },
-      onRedo: () => {
-        if (this.sources?.redo()) this.audio?.persistState('replace');
-      },
-      onInputSourceSelect: this.audio.selectInputSource,
-      onGlobalReferenceChannelChange: (refCh) => this.audio?.setGlobalReferenceChannel(refCh),
-      onGeneratorOutputChannelChange: (outCh) => this.audio?.setGeneratorOutputChannel(outCh),
-      onToggleGenerator: () =>
-        this.audio?.updateGenerator({ enabled: !this.audio.genConfig.enabled }),
-      onGeneratorTypeChange: (type: GeneratorSignalType) => this.audio?.updateGenerator({ type }),
-      onGeneratorLevelChange: (levelDbFs: number) => this.audio?.updateGenerator({ levelDbFs }),
-      onTogglePause: () => {
-        void this.audio?.togglePause();
-      },
-      onDisconnectHardware: () => this.audio?.disconnectHardware('manual'),
-      onAutoReleaseMinutesChange: (mins) => this.audio?.setAutoReleaseMinutes(mins),
-      onSplWeightingChange: (curve) => {
-        this.workspace?.setSplWeighting(curve);
-        this.audio?.persistState('replace');
-      },
-      onSplTimeChange: (time) => {
-        this.workspace?.setSplTime(time);
-        this.audio?.persistState('replace');
-      },
-      onOpenHelp: () => this.onOpenHelp?.(),
-    });
+    return html`
+      <header
+        class="sbus-topbar"
+        role="toolbar"
+        aria-label="WebSoundMeter Workspace Toolbar"
+        data-testid="app-topbar"
+        data-doc-region="topbar"
+        data-wco-visible=${String(this.wcoVisible)}
+      >
+        <div class="sbus-topbar-track">
+          <div class="sbus-topbar-zone">
+            <div class="sbus-brand">
+              <span class="sbus-brand-mark">${renderWsmAppMarkSvg()}</span>
+              <span class="sbus-brand-name">WebSoundMeter</span>
+            </div>
+
+            <div class="sbus-segmented" role="group" aria-label="Workspace Mode">
+              <button
+                type="button"
+                class="sbus-seg-btn"
+                aria-pressed=${String(mode === 'tuning')}
+                data-testid="btn-mode-tuning"
+                title="System Tuning & Alignment Mode"
+                @click=${() => this.onWorkspaceModeChange?.('tuning')}
+              >
+                ${renderSlidersIconSvg()}
+                <span>Tuning</span>
+              </button>
+              <button
+                type="button"
+                class="sbus-seg-btn"
+                data-variant="show"
+                aria-pressed=${String(mode === 'show')}
+                data-testid="btn-mode-show"
+                title="Live Show Monitoring Mode (locks out Hardware Generator & expands SPL / Feedback Watch)"
+                @click=${() => this.onWorkspaceModeChange?.('show')}
+              >
+                ${renderMeterWaveIconSvg()}
+                <span>Show</span>
+              </button>
+            </div>
+
+            <div class="sbus-segmented sbus-hide-below-wide" role="group" aria-label="Edit History">
+              <button
+                type="button"
+                class="sbus-seg-btn"
+                data-testid="btn-undo"
+                aria-label="Undo"
+                aria-disabled=${String(!sources.canUndo)}
+                title="Undo (Cmd/Ctrl+Z)"
+                @click=${() => {
+                  if (sources.undo()) audio.persistState('replace');
+                }}
+              >
+                ${renderUndoIconSvg()}
+              </button>
+              <button
+                type="button"
+                class="sbus-seg-btn"
+                data-testid="btn-redo"
+                aria-label="Redo"
+                aria-disabled=${String(!sources.canRedo)}
+                title="Redo (Cmd/Ctrl+Shift+Z)"
+                @click=${() => {
+                  if (sources.redo()) audio.persistState('replace');
+                }}
+              >
+                ${renderRedoIconSvg()}
+              </button>
+            </div>
+          </div>
+
+          <div class="sbus-topbar-spacer" aria-hidden="true"></div>
+
+          <div class="sbus-topbar-zone">
+            <wsm-input-routing
+              .audioInputMode=${workspace.audioInputMode}
+              .audioDevices=${audio.audioDevices}
+              .selectedDeviceId=${audio.selectedDeviceId}
+              .selectedDeviceLabel=${audio.selectedDeviceLabel}
+              .availableChannels=${audio.availableChannels}
+              .globalReferenceChannel=${audio.globalReferenceChannel}
+              .isPaused=${audio.isPaused}
+              .isHardwareDisconnected=${audio.isHardwareDisconnected}
+              .autoReleaseMinutes=${audio.autoReleaseMinutes}
+              @input-source-select=${(
+                e: CustomEvent<{ mode: InputSourceMode; deviceId: string }>,
+              ) => audio.selectInputSource(e.detail.mode, e.detail.deviceId)}
+              @global-ref-change=${(e: CustomEvent<{ refCh: number }>) =>
+                audio.setGlobalReferenceChannel(e.detail.refCh)}
+              @toggle-pause=${() => {
+                void audio.togglePause();
+              }}
+              @disconnect-hardware=${() => audio.disconnectHardware('manual')}
+              @auto-release-change=${(e: CustomEvent<{ minutes: number }>) =>
+                audio.setAutoReleaseMinutes(e.detail.minutes)}
+            ></wsm-input-routing>
+
+            ${
+              mode === 'show' && workspace.audioInputMode === 'hardware'
+                ? nothing
+                : html`
+                    <wsm-generator
+                      .audioInputMode=${workspace.audioInputMode}
+                      .availableOutputChannels=${audio.availableOutputChannels}
+                      .generatorOutputChannel=${audio.generatorOutputChannel}
+                      .genConfig=${audio.genConfig}
+                      @toggle-generator=${() =>
+                        audio.updateGenerator({ enabled: !audio.genConfig.enabled })}
+                      @generator-type-change=${(e: CustomEvent<{ type: GeneratorSignalType }>) =>
+                        audio.updateGenerator({ type: e.detail.type })}
+                      @generator-level-change=${(e: CustomEvent<{ levelDbFs: number }>) =>
+                        audio.updateGenerator({ levelDbFs: e.detail.levelDbFs })}
+                      @generator-output-change=${(e: CustomEvent<{ outCh: number }>) =>
+                        audio.setGeneratorOutputChannel(e.detail.outCh)}
+                    ></wsm-generator>
+                  `
+            }
+            ${
+              this.isMobileShow
+                ? nothing
+                : html`
+                    <wsm-spl-meter
+                      .workspaceMode=${mode}
+                      .splWeighting=${workspace.splWeighting}
+                      .splTime=${workspace.splTime}
+                      .levels=${activeLiveSource?.levels}
+                      .allLiveSources=${sources.getLiveSources()}
+                      .splAlertThresholds=${workspace.splAlertThresholds}
+                      .isHardwareDisconnected=${audio.isHardwareDisconnected}
+                      @spl-weighting-change=${(e: CustomEvent<{ weighting: WeightingCurve }>) => {
+                        workspace.setSplWeighting(e.detail.weighting);
+                        audio.persistState('replace');
+                      }}
+                      @spl-time-change=${(e: CustomEvent<{ time: MeterIntegrationTime }>) => {
+                        workspace.setSplTime(e.detail.time);
+                        audio.persistState('replace');
+                      }}
+                    ></wsm-spl-meter>
+                  `
+            }
+          </div>
+
+          <div class="sbus-topbar-spacer" aria-hidden="true"></div>
+
+          <div class="sbus-topbar-zone">
+            ${this.isMobileShow ? nothing : this.renderLayoutControls(mode, workspace.layoutPreset)}
+
+            <button
+              type="button"
+              class="sbus-tb-pill sbus-tb-icon-btn"
+              data-testid="btn-help"
+              data-update-ready=${String(this.updateReady)}
+              aria-label=${
+                this.updateReady
+                  ? 'Help, Keyboard Shortcuts and App Update Ready'
+                  : 'Help, Keyboard Shortcuts and User Guide'
+              }
+              title=${
+                this.updateReady
+                  ? 'Update Ready — Open Help, Shortcuts & Apply Update (?)'
+                  : 'Help, Keyboard Shortcuts, User Guide & Report Issue (?)'
+              }
+              @click=${() => this.onOpenHelp?.()}
+            >
+              ${renderHelpQuestionSvg()}
+              ${
+                this.updateReady
+                  ? html`<span class="sbus-update-dot" aria-hidden="true"></span>`
+                  : nothing
+              }
+            </button>
+          </div>
+        </div>
+      </header>
+    `;
   }
 }
 

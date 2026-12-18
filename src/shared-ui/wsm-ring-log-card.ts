@@ -9,6 +9,7 @@
 import { sbusControlsCss, sbusPanelsCss, sbusTokensCss } from 'stagebus/ui/styles';
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import { formatFrequencyHzOrKhz } from './format.js';
 import { wsmRingLogCss } from './ring-log.css.js';
@@ -196,7 +197,7 @@ export class WsmRingLogCard extends LitElement {
                       <div class="ring-log-row" data-testid="ring-log-item-${track.id}">
                         <div class="ring-log-main">
                           <span class="ring-severity-badge ${badgeClass}">${icon}</span>
-                          <div style="min-width:0;">
+                          <div class="ring-text-col">
                             <div class="ring-freq-title">
                               <strong>${freqLabel}</strong>
                               <span class="ring-iso-tag">ISO ${track.isoBandLabel}</span>
@@ -230,7 +231,10 @@ export class WsmRingLogCard extends LitElement {
                               <span>• +${track.prominenceDb.toFixed(1)} dB</span>
                               <span>• Q≈${Math.round(track.estimatedQ)}</span>
                             </div>
-                            <div class="ring-source-line" style="color:${track.slotColor}">
+                            <div
+                              class="ring-source-line"
+                              style=${styleMap({ color: track.slotColor })}
+                            >
                               • ${track.slotName}
                             </div>
                           </div>

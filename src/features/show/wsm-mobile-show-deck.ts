@@ -2,342 +2,53 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Custom element `<wsm-mobile-show-deck>` for handheld phone Live Show monitoring.
+ * Custom element `<wsm-mobile-show-deck>` for handheld phone Live Show monitoring (`< 680 px`).
  */
 
 import { StoreSubscriptionController } from 'stagebus/ui/controllers';
-import { sbusControlsCss, sbusPanelsCss, sbusTokensCss, sbusTopbarCss } from 'stagebus/ui/styles';
-import { LitElement, css, nothing } from 'lit';
+import { renderChevronDownSvg } from 'stagebus/ui/icons';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import '../../charts/wsm-chart-panel.js';
+import { styleMap } from 'lit/directives/style-map.js';
+import '../../charts/wsm-chart-column.js';
+import {
+  evaluateShowComplianceSummary,
+  isSilenceFloorDb,
+} from '../../domain/spl/spl-compliance.js';
+import type { PlotType } from '../../domain/workspace/types.js';
+import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
+import type { LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
+import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
+import type { SplAlertThresholds, SplHistoryWindowSec } from '../../dsp/spl-history.js';
+import type { MeterIntegrationTime, WeightingCurve } from '../../dsp/weighting-meters.js';
 import type {
   AudioSessionTarget,
   MixerWatchTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
+import {
+  formatFrequencyHzOrKhz,
+  formatSignedDb,
+  formatSplReadout,
+} from '../../shared-ui/format.js';
+import '../../shared-ui/wsm-ring-log-card.js';
+import type { WsmSplConfigPopover } from '../../shared-ui/wsm-spl-config-popover.js';
+import '../../shared-ui/wsm-spl-config-popover.js';
 import type { SourceStore } from '../../state/source-store.js';
-import { wsmShowAndRingLogCss } from './show-cards.css.js';
-import { type MobileShowTab, renderMobileShowWorkspace } from './show-mobile-view.js';
+import {
+  type MobileShowTab,
+  nextMobileShowTabByKey,
+  pickPrimaryActiveRing,
+} from './mobile-show-helpers.js';
 import { ShowNotchController } from './show-notch-controller.js';
+import './wsm-live-mics-card.js';
+import { wsmMobileShowDeckCss } from './wsm-mobile-show-deck.css.js';
+import './wsm-show-limits-card.js';
 
 @customElement('wsm-mobile-show-deck')
 /** Handheld Show Mode web component presenting SPL scoreboard, tab panel, and ring alerts. */
 export class WsmMobileShowDeck extends LitElement {
-  static styles = [
-    sbusTokensCss,
-    sbusControlsCss,
-    sbusPanelsCss,
-    sbusTopbarCss,
-    wsmShowAndRingLogCss,
-    css`
-      :host {
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-        min-height: 0;
-        overflow: hidden;
-        box-sizing: border-box;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      .mobile-show-shell {
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-        min-height: 0;
-        overflow: hidden;
-        background: var(--_sbus-bg-app, #060911);
-      }
-
-      .mobile-spl-hero {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin: 8px 8px 4px;
-        padding: 10px 12px;
-        background: var(--_sbus-bg-panel);
-        border: 1px solid var(--_sbus-border-subtle);
-        border-radius: var(--_sbus-radius-lg, 6px);
-        flex-shrink: 0;
-      }
-
-      .mobile-spl-hero.alert-warn {
-        border-color: #f59e0b;
-        background: rgba(245, 158, 11, 0.11);
-      }
-
-      .mobile-spl-hero.alert-limit {
-        border-color: #ef4444;
-        background: rgba(239, 68, 68, 0.15);
-      }
-
-      .mobile-spl-hero-top {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 8px;
-      }
-
-      .mobile-spl-hero-reading {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        min-width: 0;
-      }
-
-      .mobile-spl-hero-value {
-        font-family: var(--_sbus-font-mono, monospace);
-        font-variant-numeric: tabular-nums;
-        font-size: 28px;
-        line-height: 1.08;
-        font-weight: 800;
-        letter-spacing: -0.02em;
-        color: var(--_sbus-accent-bright);
-        white-space: nowrap;
-      }
-
-      .mobile-spl-hero.alert-warn .mobile-spl-hero-value {
-        color: #fbbf24;
-      }
-
-      .mobile-spl-hero.alert-limit .mobile-spl-hero-value {
-        color: #f87171;
-      }
-
-      .mobile-spl-mic-tag {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 11.5px;
-        color: #cbd5e1;
-        min-width: 0;
-      }
-
-      .mobile-spl-mic-tag > span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .mobile-wake-badge {
-        font-size: 10px;
-        font-weight: 600;
-        padding: 1px 5px;
-        border-radius: 4px;
-        background: rgba(16, 185, 129, 0.15);
-        border: 1px solid rgba(52, 211, 153, 0.35);
-        color: #34d399;
-        flex-shrink: 0;
-      }
-
-      .mobile-spl-hero-actions {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 6px;
-        flex-shrink: 0;
-      }
-
-      .mobile-spl-weight-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        min-block-size: 32px;
-        padding: 4px 10px;
-        background: var(--_sbus-bg-elevated);
-        border: 1px solid var(--_sbus-border-strong);
-        border-radius: var(--_sbus-radius-md, 4px);
-        font-size: 11.5px;
-        font-weight: 600;
-        color: var(--_sbus-text-primary);
-        cursor: pointer;
-      }
-
-      .mobile-spl-kpi-strip {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 6px;
-        padding-top: 7px;
-        border-top: 1px solid var(--_sbus-border-subtle);
-        font-family: var(--_sbus-font-mono, monospace);
-        font-variant-numeric: tabular-nums;
-      }
-
-      .mobile-spl-kpi {
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
-      }
-
-      .mobile-spl-kpi span {
-        font-family: var(--_sbus-font-sans, sans-serif);
-        font-size: 9.5px;
-        font-weight: 600;
-        text-transform: uppercase;
-        color: #94a3b8;
-      }
-
-      .mobile-spl-kpi strong {
-        font-size: 12px;
-        color: #f8fafc;
-        white-space: nowrap;
-      }
-
-      .mobile-ring-banner {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin: 2px 8px 4px;
-        padding: 6px 8px;
-        border-radius: 8px;
-        background: rgba(245, 158, 11, 0.14);
-        border: 1px solid #f59e0b;
-        flex-shrink: 0;
-      }
-
-      .mobile-ring-banner.crit {
-        background: rgba(239, 68, 68, 0.18);
-        border-color: #ef4444;
-      }
-
-      .mobile-ring-banner-jump {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex: 1;
-        min-width: 0;
-        padding: 2px 4px;
-        border: 0;
-        background: transparent;
-        text-align: left;
-        cursor: pointer;
-        color: inherit;
-      }
-
-      .mobile-ring-banner-text {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        font-size: 11px;
-        color: #cbd5e1;
-      }
-
-      .mobile-ring-banner-text strong {
-        font-size: 12.5px;
-        color: #ffffff;
-      }
-
-      .mobile-show-stage {
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-        min-height: 0;
-        padding: 4px 8px 8px;
-        overflow: hidden;
-      }
-
-      .mobile-show-stage > wsm-chart-panel {
-        min-height: 0;
-      }
-
-      .mobile-show-scroll-pane {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-        padding-bottom: 8px;
-        scroll-padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-      }
-
-      .mobile-show-scroll-pane .ring-log-list {
-        max-height: none;
-      }
-
-      .mobile-show-scroll-pane > .sbus-form-section,
-      .mobile-show-scroll-pane > wsm-ring-log-card {
-        margin-bottom: 0;
-      }
-
-      .mobile-show-scroll-pane > wsm-ring-log-card {
-        --wsm-ring-log-max-height: none;
-        border-top: 0;
-        padding-top: 0;
-      }
-
-      .mobile-show-tablist {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        background: var(--_sbus-bg-panel);
-        border-top: 1px solid var(--_sbus-border-subtle);
-        padding-inline: max(4px, env(safe-area-inset-left, 0px))
-          max(4px, env(safe-area-inset-right, 0px));
-        padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
-        flex-shrink: 0;
-      }
-
-      /* Guard installed Android PWAs where edge-to-edge standalone windows can report
-         env(safe-area-inset-bottom) === 0px behind the system bottom navigation bar. */
-      @media (display-mode: standalone) and (pointer: coarse) {
-        .mobile-show-tablist {
-          padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
-        }
-      }
-
-      .mobile-show-tablist > [role='tab'] {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
-        min-block-size: 46px;
-        padding: 8px 4px;
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-        color: #94a3b8;
-        font-size: 12px;
-        font-weight: 600;
-        white-space: nowrap;
-        cursor: pointer;
-      }
-
-      .mobile-show-tablist > [role='tab'][aria-selected='true'] {
-        color: var(--_sbus-accent-bright);
-        background: var(--_sbus-accent-bg);
-      }
-
-      .mobile-show-tablist > [role='tab'][aria-selected='true']::before {
-        content: '';
-        position: absolute;
-        inset: 0 10px auto 10px;
-        border-block-start: 3px solid var(--_sbus-accent-bright);
-      }
-
-      .mobile-tab-count {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-inline-size: 18px;
-        padding: 0 5px;
-        border-radius: 999px;
-        font-family: var(--_sbus-font-mono, monospace);
-        font-size: 10.5px;
-        background: var(--_sbus-bg-elevated);
-        color: var(--_sbus-text-secondary);
-      }
-
-      .mobile-tab-count.active-ring {
-        background: #ef4444;
-        color: #ffffff;
-      }
-    `,
-  ];
+  static styles = wsmMobileShowDeckCss;
 
   @property({ attribute: false })
   public audio: AudioSessionTarget | null = null;
@@ -371,88 +82,416 @@ export class WsmMobileShowDeck extends LitElement {
     this.sourcesSub.setSource(this.sources);
   }
 
-  protected render() {
+  private readonly handleTabKeydown = (e: KeyboardEvent): void => {
+    const next = nextMobileShowTabByKey(this.activeTab, e.key);
+    if (!next) return;
+    e.preventDefault();
+    this.activeTab = next;
+    const list = e.currentTarget as HTMLElement | null;
+    const btn = list?.querySelector(`#mobile-show-tab-${next}`) as HTMLButtonElement | null;
+    btn?.focus();
+  };
+
+  protected render(): TemplateResult | typeof nothing {
     if (!this.audio || !this.workspace || !this.sources || !this.mixerWatch) {
       return nothing;
     }
 
-    const allSources = this.sources.getAllSources();
-    const chartSources = allSources.filter((s) => s.kind !== 'stored' && s.kind !== 'union');
-    const activeEq = this.sources.getActiveEq();
-    const activeLiveId = this.sources.getActiveLiveSourceId();
-    const activeLiveSource = this.sources.getLiveSource(activeLiveId);
-    const liveSlots = this.audio.engine?.getLiveSlots() ?? [];
-    const activeLiveSlot = this.audio.engine?.getLiveSlot(activeLiveId) ?? liveSlots[0];
+    const audio = this.audio;
+    const workspace = this.workspace;
+    const sources = this.sources;
+    const mixerWatch = this.mixerWatch;
 
-    return renderMobileShowWorkspace({
-      activeTab: this.activeTab,
-      audioInputMode: this.workspace.audioInputMode,
-      availableChannels: this.audio.availableChannels,
-      globalReferenceChannel: this.audio.globalReferenceChannel,
-      splWeighting: this.workspace.splWeighting,
-      splTime: this.workspace.splTime,
+    const allSources = sources.getAllSources();
+    const chartSources = allSources.filter((s) => s.kind !== 'stored' && s.kind !== 'union');
+    const activeEq = sources.getActiveEq();
+    const activeLiveId = sources.getActiveLiveSourceId();
+    const activeLiveSource = sources.getLiveSource(activeLiveId);
+    const liveSlots = audio.engine?.getLiveSlots() ?? [];
+    const activeLiveSlot = audio.engine?.getLiveSlot(activeLiveId) ?? liveSlots[0];
+    const activeSlotName = activeLiveSlot?.name ?? 'Live Measurement';
+    const activeSlotColor = activeLiveSlot?.color ?? '#38bdf8';
+
+    const disconnected = audio.isHardwareDisconnected;
+    const thresholds = workspace.splAlertThresholds;
+    const summary = evaluateShowComplianceSummary({
       levels: activeLiveSource?.levels,
-      activeSlotName: activeLiveSlot?.name ?? 'Live Measurement',
-      activeSlotColor: activeLiveSlot?.color ?? '#38bdf8',
-      isHardwareDisconnected: this.audio.isHardwareDisconnected,
-      wakeLockActive: this.audio.wakeLockActive,
-      popoverRoot: this.renderRoot,
-      selectedSourceId: activeLiveId,
-      liveSlots,
-      liveSources: this.sources.getLiveSources(),
-      feedbackRingLog: this.sources.getFeedbackRingLog(),
-      splAlertThresholds: this.workspace.splAlertThresholds,
-      mixerWatchEnabled: this.mixerWatch.config.enabled,
-      mixerWatchChannelCount: this.mixerWatch.enabledChannelCount,
-      resetLogArmed: this.notch.resetLogArmed,
-      lastNotchConfirmation: this.notch.lastNotchConfirmation,
-      onViewEqInTuning: this.onViewEqInTuning,
-      onDismissNotchConfirmation: () => this.notch.dismissNotchConfirmation(),
-      chartSources,
-      extraFeedbackTracks: this.sources.getMixerOnlyFeedbackTracks(),
-      eqBands: activeEq ? activeEq.bands : null,
-      onSelectTab: (tab) => {
-        this.activeTab = tab;
-      },
-      onOpenMixerWatch: () => this.mixerWatch?.openModal(),
-      onAddLiveSource: this.audio.addLiveSlot,
-      onSelectSlot: (slotId) => {
-        this.sources?.setSelectedSourceId(slotId);
-        this.audio?.persistState('replace');
-      },
-      onDeleteSlot: (slotId) => this.audio?.removeLiveSlot(slotId),
-      onToggleSlotVisibility: (id, vis) => this.audio?.toggleSourceVisibility(id, vis),
-      onUpdateSlotMeta: (slotId, partial) => this.audio?.updateLiveSlotMeta(slotId, partial),
-      onUpdateSlotConfig: (slotId, partial) => this.audio?.updateMeasurementConfig(partial, slotId),
-      onSlotFeedbackModeChange: (slotId, mode) =>
-        this.audio?.updateMeasurementConfig({ feedbackMode: mode }, slotId),
-      onApplyFeedbackNotch: (track) =>
-        this.notch.applyFeedbackNotch(this.sources, this.audio, track),
-      onClearFeedbackRingLog: () => {
-        this.notch.dismissNotchConfirmation();
-        this.sources?.clearFeedbackRingLog();
-      },
-      onUpdateSplThresholds: (partial) => {
-        this.workspace?.updateSplThresholds(partial);
-        this.audio?.persistState('none');
-      },
-      onResetShowLog: () => this.notch.armOrConfirmResetLog(() => this.audio?.resetShowLog()),
-      onExportSplCsv: () => this.audio?.exportSplCsv(),
-      onSplWeightingChange: (curve) => {
-        this.workspace?.setSplWeighting(curve);
-        this.audio?.persistState('replace');
-      },
-      onSplTimeChange: (time) => {
-        this.workspace?.setSplTime(time);
-        this.audio?.persistState('replace');
-      },
-      onSplWindowChange: (windowSec) => this.audio?.setSplHistoryWindow(windowSec),
-      onEqBandDrag: (e) => {
-        const { bandIndex, frequency, gainDb, q } = e.detail;
-        this.sources?.dragActiveEqBand(bandIndex, frequency, gainDb, q);
-      },
-      onEqBandDragEnd: () => this.sources?.endEqBandDrag(),
+      allLiveSources: sources.getLiveSources(),
+      thresholds,
+      workspaceMode: 'show',
+      splWeighting: workspace.splWeighting,
+      splTime: workspace.splTime,
+      isHardwareDisconnected: disconnected,
     });
+
+    const {
+      monitoredDb,
+      worstSourceName,
+      isLimit,
+      isWarn,
+      currentSpl,
+      currentPeak,
+      laeq1m,
+      laeq15m,
+      cMinusADb,
+    } = summary;
+
+    const alertClass = isLimit ? 'alert-limit' : isWarn ? 'alert-warn' : '';
+    const badgeTitle =
+      worstSourceName && (isLimit || isWarn)
+        ? `Worst-case compliance: ${worstSourceName} (${monitoredDb.toFixed(1)} dB)`
+        : nothing;
+    const statusBadge = disconnected
+      ? html`<span class="sbus-lcd-badge" data-testid="spl-status-badge">○ OFF</span>`
+      : isLimit
+        ? html`<span class="sbus-lcd-badge limit" data-testid="spl-status-badge" title=${badgeTitle}
+            >◆ LIMIT</span
+          >`
+        : isWarn
+          ? html`<span
+              class="sbus-lcd-badge warn"
+              data-testid="spl-status-badge"
+              title=${badgeTitle}
+              >▲ WARN</span
+            >`
+          : html`<span class="sbus-lcd-badge ok" data-testid="spl-status-badge">● OK</span>`;
+
+    const cMinusAText =
+      disconnected || isSilenceFloorDb(laeq1m) ? '—' : formatSignedDb(cMinusADb, ' dB');
+
+    const feedbackRingLog = sources.getFeedbackRingLog();
+    const activeRingCount = feedbackRingLog.filter(
+      (t) => t.state === 'feedback' || t.state === 'ringing',
+    ).length;
+    const totalRingCount = feedbackRingLog.length;
+    const topActiveRing = pickPrimaryActiveRing(feedbackRingLog);
+    const showRingBanner =
+      topActiveRing !== null && (this.activeTab === 'rta' || this.activeTab === 'history');
+
+    const activeChartPlotType: PlotType | null =
+      this.activeTab === 'rta' ? 'rta' : this.activeTab === 'history' ? 'spl-history' : null;
+
+    return html`
+      <div
+        class="mobile-show-shell"
+        data-testid="mobile-show-shell"
+        data-doc-region="mobile-show-shell"
+      >
+        <section
+          class="mobile-spl-hero ${alertClass}"
+          data-testid="spl-meter-bar"
+          data-doc-region="mobile-spl-hero"
+          aria-label="Broadband SPL & Show Compliance Scoreboard"
+        >
+          <div class="mobile-spl-hero-top">
+            <div class="mobile-spl-hero-reading">
+              <span class="mobile-spl-hero-value" data-testid="spl-main-value"
+                >${formatSplReadout(currentSpl, disconnected)} dB${workspace.splWeighting}</span
+              >
+              <div class="mobile-spl-mic-tag">
+                <span
+                  class="source-color-dot"
+                  style=${styleMap({ backgroundColor: activeSlotColor })}
+                ></span>
+                <span>${activeSlotName}</span>
+                <span
+                  class="mobile-wake-badge"
+                  data-testid="wake-lock-badge"
+                  ?hidden=${!audio.wakeLockActive}
+                  title="Screen Wake Lock active — display stays awake during Show Mode"
+                  >☀ Awake</span
+                >
+              </div>
+            </div>
+
+            <div class="mobile-spl-hero-actions">
+              ${statusBadge}
+              <button
+                type="button"
+                class="mobile-spl-weight-btn"
+                data-testid="btn-spl-popover"
+                aria-label="SPL Weighting and Integration Time"
+                aria-expanded="false"
+                @click=${(e: Event) => {
+                  const btn = e.currentTarget as HTMLElement;
+                  const pop = this.renderRoot.querySelector(
+                    'wsm-spl-config-popover',
+                  ) as WsmSplConfigPopover | null;
+                  pop?.toggle(btn);
+                }}
+              >
+                <span>dB${workspace.splWeighting} · ${workspace.splTime}</span>
+                ${renderChevronDownSvg()}
+              </button>
+            </div>
+          </div>
+
+          <div class="mobile-spl-kpi-strip" data-testid="spl-show-compliance-metrics">
+            <div class="mobile-spl-kpi">
+              <span>${thresholds.metric}</span>
+              <strong
+                >${formatSplReadout(laeq15m, disconnected)} / ${thresholds.limitDb.toFixed(0)}
+                dB</strong
+              >
+            </div>
+            <div class="mobile-spl-kpi">
+              <span>LC − LA</span>
+              <strong>${cMinusAText}</strong>
+            </div>
+            <div class="mobile-spl-kpi">
+              <span>Peak</span>
+              <strong>${formatSplReadout(currentPeak, disconnected)} dB</strong>
+            </div>
+          </div>
+
+          <wsm-spl-config-popover
+            spl-weighting=${workspace.splWeighting}
+            spl-time=${workspace.splTime}
+            @spl-weighting-change=${(e: CustomEvent<{ weighting: WeightingCurve }>) => {
+              workspace.setSplWeighting(e.detail.weighting);
+              audio.persistState('replace');
+            }}
+            @spl-time-change=${(e: CustomEvent<{ time: MeterIntegrationTime }>) => {
+              workspace.setSplTime(e.detail.time);
+              audio.persistState('replace');
+            }}
+          ></wsm-spl-config-popover>
+        </section>
+
+        ${
+          showRingBanner && topActiveRing
+            ? html`
+                <div
+                  class="mobile-ring-banner ${topActiveRing.state === 'feedback' ? 'crit' : 'warn'}"
+                  data-testid="mobile-ring-alert-banner"
+                >
+                  <button
+                    type="button"
+                    class="mobile-ring-banner-jump"
+                    @click=${() => {
+                      this.activeTab = 'rings';
+                    }}
+                  >
+                    <span
+                      class="ring-severity-badge ${
+                        topActiveRing.state === 'feedback' ? 'crit' : 'warn'
+                      }"
+                      >${topActiveRing.state === 'feedback' ? '◆' : '▲'}</span
+                    >
+                    <span class="mobile-ring-banner-text">
+                      <strong>
+                        ${formatFrequencyHzOrKhz(topActiveRing.frequencyHz)}
+                        ${
+                          topActiveRing.culprit
+                            ? ` · ${topActiveRing.culprit.channelName} (${topActiveRing.culprit.confidencePct}%)`
+                            : ''
+                        }
+                      </strong>
+                      <span>ISO ${topActiveRing.isoBandLabel} · ${topActiveRing.musicalNote}</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    class="sbus-btn sbus-btn-xs btn-notch-eq"
+                    @click=${() => this.notch.applyFeedbackNotch(sources, audio, topActiveRing)}
+                  >
+                    Notch EQ
+                  </button>
+                </div>
+              `
+            : nothing
+        }
+
+        <main
+          class="mobile-show-stage"
+          role="tabpanel"
+          aria-labelledby="mobile-show-tab-${this.activeTab}"
+        >
+          ${
+            activeChartPlotType !== null
+              ? html`
+                  <wsm-chart-column
+                    compact
+                    hidePlotTypeSelector
+                    .plotTypes=${[activeChartPlotType]}
+                    .sources=${chartSources}
+                    .extraFeedbackTracks=${sources.getMixerOnlyFeedbackTracks()}
+                    .eqBands=${activeEq ? activeEq.bands : null}
+                    .splAlertThresholds=${workspace.splAlertThresholds}
+                    @chart-plot-type-change=${(
+                      e: CustomEvent<{ idx: number; plotType: PlotType }>,
+                    ) => {
+                      if (e.detail.plotType === 'spl-history') {
+                        this.activeTab = 'history';
+                      } else if (e.detail.plotType === 'rta') {
+                        this.activeTab = 'rta';
+                      }
+                    }}
+                    @spl-window-change=${(e: CustomEvent<{ windowSec: SplHistoryWindowSec }>) =>
+                      audio.setSplHistoryWindow(e.detail.windowSec)}
+                    @eq-band-drag=${(
+                      e: CustomEvent<{
+                        bandIndex: number;
+                        frequency: number;
+                        gainDb: number;
+                        q?: number;
+                      }>,
+                    ) => {
+                      const { bandIndex, frequency, gainDb, q } = e.detail;
+                      sources.dragActiveEqBand(bandIndex, frequency, gainDb, q);
+                    }}
+                    @eq-band-drag-end=${() => sources.endEqBandDrag()}
+                  ></wsm-chart-column>
+                `
+              : this.activeTab === 'rings'
+                ? html`
+                    <div class="mobile-show-scroll-pane">
+                      <wsm-ring-log-card
+                        .feedbackRingLog=${feedbackRingLog}
+                        .lastNotchConfirmation=${this.notch.lastNotchConfirmation ?? null}
+                        .canViewEqInTuning=${Boolean(this.onViewEqInTuning)}
+                        @apply-feedback-notch=${(
+                          e: CustomEvent<{ track: DetectedFeedbackTrack }>,
+                        ) => this.notch.applyFeedbackNotch(sources, audio, e.detail.track)}
+                        @clear-ring-log=${() => {
+                          this.notch.dismissNotchConfirmation();
+                          sources.clearFeedbackRingLog();
+                        }}
+                        @view-eq-in-tuning=${(e: CustomEvent<{ eqId: string }>) =>
+                          this.onViewEqInTuning?.(e.detail.eqId)}
+                        @dismiss-notch-confirmation=${() => this.notch.dismissNotchConfirmation()}
+                      ></wsm-ring-log-card>
+                    </div>
+                  `
+                : html`
+                    <div class="mobile-show-scroll-pane">
+                      <wsm-live-mics-card
+                        .audioInputMode=${workspace.audioInputMode}
+                        .availableChannels=${audio.availableChannels}
+                        .globalReferenceChannel=${audio.globalReferenceChannel}
+                        .splWeighting=${workspace.splWeighting}
+                        .selectedSourceId=${activeLiveId}
+                        .liveSlots=${liveSlots}
+                        .liveSources=${sources.getLiveSources()}
+                        .splAlertThresholds=${workspace.splAlertThresholds}
+                        .mixerWatchEnabled=${mixerWatch.config.enabled}
+                        .mixerWatchChannelCount=${mixerWatch.enabledChannelCount}
+                        @open-mixer-watch=${() => mixerWatch.openModal()}
+                        @add-live-slot=${audio.addLiveSlot}
+                        @select-slot=${(e: CustomEvent<{ slotId: string }>) => {
+                          sources.setSelectedSourceId(e.detail.slotId);
+                          audio.persistState('replace');
+                        }}
+                        @delete-slot=${(e: CustomEvent<{ slotId: string }>) =>
+                          audio.removeLiveSlot(e.detail.slotId)}
+                        @toggle-slot-visibility=${(
+                          e: CustomEvent<{ slotId: string; visible: boolean }>,
+                        ) => audio.toggleSourceVisibility(e.detail.slotId, e.detail.visible)}
+                        @update-slot-meta=${(
+                          e: CustomEvent<{
+                            slotId: string;
+                            partial: Partial<
+                              Pick<
+                                LiveMeasurementSlotConfig,
+                                | 'name'
+                                | 'simulatorPreset'
+                                | 'measurementChannel'
+                                | 'referenceChannel'
+                              >
+                            >;
+                          }>,
+                        ) => audio.updateLiveSlotMeta(e.detail.slotId, e.detail.partial)}
+                        @update-slot-config=${(
+                          e: CustomEvent<{
+                            slotId: string;
+                            partial: Partial<MeasurementPipelineConfig>;
+                          }>,
+                        ) => audio.updateMeasurementConfig(e.detail.partial, e.detail.slotId)}
+                      ></wsm-live-mics-card>
+
+                      <wsm-show-limits-card
+                        .splAlertThresholds=${workspace.splAlertThresholds}
+                        .resetLogArmed=${this.notch.resetLogArmed}
+                        @update-spl-thresholds=${(
+                          e: CustomEvent<{ partial: Partial<SplAlertThresholds> }>,
+                        ) => {
+                          workspace.updateSplThresholds(e.detail.partial);
+                          audio.persistState('none');
+                        }}
+                        @reset-show-log=${() =>
+                          this.notch.armOrConfirmResetLog(() => audio.resetShowLog())}
+                        @export-spl-csv=${() => audio.exportSplCsv()}
+                      ></wsm-show-limits-card>
+                    </div>
+                  `
+          }
+        </main>
+
+        <div
+          class="mobile-show-tablist"
+          role="tablist"
+          aria-label="Live Show Views"
+          data-testid="mobile-show-tablist"
+          @keydown=${this.handleTabKeydown}
+        >
+          <button
+            type="button"
+            role="tab"
+            id="mobile-show-tab-rta"
+            data-testid="mobile-tab-rta"
+            aria-selected=${String(this.activeTab === 'rta')}
+            tabindex=${this.activeTab === 'rta' ? '0' : '-1'}
+            @click=${() => {
+              this.activeTab = 'rta';
+            }}
+          >
+            <span>Spectrum</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="mobile-show-tab-history"
+            data-testid="mobile-tab-history"
+            aria-selected=${String(this.activeTab === 'history')}
+            tabindex=${this.activeTab === 'history' ? '0' : '-1'}
+            @click=${() => {
+              this.activeTab = 'history';
+            }}
+          >
+            <span>SPL Trend</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="mobile-show-tab-rings"
+            data-testid="mobile-tab-rings"
+            aria-selected=${String(this.activeTab === 'rings')}
+            tabindex=${this.activeTab === 'rings' ? '0' : '-1'}
+            @click=${() => {
+              this.activeTab = 'rings';
+            }}
+          >
+            <span>Rings</span>
+            <span class="mobile-tab-count ${activeRingCount > 0 ? 'active-ring' : ''}"
+              >${totalRingCount}</span
+            >
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="mobile-show-tab-mics"
+            data-testid="mobile-tab-mics"
+            aria-selected=${String(this.activeTab === 'mics')}
+            tabindex=${this.activeTab === 'mics' ? '0' : '-1'}
+            @click=${() => {
+              this.activeTab = 'mics';
+            }}
+          >
+            <span>Mics &amp; Cal</span>
+          </button>
+        </div>
+      </div>
+    `;
   }
 }
 

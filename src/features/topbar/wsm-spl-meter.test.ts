@@ -1,12 +1,12 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { evaluateMonitoredMetricDb } from '../../domain/spl/spl-compliance.js';
+import type { SourceData } from '../../domain/sources/source-data.js';
 import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history.js';
 import type { BroadbandLevelsSnapshot } from '../../dsp/weighting-meters.js';
-import type { SourceData } from '../../domain/sources/source-data.js';
-import { renderSplMeterGroup } from './spl-meter-group.js';
+import { WsmSplMeter } from './wsm-spl-meter.js';
 
 function makeSnapshot(params: {
   fastA: number;
@@ -38,8 +38,20 @@ function makeSnapshot(params: {
   };
 }
 
-describe('spl-meter-group alert evaluation & recovery', () => {
-  it('clears alert outline in Tuning mode immediately when live SPL drops below warning threshold, even if 15m Leq was elevated', () => {
+describe('WsmSplMeter alert evaluation & recovery', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  async function mountMeter(props: Partial<WsmSplMeter>): Promise<WsmSplMeter> {
+    const el = new WsmSplMeter();
+    Object.assign(el, props);
+    document.body.appendChild(el);
+    await el.updateComplete;
+    return el;
+  }
+
+  it('clears alert outline in Tuning mode immediately when live SPL drops below warning threshold, even if 15m Leq was elevated', async () => {
     const loudSnap = makeSnapshot({
       fastA: 103.5,
       leq15mA: 103.5,
@@ -50,16 +62,15 @@ describe('spl-meter-group alert evaluation & recovery', () => {
       evaluateMonitoredMetricDb(loudSnap, DEFAULT_SPL_ALERT_THRESHOLDS, 'tuning', 'A', 'Fast'),
     ).toBe(103.5);
 
-    const loudTpl = renderSplMeterGroup({
+    const el = await mountMeter({
       workspaceMode: 'tuning',
       splWeighting: 'A',
       splTime: 'Fast',
       levels: loudSnap,
       splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
-      onSplWeightingChange: () => {},
-      onSplTimeChange: () => {},
     });
-    expect(loudTpl.values.join(' ')).toContain('alert-limit');
+    const bar = el.shadowRoot!.querySelector('[data-testid="spl-meter-bar"]')!;
+    expect(bar.classList.contains('alert-limit')).toBe(true);
 
     // Signal returns to 74.5 dBA while historical 15-minute LAeq remains 101.2 dBA
     const recoveredSnap = makeSnapshot({
@@ -72,20 +83,13 @@ describe('spl-meter-group alert evaluation & recovery', () => {
       evaluateMonitoredMetricDb(recoveredSnap, DEFAULT_SPL_ALERT_THRESHOLDS, 'tuning', 'A', 'Fast'),
     ).toBe(74.5);
 
-    const recoveredTpl = renderSplMeterGroup({
-      workspaceMode: 'tuning',
-      splWeighting: 'A',
-      splTime: 'Fast',
-      levels: recoveredSnap,
-      splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
-      onSplWeightingChange: () => {},
-      onSplTimeChange: () => {},
-    });
-    expect(recoveredTpl.values.join(' ')).not.toContain('alert-limit');
-    expect(recoveredTpl.values.join(' ')).not.toContain('alert-warn');
+    el.levels = recoveredSnap;
+    await el.updateComplete;
+    expect(bar.classList.contains('alert-limit')).toBe(false);
+    expect(bar.classList.contains('alert-warn')).toBe(false);
   });
 
-  it('uses short-term recentPeakDbZ for Show mode LZpeak alerts so transients recover instead of latching all-time peak', () => {
+  it('uses short-term recentPeakDbZ for Show mode LZpeak alerts so transients recover instead of latching all-time peak', async () => {
     const snapAfterTransient = makeSnapshot({
       fastA: 78.0,
       leq15mA: 82.0,
@@ -101,7 +105,7 @@ describe('spl-meter-group alert evaluation & recovery', () => {
     expect(evaluateMonitoredMetricDb(snapAfterTransient, peakThresholds, 'show')).toBe(88.0);
   });
 
-  it('never mounts or unmounts status badge in Tuning mode on peaks while keeping a fixed badge slot in Show mode', () => {
+  it('never mounts or unmounts status badge in Tuning mode on peaks while keeping a fixed badge slot in Show mode', async () => {
     const quietSnap = makeSnapshot({
       fastA: 72.0,
       leq15mA: 72.0,
@@ -115,49 +119,34 @@ describe('spl-meter-group alert evaluation & recovery', () => {
       recentPeakZ: 108.0,
     });
 
-    const tuningLoud = renderSplMeterGroup({
+    const tuningEl = await mountMeter({
       workspaceMode: 'tuning',
       splWeighting: 'A',
       splTime: 'Fast',
       levels: loudSnap,
       splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
-      onSplWeightingChange: () => {},
-      onSplTimeChange: () => {},
     });
-    const tuningQuiet = renderSplMeterGroup({
-      workspaceMode: 'tuning',
-      splWeighting: 'A',
-      splTime: 'Fast',
-      levels: quietSnap,
-      splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
-      onSplWeightingChange: () => {},
-      onSplTimeChange: () => {},
-    });
-    // Identical structural child count in Tuning mode across quiet and loud frames
-    expect(tuningLoud.values.length).toBe(tuningQuiet.values.length);
+    const tuningBar = tuningEl.shadowRoot!.querySelector('[data-testid="spl-meter-bar"]')!;
+    const loudCount = tuningBar.childElementCount;
+    tuningEl.levels = quietSnap;
+    await tuningEl.updateComplete;
+    expect(loudCount).toBe(tuningBar.childElementCount);
 
-    const showQuiet = renderSplMeterGroup({
+    const showEl = await mountMeter({
       workspaceMode: 'show',
       splWeighting: 'A',
       splTime: 'Fast',
       levels: quietSnap,
       splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
-      onSplWeightingChange: () => {},
-      onSplTimeChange: () => {},
     });
-    const showLoud = renderSplMeterGroup({
-      workspaceMode: 'show',
-      splWeighting: 'A',
-      splTime: 'Fast',
-      levels: loudSnap,
-      splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
-      onSplWeightingChange: () => {},
-      onSplTimeChange: () => {},
-    });
-    expect(showQuiet.values.length).toBe(showLoud.values.length);
+    const showBar = showEl.shadowRoot!.querySelector('[data-testid="spl-meter-bar"]')!;
+    const showQuietCount = showBar.childElementCount;
+    showEl.levels = loudSnap;
+    await showEl.updateComplete;
+    expect(showQuietCount).toBe(showBar.childElementCount);
   });
 
-  it('derives LC-LA from worstLevels and shows em-dash for silence-floor selected mic in Show mode (WSM-1)', () => {
+  it('derives LC-LA from worstLevels and shows em-dash for silence-floor selected mic in Show mode (WSM-1)', async () => {
     const silentSnap = makeSnapshot({
       fastA: -40.0,
       leq15mA: -40.0,
@@ -172,7 +161,7 @@ describe('spl-meter-group alert evaluation & recovery', () => {
       cMinusALeq1mDb: 8.4,
     });
 
-    const tpl = renderSplMeterGroup({
+    const el = await mountMeter({
       workspaceMode: 'show',
       splWeighting: 'A',
       splTime: 'Fast',
@@ -197,37 +186,34 @@ describe('spl-meter-group alert evaluation & recovery', () => {
         },
       ],
       splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
-      onSplWeightingChange: () => {},
-      onSplTimeChange: () => {},
     });
 
-    const flat = JSON.stringify(tpl.values);
-    expect(flat).toContain('alert-limit');
-    expect(flat).toContain('+8.4dB');
-    expect(flat).toContain('FOH Mic 1');
-    expect(tpl.values).toContain('—');
+    const bar = el.shadowRoot!.querySelector('[data-testid="spl-meter-bar"]')!;
+    const badge = el.shadowRoot!.querySelector('[data-testid="spl-status-badge"]')!;
+    expect(bar.classList.contains('alert-limit')).toBe(true);
+    expect(bar.textContent).toContain('+8.4dB');
+    expect(badge.getAttribute('title')).toContain('FOH Mic 1');
+    expect(bar.textContent).toContain('—');
   });
 
-  it('dims LCD and renders em-dash readouts while hardware is disconnected (WSM-4)', () => {
+  it('dims LCD and renders em-dash readouts while hardware is disconnected (WSM-4)', async () => {
     const loudSnap = makeSnapshot({
       fastA: 103.5,
       leq15mA: 103.5,
       allTimePeakZ: 109.0,
       recentPeakZ: 108.0,
     });
-    const tpl = renderSplMeterGroup({
+    const el = await mountMeter({
       workspaceMode: 'tuning',
       splWeighting: 'A',
       splTime: 'Fast',
       levels: loudSnap,
       isHardwareDisconnected: true,
       splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
-      onSplWeightingChange: () => {},
-      onSplTimeChange: () => {},
     });
-    const flat = tpl.values.join(' ');
-    expect(flat).toContain('disconnected');
-    expect(flat).not.toContain('alert-limit');
-    expect(tpl.values).toContain('—');
+    const bar = el.shadowRoot!.querySelector('[data-testid="spl-meter-bar"]')!;
+    expect(bar.classList.contains('disconnected')).toBe(true);
+    expect(bar.classList.contains('alert-limit')).toBe(false);
+    expect(bar.textContent).toContain('—');
   });
 });

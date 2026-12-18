@@ -10,6 +10,7 @@ import { positionPopoverFallback, toggleAnchoredPopover } from 'stagebus/ui/popo
 import { sbusControlsCss, sbusPopoverCss, sbusTokensCss } from 'stagebus/ui/styles';
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import type { MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';
 import {
   type BroadbandLevelsSnapshot,
@@ -35,6 +36,48 @@ export class WsmSplCalibratorPopover extends LitElement {
 
       * {
         box-sizing: border-box;
+      }
+
+      .cal-pop-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .cal-pop-close {
+        min-inline-size: 28px;
+        min-block-size: 28px;
+        justify-content: center;
+      }
+
+      .cal-live-box {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 7px;
+        background: var(--_sbus-bg-input);
+        border: 1px solid var(--_sbus-border-subtle);
+        border-radius: var(--_sbus-radius-sm, 3px);
+        font-family: var(--_sbus-font-mono, monospace);
+        font-size: 10.5px;
+      }
+
+      .cal-live-label {
+        color: var(--_sbus-text-muted);
+      }
+
+      .cal-match-row {
+        display: flex;
+        gap: 5px;
+      }
+
+      .cal-match-input {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .cal-pop-actions {
+        grid-template-columns: 1fr 1fr 1fr;
       }
     `,
   ];
@@ -130,29 +173,25 @@ export class WsmSplCalibratorPopover extends LitElement {
         @click=${(e: Event) => e.stopPropagation()}
         @toggle=${(ev: Event) => this.handleToggle(ev)}
       >
-        <div
-          class="sbus-popover-title"
-          style="display:flex;align-items:center;justify-content:space-between;gap:8px;"
-        >
+        <div class="sbus-popover-title cal-pop-title">
           <span>SPL Calibration · ${this.slotName}</span>
           <button
             type="button"
-            class="sbus-btn sbus-btn-xs"
+            class="sbus-btn sbus-btn-xs cal-pop-close"
             aria-label="Close SPL Calibration"
             data-testid="btn-close-spl-cal-popover"
-            style="min-inline-size:28px;min-block-size:28px;justify-content:center;"
             @click=${() => this.close()}
           >
             ×
           </button>
         </div>
         <div class="sbus-popover-grid">
-          <div
-            style="display:flex;justify-content:space-between;padding:4px 7px;background:var(--_sbus-bg-input);border:1px solid var(--_sbus-border-subtle);border-radius:var(--_sbus-radius-sm,3px);font-family:var(--_sbus-font-mono,monospace);font-size:10.5px;"
-          >
-            <span style="color:var(--_sbus-text-muted);">Live (${curve}·Fast)</span>
+          <div class="cal-live-box">
+            <span class="cal-live-label">Live (${curve}·Fast)</span>
             <strong
-              style="color:${hasSignal ? 'var(--_sbus-accent-bright)' : 'var(--_sbus-text-muted)'};"
+              style=${styleMap({
+                color: hasSignal ? 'var(--_sbus-accent-bright)' : 'var(--_sbus-text-muted)',
+              })}
             >
               ${
                 hasSignal
@@ -182,7 +221,7 @@ export class WsmSplCalibratorPopover extends LitElement {
 
           <div class="sbus-popover-row">
             <label for=${refInputId}> Match Calibrator / Reference Meter (dB${curve}) </label>
-            <div style="display:flex;gap:5px;">
+            <div class="cal-match-row">
               <input
                 type="number"
                 id=${refInputId}
@@ -190,7 +229,7 @@ export class WsmSplCalibratorPopover extends LitElement {
                 step="0.5"
                 value="94"
                 aria-label="Reference SPL Level dB"
-                style="flex:1;min-width:0;"
+                class="cal-match-input"
               />
               <button
                 type="button"
@@ -209,7 +248,7 @@ export class WsmSplCalibratorPopover extends LitElement {
             </div>
           </div>
 
-          <div class="sbus-popover-actions" style="grid-template-columns:1fr 1fr 1fr;">
+          <div class="sbus-popover-actions cal-pop-actions">
             <button
               type="button"
               class="sbus-btn"

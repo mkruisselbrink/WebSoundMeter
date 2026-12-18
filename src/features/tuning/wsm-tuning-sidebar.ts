@@ -2,251 +2,47 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Custom element `<wsm-tuning-sidebar>` encapsulating the Tuning mode source list and inspector.
+ * Custom element `<wsm-tuning-sidebar>` encapsulating the Tuning mode source tree,
+ * active source inspector dispatch, and optional Feedback Ring Log card.
  */
 
 import 'stagebus/define/sbus-entity-tree';
 import { StoreSubscriptionController } from 'stagebus/ui/controllers';
-import { sbusControlsCss, sbusPanelsCss, sbusPopoverCss, sbusTokensCss } from 'stagebus/ui/styles';
-import { LitElement, css, nothing } from 'lit';
+import type {
+  EntitySelectEventDetail,
+  EntityToggleEventDetail,
+  EntityTreeItem,
+} from 'stagebus/ui/entity-tree';
+import { downloadTextFile, slugifyFilename } from 'stagebus/utils';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { exportSourceDataToFrd, type SourceData } from '../../domain/sources/source-data.js';
+import type { UnionSourceConfig } from '../../domain/sources/union-source.js';
+import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
+import type { LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
+import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
 import type {
   AudioSessionTarget,
   MixerWatchTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
 import { lazyElement } from '../../shared-ui/lazy-element.js';
-import { wsmRingLogCss } from '../../shared-ui/ring-log.css.js';
+import '../../shared-ui/wsm-ring-log-card.js';
 import {
   isLiveSourceId,
   type SourceChangeKind,
   type SourceStore,
 } from '../../state/source-store.js';
-import { renderSourceInspector } from './inspectors/index.js';
-import { renderSidebar } from './sidebar-view.js';
+import type { EqInspectorHandlers } from './inspectors/eq/wsm-eq-inspector.js';
+import './inspectors/live/wsm-live-inspector.js';
+import './inspectors/stored/wsm-stored-inspector.js';
+import './inspectors/union/wsm-union-inspector.js';
+import { wsmTuningSidebarCss } from './wsm-tuning-sidebar.css.js';
 
 @customElement('wsm-tuning-sidebar')
 /** Tuning mode sidebar web component managing source selection and active property inspection. */
 export class WsmTuningSidebar extends LitElement {
-  static styles = [
-    sbusTokensCss,
-    sbusControlsCss,
-    sbusPanelsCss,
-    sbusPopoverCss,
-    wsmRingLogCss,
-    css`
-      :host {
-        display: flex;
-        flex-direction: column;
-        flex-shrink: 0;
-        min-height: 0;
-        box-sizing: border-box;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      .sidebar {
-        width: 340px;
-        flex: 1;
-        min-height: 0;
-        background: var(--_sbus-bg-header, #0f172a);
-        border-left: 1px solid var(--_sbus-border-subtle, #1e293b);
-        display: flex;
-        flex-direction: column;
-        overflow-y: auto;
-        scrollbar-width: thin;
-        scrollbar-color: var(--_sbus-border-strong, #334155) transparent;
-        padding: 10px;
-      }
-
-      .wsm-tree-actions {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        flex-wrap: wrap;
-      }
-
-      @media (max-width: 980px) {
-        .sidebar {
-          width: 280px;
-        }
-      }
-
-      .dbfs-meter-strip {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 6px 8px;
-        background: var(--_sbus-bg-input);
-        border: 1px solid var(--_sbus-border-subtle);
-        border-radius: var(--_sbus-radius-md, 4px);
-        font-family: var(--_sbus-font-mono, monospace);
-        font-size: 10px;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .dbfs-meter-row {
-        display: grid;
-        grid-template-columns: 44px minmax(0, 1fr) 58px 34px;
-        align-items: center;
-        gap: 6px;
-      }
-
-      .dbfs-meter-label {
-        color: var(--_sbus-text-muted);
-        font-weight: 600;
-      }
-
-      .dbfs-meter-track {
-        position: relative;
-        height: 6px;
-        background: var(--_sbus-bg-elevated);
-        border-radius: 3px;
-        overflow: hidden;
-      }
-
-      .dbfs-meter-fill {
-        height: 100%;
-        border-radius: 3px;
-        transition: width 0.08s linear;
-      }
-
-      .dbfs-meter-peak {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        width: 2px;
-        background: var(--_sbus-text-primary);
-        opacity: 0.85;
-      }
-
-      .dbfs-meter-val {
-        text-align: right;
-        color: var(--_sbus-text-secondary);
-      }
-
-      .dbfs-clip-badge {
-        text-align: center;
-        padding: 0 3px;
-        border-radius: 3px;
-        font-size: 9px;
-        font-weight: 700;
-        background: var(--_sbus-bg-elevated);
-        color: var(--_sbus-text-muted);
-      }
-
-      .dbfs-clip-badge.clip {
-        background: rgba(239, 68, 68, 0.25);
-        border: 1px solid #ef4444;
-        color: #f87171;
-      }
-
-      .dbfs-clip-badge.low {
-        background: rgba(100, 116, 139, 0.2);
-        color: var(--_sbus-text-muted);
-      }
-
-      .dbfs-meter-strip.disconnected {
-        opacity: 0.55;
-      }
-
-      .wsm-eq-muted-badge {
-        display: inline-flex;
-        align-items: center;
-        padding: 1px 5px;
-        border-radius: 3px;
-        font-size: 9.5px;
-        font-weight: 700;
-        background: rgba(245, 158, 11, 0.2);
-        border: 1px solid #f59e0b;
-        color: #fbbf24;
-        flex-shrink: 0;
-      }
-
-      .wsm-inline-error {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        margin-top: 6px;
-        padding: 6px 8px;
-        border-radius: var(--_sbus-radius-sm, 4px);
-        background: rgba(239, 68, 68, 0.16);
-        border: 1px solid #ef4444;
-        color: #fecaca;
-        font-size: 11px;
-        line-height: 1.35;
-      }
-
-      input[type='file'] {
-        font-size: 11px;
-        color: var(--_sbus-text-secondary);
-        background: var(--_sbus-bg-input);
-        border: 1px solid var(--_sbus-border-subtle);
-        border-radius: var(--_sbus-radius-sm, 4px);
-        padding: 3px 4px;
-      }
-
-      input[type='file']::file-selector-button {
-        margin-inline-end: 8px;
-        padding: 3px 8px;
-        border: 1px solid var(--_sbus-border-strong);
-        border-radius: var(--_sbus-radius-sm, 3px);
-        background: var(--_sbus-bg-elevated);
-        color: var(--_sbus-text-primary);
-        font: inherit;
-        font-weight: 600;
-        cursor: pointer;
-      }
-
-      input[type='file']::file-selector-button:hover {
-        border-color: var(--_sbus-accent-bright);
-        color: var(--_sbus-accent-bright);
-      }
-
-      .union-source-checklist {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        max-height: 160px;
-        overflow-y: auto;
-        padding: 4px 6px;
-        background: var(--_sbus-bg-input);
-        border: 1px solid var(--_sbus-border-subtle);
-        border-radius: var(--_sbus-radius-sm, 3px);
-      }
-
-      .union-check-row {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 11px;
-        color: var(--_sbus-text-secondary);
-        cursor: pointer;
-        min-width: 0;
-      }
-
-      .union-check-row input[type='checkbox'] {
-        width: auto;
-        flex-shrink: 0;
-        margin: 0;
-      }
-
-      .union-check-row .sbus-swatch {
-        flex-shrink: 0;
-      }
-
-      .union-check-row .source-name {
-        flex: 1;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-    `,
-  ];
+  static styles = wsmTuningSidebarCss;
 
   @property({ attribute: false })
   public audio: AudioSessionTarget | null = null;
@@ -259,9 +55,6 @@ export class WsmTuningSidebar extends LitElement {
 
   @property({ attribute: false })
   public mixerWatch: MixerWatchTarget | null = null;
-
-  @state()
-  private showAdvanced = false;
 
   @state()
   private frdImportError: string | null = null;
@@ -292,13 +85,6 @@ export class WsmTuningSidebar extends LitElement {
     },
   );
 
-  /** Collapses Advanced Measurement Settings on Escape; returns `true` if it was open. */
-  public collapseAdvancedIfOpen(): boolean {
-    if (!this.showAdvanced) return false;
-    this.showAdvanced = false;
-    return true;
-  }
-
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     if (this.frdExportTimer !== null) {
@@ -318,6 +104,14 @@ export class WsmTuningSidebar extends LitElement {
     }, 3500);
   }
 
+  private exportSourceFrd(src: SourceData | undefined): void {
+    if (!src) return;
+    const frdText = exportSourceDataToFrd(src);
+    const filename = `${slugifyFilename(src.name, 'trace')}.frd`;
+    downloadTextFile(frdText, filename, 'text/plain;charset=utf-8');
+    this.showFrdExportNotice(filename);
+  }
+
   protected willUpdate(): void {
     this.audioSub.setSource(this.audio);
     this.workspaceSub.setSource(this.workspace);
@@ -328,7 +122,7 @@ export class WsmTuningSidebar extends LitElement {
     if (selectedId && this.sources?.getEqSources().some((e) => e.id === selectedId)) {
       void lazyElement('wsm-eq-inspector', () => import('./inspectors/eq/wsm-eq-inspector.js'));
     }
-    if (this.showAdvanced) {
+    if (this.workspace?.tuningAdvancedOpen) {
       void lazyElement(
         'wsm-advanced-settings',
         () => import('./inspectors/calibration/wsm-advanced-settings.js'),
@@ -336,82 +130,322 @@ export class WsmTuningSidebar extends LitElement {
     }
   }
 
+  private renderActiveInspector(allSources: readonly SourceData[]): TemplateResult {
+    const audio = this.audio!;
+    const workspace = this.workspace!;
+    const sources = this.sources!;
+    const mixerWatch = this.mixerWatch!;
+    const selectedId = sources.getSelectedSourceId();
+    const activeLiveId = sources.getActiveLiveSourceId();
+    const liveSlot = audio.engine!.getLiveSlot(activeLiveId);
+    const activeLiveSource = sources.getLiveSource(activeLiveId);
+    const canDeleteSlot = (audio.engine?.getLiveSlots().length ?? 1) > 1;
+
+    if (!isLiveSourceId(selectedId)) {
+      const stored = sources.getStoredSources().find((s) => s.id === selectedId);
+      if (stored) {
+        return html`
+          <wsm-stored-inspector
+            .stored=${stored}
+            @export-stored-frd=${(e: CustomEvent<{ stored: SourceData }>) =>
+              this.exportSourceFrd(e.detail.stored)}
+            @delete-stored=${(e: CustomEvent<{ id: string }>) => {
+              sources.deleteStoredSource(e.detail.id);
+              audio.persistState('replace');
+            }}
+            @update-stored=${(
+              e: CustomEvent<{
+                id: string;
+                partial: Partial<
+                  Pick<SourceData, 'name' | 'gainOffsetDb' | 'delayOffsetMs' | 'invertPolarity'>
+                >;
+              }>,
+            ) => sources.updateStoredSource(e.detail.id, e.detail.partial)}
+          ></wsm-stored-inspector>
+        `;
+      }
+
+      const eq = sources.getEqSources().find((s) => s.id === selectedId);
+      if (eq) {
+        const eqHandlers: EqInspectorHandlers = {
+          onRename: (eqId, name) => sources.renameEqSource(eqId, name),
+          onExportFrd: (eqId) => this.exportSourceFrd(allSources.find((s) => s.id === eqId)),
+          onAutoFlatten: (eqId) => sources.autoFlattenRoomModesWithEq(eqId),
+          onTargetSourceChange: (eqId, targetSourceId) =>
+            sources.setEqTargetSource(eqId, targetSourceId),
+          onUpdateEqBand: (eqId, bandIdx, partial) => sources.updateEqBand(eqId, bandIdx, partial),
+          onUpdateEqDsp: (eqId, patch, txKey) => sources.updateEqDsp(eqId, patch, txKey),
+          onDelete: (eqId) => {
+            sources.deleteEqSource(eqId);
+            audio.persistState('replace');
+          },
+        };
+        return html`
+          <wsm-eq-inspector
+            .eq=${eq}
+            .allSources=${allSources}
+            .handlers=${eqHandlers}
+          ></wsm-eq-inspector>
+        `;
+      }
+
+      const union = sources.getUnionSources().find((s) => s.id === selectedId);
+      if (union) {
+        return html`
+          <wsm-union-inspector
+            .union=${union}
+            .allSources=${allSources}
+            @update-union=${(
+              e: CustomEvent<{
+                unionId: string;
+                partial: Partial<Pick<UnionSourceConfig, 'name' | 'operation' | 'sourceIds'>>;
+              }>,
+            ) => sources.updateUnionSource(e.detail.unionId, e.detail.partial)}
+            @export-union-frd=${(e: CustomEvent<{ unionId: string }>) =>
+              this.exportSourceFrd(allSources.find((s) => s.id === e.detail.unionId))}
+            @delete-union=${(e: CustomEvent<{ unionId: string }>) => {
+              sources.deleteUnionSource(e.detail.unionId);
+              audio.persistState('replace');
+            }}
+          ></wsm-union-inspector>
+        `;
+      }
+    }
+
+    return html`
+      <wsm-live-inspector
+        .cfg=${liveSlot.config}
+        .liveSlot=${liveSlot}
+        .delayEstimate=${activeLiveSource?.delayEstimate}
+        .levels=${activeLiveSource?.levels}
+        .splWeighting=${workspace.splWeighting}
+        .audioInputMode=${workspace.audioInputMode}
+        .isHardwareDisconnected=${audio.isHardwareDisconnected}
+        .availableChannels=${audio.availableChannels}
+        .globalReferenceChannel=${audio.globalReferenceChannel}
+        .showAdvanced=${workspace.tuningAdvancedOpen}
+        .canDeleteSlot=${canDeleteSlot}
+        .savedCalibrations=${audio.calibrationMgr.getAll()}
+        .activeCalibrationId=${liveSlot.activeCalibrationId ?? ''}
+        .mixerWatchEnabled=${mixerWatch.config.enabled}
+        .mixerWatchChannelCount=${mixerWatch.enabledChannelCount}
+        @capture-trace=${() => {
+          sources.captureCurrentTrace();
+          audio.persistState('replace');
+        }}
+        @reset-averaging=${() => audio.resetAveraging(liveSlot.id, true)}
+        @delete-live-slot=${() => audio.removeLiveSlot(liveSlot.id)}
+        @update-slot-meta=${(
+          e: CustomEvent<{
+            partial: Partial<
+              Pick<
+                LiveMeasurementSlotConfig,
+                'name' | 'simulatorPreset' | 'measurementChannel' | 'referenceChannel'
+              >
+            >;
+          }>,
+        ) => audio.updateLiveSlotMeta(liveSlot.id, e.detail.partial)}
+        @find-and-apply-delay=${() => audio.findAndApplyDelay(liveSlot.id)}
+        @update-measurement-config=${(
+          e: CustomEvent<{ partial: Partial<MeasurementPipelineConfig> }>,
+        ) => audio.updateMeasurementConfig(e.detail.partial, liveSlot.id)}
+        @open-mixer-watch=${() => mixerWatch.openModal()}
+        @select-calibration=${(e: CustomEvent<{ calibrationId: string | null }>) =>
+          audio.selectCalibration(liveSlot.id, e.detail.calibrationId)}
+        @delete-calibration=${(e: CustomEvent<{ calibrationId: string }>) =>
+          audio.deleteCalibration(liveSlot.id, e.detail.calibrationId)}
+        @upload-calibration=${(e: CustomEvent<{ file: File }>) =>
+          audio.uploadCalibrationFile(liveSlot.id, e.detail.file)}
+        @toggle-advanced=${() => workspace.setTuningAdvancedOpen(!workspace.tuningAdvancedOpen)}
+      ></wsm-live-inspector>
+    `;
+  }
+
   protected render() {
     if (!this.audio || !this.workspace || !this.sources || !this.mixerWatch || !this.audio.engine) {
       return nothing;
     }
 
-    const allSources = this.sources.getAllSources();
-    const inspectorContent = renderSourceInspector({
-      allSources,
-      sources: this.sources,
-      audio: this.audio,
-      workspace: this.workspace,
-      mixerWatch: this.mixerWatch,
-      popoverRoot: this.renderRoot,
-      showAdvanced: this.showAdvanced,
-      onToggleAdvanced: () => {
-        this.showAdvanced = !this.showAdvanced;
+    const audio = this.audio;
+    const sources = this.sources;
+    const mixerWatch = this.mixerWatch;
+    const allSources = sources.getAllSources();
+    const selectedSourceId = sources.getSelectedSourceId();
+    const feedbackRingLog = sources.getFeedbackRingLog();
+    const treeItems: EntityTreeItem[] = allSources.map((src) => ({
+      id: src.id,
+      title: src.name,
+      selected: selectedSourceId === src.id,
+      color: src.color,
+      badge: src.kind === 'union' ? 'math' : src.kind,
+      testId: `source-item-${src.id}`,
+      toggle: {
+        kind: 'checkbox',
+        active: src.visible,
+        ariaLabel: `Toggle visibility for ${src.name}`,
       },
-      onFrdExported: (filename) => {
-        this.showFrdExportNotice(filename);
-      },
-    });
+    }));
 
-    return renderSidebar({
-      allSources,
-      selectedSourceId: this.sources.getSelectedSourceId(),
-      inspectorContent,
-      feedbackRingLog: this.sources.getFeedbackRingLog(),
-      showTuningRingLog: this.mixerWatch.config.enabled,
-      frdImportError: this.frdImportError,
-      onDismissFrdImportError: () => {
-        this.frdImportError = null;
-      },
-      frdExportNotice: this.frdExportNotice,
-      onDismissFrdExportNotice: () => {
-        this.frdExportNotice = null;
-        if (this.frdExportTimer !== null) {
-          window.clearTimeout(this.frdExportTimer);
-          this.frdExportTimer = null;
-        }
-      },
-      onApplyFeedbackNotch: (track) => {
-        this.sources?.applyFeedbackNotchToEq(track);
-        this.audio?.persistState('none');
-      },
-      onClearFeedbackRingLog: () => {
-        this.sources?.clearFeedbackRingLog();
-      },
-      onAddLiveSource: this.audio.addLiveSlot,
-      onAddEqSource: () => {
-        this.sources?.addVirtualEqSource();
-        this.audio?.persistState('replace');
-      },
-      onAddUnionSource: () => {
-        this.sources?.addUnionSource();
-        this.audio?.persistState('replace');
-      },
-      onImportFrdFile: (file: File) => {
-        void file.text().then((text) => {
-          try {
-            this.sources?.importFrdStoredSource(text, file.name);
-            this.frdImportError = null;
-            this.audio?.persistState('replace');
-          } catch (err) {
-            const detail = err instanceof Error ? err.message : 'Invalid frequency-response format';
-            this.frdImportError = `Could not import "${file.name}": ${detail}`;
+    return html`
+      <aside class="sidebar" data-doc-region="tuning-sidebar">
+        <div class="sbus-form-section" data-doc-region="sources-card">
+          <sbus-entity-tree
+            section-title="Sources (${allSources.length})"
+            list-test-id="source-list"
+            .items=${treeItems}
+            @entity-select=${(e: CustomEvent<EntitySelectEventDetail>) => {
+              sources.setSelectedSourceId(e.detail.id);
+              audio.persistState('replace');
+            }}
+            @entity-toggle=${(e: CustomEvent<EntityToggleEventDetail>) =>
+              audio.toggleSourceVisibility(e.detail.id, e.detail.active)}
+          >
+            <div slot="header-actions" class="wsm-tree-actions">
+              <button
+                type="button"
+                class="sbus-btn sbus-btn-xs"
+                data-testid="btn-add-meas"
+                title="Add Simultaneous Live Measurement Source (M)"
+                @click=${audio.addLiveSlot}
+              >
+                + Meas
+              </button>
+              <button
+                type="button"
+                class="sbus-btn sbus-btn-xs"
+                data-testid="btn-add-eq"
+                title="Add Virtual Parametric EQ & Crossover Source"
+                @click=${() => {
+                  sources.addVirtualEqSource();
+                  audio.persistState('replace');
+                }}
+              >
+                + EQ
+              </button>
+              <button
+                type="button"
+                class="sbus-btn sbus-btn-xs"
+                data-testid="btn-add-union"
+                title="Add Math / Union Source"
+                @click=${() => {
+                  sources.addUnionSource();
+                  audio.persistState('replace');
+                }}
+              >
+                + Math
+              </button>
+              <input
+                type="file"
+                id="wsm-input-import-frd"
+                name="import-frd-file"
+                aria-label="Import .FRD Trace File"
+                accept=".frd,.cal,.txt,.csv"
+                data-testid="input-import-frd"
+                tabindex="-1"
+                aria-hidden="true"
+                class="wsm-frd-file-input"
+                @change=${(e: Event) => {
+                  const input = e.target as HTMLInputElement;
+                  const file = input.files?.[0];
+                  if (file) {
+                    void file.text().then((text) => {
+                      try {
+                        sources.importFrdStoredSource(text, file.name);
+                        this.frdImportError = null;
+                        audio.persistState('replace');
+                      } catch (err) {
+                        const detail =
+                          err instanceof Error ? err.message : 'Invalid frequency-response format';
+                        this.frdImportError = `Could not import "${file.name}": ${detail}`;
+                      }
+                    });
+                  }
+                  input.value = '';
+                }}
+              />
+              <button
+                type="button"
+                class="sbus-btn sbus-btn-xs"
+                data-testid="btn-import-frd"
+                title="Import Predicted or Measured .FRD Curve as Stored Trace"
+                @click=${() => {
+                  const input = this.renderRoot.querySelector(
+                    '#wsm-input-import-frd',
+                  ) as HTMLInputElement | null;
+                  input?.click();
+                }}
+              >
+                + .FRD
+              </button>
+            </div>
+          </sbus-entity-tree>
+          ${
+            this.frdImportError
+              ? html`
+                  <div class="wsm-inline-error" role="alert" data-testid="frd-import-error">
+                    <span>${this.frdImportError}</span>
+                    <button
+                      type="button"
+                      class="sbus-btn sbus-btn-xs"
+                      aria-label="Dismiss import error"
+                      @click=${() => {
+                        this.frdImportError = null;
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                `
+              : nothing
           }
-        });
-      },
-      onSelectSource: (id) => {
-        this.sources?.setSelectedSourceId(id);
-        this.audio?.persistState('replace');
-      },
-      onToggleSourceVisibility: (id, vis) => {
-        this.audio?.toggleSourceVisibility(id, vis);
-      },
-    });
+        </div>
+
+        ${
+          this.frdExportNotice
+            ? html`
+                <div
+                  class="notch-confirm-banner"
+                  role="status"
+                  aria-live="polite"
+                  data-testid="frd-export-toast"
+                >
+                  <span>${this.frdExportNotice}</span>
+                  <button
+                    type="button"
+                    class="sbus-btn sbus-btn-xs"
+                    aria-label="Dismiss export notice"
+                    @click=${() => {
+                      this.frdExportNotice = null;
+                      if (this.frdExportTimer !== null) {
+                        window.clearTimeout(this.frdExportTimer);
+                        this.frdExportTimer = null;
+                      }
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              `
+            : nothing
+        }
+        ${this.renderActiveInspector(allSources)}
+        ${
+          mixerWatch.config.enabled || feedbackRingLog.length > 0
+            ? html`
+                <wsm-ring-log-card
+                  .feedbackRingLog=${feedbackRingLog}
+                  .canViewEqInTuning=${false}
+                  @apply-feedback-notch=${(e: CustomEvent<{ track: DetectedFeedbackTrack }>) => {
+                    sources.applyFeedbackNotchToEq(e.detail.track);
+                    audio.persistState('none');
+                  }}
+                  @clear-ring-log=${() => sources.clearFeedbackRingLog()}
+                ></wsm-ring-log-card>
+              `
+            : nothing
+        }
+      </aside>
+    `;
   }
 }
 
