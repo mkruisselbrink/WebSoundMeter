@@ -7,8 +7,7 @@
 
 /** Maximum number of simultaneously enabled mixer watch channels. */
 export const MAX_MIXER_WATCH_CHANNELS = 32;
-/** Maximum hardware channel count supported in mixer patch configurations. */
-export const MAX_MIXER_HARDWARE_CHANNELS = 64;
+const MAX_MIXER_HARDWARE_CHANNELS = 64;
 
 /** Mixer channel tap point for feedback culprit analysis. */
 export type MixerTapMode = 'pre-fader' | 'post-fader';

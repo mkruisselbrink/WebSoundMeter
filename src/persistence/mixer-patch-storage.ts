@@ -13,7 +13,6 @@
 import { type StorageLike, readStorageJson, writeStorageJson } from 'stagebus/state';
 import { createId } from 'stagebus/utils';
 import {
-  MAX_MIXER_HARDWARE_CHANNELS,
   MAX_MIXER_WATCH_CHANNELS,
   type MixerDeviceMode,
   type MixerPatchData,
@@ -33,7 +32,6 @@ import {
 } from '../domain/mixer-watch/model.js';
 
 export {
-  MAX_MIXER_HARDWARE_CHANNELS,
   MAX_MIXER_WATCH_CHANNELS,
   collectEnabledMixerPhysicalChannels,
   createDefaultMixerPatchData,
@@ -52,8 +50,7 @@ export {
   type MixerWatchSessionConfig,
 };
 
-/** `localStorage` key for persisting saved mixer patch profiles and device affinities. */
-export const MIXER_PATCH_STORAGE_KEY = 'web-sound-meter:mixer-patches:v1';
+const MIXER_PATCH_STORAGE_KEY = 'web-sound-meter:mixer-patches:v1';
 
 /** Normalizes a hardware audio device label for stable affinity matching across USB IDs. */
 export function normalizeDeviceAffinityLabel(label: string): string {

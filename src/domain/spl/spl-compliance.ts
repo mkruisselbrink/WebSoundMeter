@@ -36,8 +36,7 @@ export interface ShowComplianceSummary {
   readonly cMinusADb: number;
 }
 
-/** Silence-floor cutoff in dB below which SPL/Leq readouts display `—`. */
-export const SILENCE_FLOOR_DB = -39.9;
+const SILENCE_FLOOR_DB = -39.9;
 
 /** Returns true when a dB level is absent or at/below the silence floor. */
 export function isSilenceFloorDb(db: number): boolean {

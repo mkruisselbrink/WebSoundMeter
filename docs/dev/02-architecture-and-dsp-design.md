@@ -143,8 +143,8 @@ For each frequency bin $k$ at frame $t$, given complex spectra $M_t(k)$ and $R_t
 
 ## 4. Hybrid WebGL2 + 2D Canvas Chart Engine (`src/charts/` & `@foh/charts`)
 
-Each `<wsm-chart-panel>` (`src/charts/chart-panel.ts`) maps `SourceData[]` onto `@foh/charts`'s `<foh-chart-panel>`:
+Each `<wsm-chart-panel>` (`src/charts/wsm-chart-panel.ts`) maps `SourceData[]` onto `stagebus/charts`'s `<sbus-chart-panel>`:
 
 1. **`plot-types.ts` & `wsm-chart-adapter.ts`**: Plot type metadata, `SourceData`-to-NDC trace builders, Group Delay ($-\frac{d\phi}{d\omega}$) and Crest Factor ($\text{Peak}/\text{RMS}$) extractors, SPL history timelines, and RTA peak-hold state.
 2. **`wsm-chart-controls.ts`**: Plot-mode selector, fractional-octave smoothing dropdown, Y-span controls, RTA scale/peak-hold toggles, and SPL compliance span/trace selectors.
-3. **`@foh/charts` (`<foh-chart-panel>`)**: Zero-GC `Float32Array` WebGL2 trace renderer (`gl-trace-renderer.ts`) with per-bin coherence alpha and $\pm 180^\circ$ phase-wrap splitting, `WeakMap`-cached RTA bars, HiDPI 2D Canvas grids/legends/cursor HUD (`canvas-grid-painter.ts`, `canvas-overlays.ts`), and draggable EQ handles (`Shift`+drag / wheel for $Q$).
+3. **`stagebus/charts` (`<sbus-chart-panel>`)**: Zero-GC `Float32Array` WebGL2 trace renderer (`gl-trace-renderer.ts`) with per-bin coherence alpha and $\pm 180^\circ$ phase-wrap splitting, `WeakMap`-cached RTA bars, HiDPI 2D Canvas grids/legends/cursor HUD (`canvas-grid-painter.ts`, `canvas-overlays.ts`), and draggable EQ handles (`Shift`+drag / wheel for $Q$).

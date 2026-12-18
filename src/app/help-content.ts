@@ -10,14 +10,9 @@ import type { HelpResourceLink, HelpShortcutItem } from 'stagebus/ui/help-modal'
 /** Canonical GitHub repository URL for WebSoundMeter. */
 export const WSM_GITHUB_REPO_URL = 'https://github.com/mkruisselbrink/WebSoundMeter';
 
-/** GitHub issue tracker URL for reporting WebSoundMeter bugs and feature requests. */
-export const WSM_GITHUB_ISSUES_URL = `${WSM_GITHUB_REPO_URL}/issues`;
-
-/** Canonical URL to the WebSoundMeter user and controls guide. */
-export const WSM_USER_GUIDE_URL = `${WSM_GITHUB_REPO_URL}/blob/main/docs/user-guide.md`;
-
-/** Canonical URL to the WebSoundMeter tutorial index. */
-export const WSM_TUTORIALS_URL = `${WSM_GITHUB_REPO_URL}/blob/main/docs/tutorials/README.md`;
+const WSM_GITHUB_ISSUES_URL = `${WSM_GITHUB_REPO_URL}/issues`;
+const WSM_USER_GUIDE_URL = `${WSM_GITHUB_REPO_URL}/blob/main/docs/user-guide.md`;
+const WSM_TUTORIALS_URL = `${WSM_GITHUB_REPO_URL}/blob/main/docs/tutorials/README.md`;
 
 /** Brief overview copy displayed at the top of the Help dialog. */
 export const WSM_HELP_SUMMARY =

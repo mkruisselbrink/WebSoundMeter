@@ -1,6 +1,6 @@
 # 06. Real-Time Acoustic Feedback, Ringing & Multi-Channel Culprit Attribution Design
 
-> **Related Modules**: `src/dsp/feedback-phase-tracker.ts`, `src/dsp/feedback-discriminators.ts`, `src/dsp/feedback-detector.ts`, `src/dsp/mixer-watch-scanner.ts`, `src/dsp/feedback-culprit-resolver.ts`, `src/sources/mixer-patch-storage.ts`, `src/ui/mixer-watch-modal.ts`
+> **Related Modules**: `src/dsp/feedback-phase-tracker.ts`, `src/dsp/feedback-discriminators.ts`, `src/dsp/feedback-detector.ts`, `src/dsp/mixer-watch-scanner.ts`, `src/dsp/feedback-culprit-resolver.ts`, `src/persistence/mixer-patch-storage.ts`, `src/features/mixer-watch/wsm-mixer-watch-modal.ts`
 
 ---
 
@@ -74,7 +74,7 @@ Because PA feedback travels in a **closed loop** through the console (`Stage Mic
 ### 3.1 Dual-Device Capture & Named Patch Presets
 
 - **Primary or Separate USB Mixer Interface:** `AudioEngine` can tap up to `40` channels from the primary `HardwareAudioRouter` (`deviceMode = 'follow-main'`) **or** open an independent input-only `secondaryMixerRouter` (`33` taps at native `mixerSampleRate`, `deviceMode = 'separate-device'`). All console inputs + Mix Bus share the console's own crystal clock, while `FeedbackCulpritResolver` merges FOH mic rings and console rings in calibrated `Hz` (`±1/24 oct`).
-- **Named Patch Profiles (`src/sources/mixer-patch-storage.ts`):** Stored in `'web-sound-meter:mixer-patches:v1'`, pairing manual preset switching (`Save Preset`, `Update`, `Delete`) with automatic hardware affinity keyed by both `deviceId` and normalized `deviceLabel`.
+- **Named Patch Profiles (`src/persistence/mixer-patch-storage.ts`):** Stored in `'web-sound-meter:mixer-patches:v1'`, pairing manual preset switching (`Save Preset`, `Update`, `Delete`) with automatic hardware affinity keyed by both `deviceId` and normalized `deviceLabel`.
 
 ### 3.2 `MixerInputWatchScanner` & Pre-Fader Muted-Mic Guard
 

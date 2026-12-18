@@ -14,8 +14,7 @@ import type { RtaDisplayMode } from './chart-scene-adapter.js';
 import { PLOT_METADATA, type PlotType } from './plot-types.js';
 import { wsmChartHeaderCss } from './wsm-chart-panel.css.js';
 
-/** Preset coherence threshold values offered in the chart header selector. */
-export const COHERENCE_THRESHOLD_PRESETS: readonly number[] = [0.2, 0.35, 0.5, 0.7, 0.85, 0.95];
+const COHERENCE_THRESHOLD_PRESETS: readonly number[] = [0.2, 0.35, 0.5, 0.7, 0.85, 0.95];
 
 @customElement('wsm-chart-header')
 /**

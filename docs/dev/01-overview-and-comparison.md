@@ -12,7 +12,7 @@ Inspired by **Open Sound Meter (`osm/`)** and **Rational Acoustics Smaart**, `We
 
 ### 2.1 Unified `SourceData` & Interchangeable Sources
 
-Following Open Sound Meter's `Abstract::Data` / `Abstract::Source` architecture, every data producer in `WebSoundMeter` outputs a uniform `SourceData` structure backed by contiguous `Float32Array` buffers (`src/sources/source-data.ts`):
+Following Open Sound Meter's `Abstract::Data` / `Abstract::Source` architecture, every data producer in `WebSoundMeter` outputs a uniform `SourceData` structure backed by contiguous `Float32Array` buffers (`src/domain/sources/source-data.ts`):
 
 ```
 SourceData
@@ -36,7 +36,7 @@ SourceData
       └── referencePeakDb
 ```
 
-Because every chart reads `SourceData`, the sidebar (`src/sources/source-store.ts`) treats all of the following as interchangeable visual traces:
+Because every chart reads `SourceData`, `SourceStore` (`src/state/source-store.ts`) treats all of the following as interchangeable visual traces:
 
 1. **Live Measurements (`+ Meas`)**: One or more simultaneous dual-channel ($M / R$) analyzers running in a dedicated DSP Web Worker (`src/dsp/dsp.worker.ts`). Each Live Measurement has its own hardware $M / R$ channel routing (across 2 to 64+ channel interfaces) or its own Demo Simulator preset, independent delay/gain/calibration settings, and can feed live spatial averages (`Math Union`) or `Virtual Parametric EQ`.
 2. **Stored Traces (`StoredSource`)**: Frozen snapshots of any source's `SourceData`, complete with user notes, gain offset ($\text{dB}$), delay offset ($\text{ms}$), JSON import/export, and IndexedDB persistence.

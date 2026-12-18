@@ -1,6 +1,6 @@
 # 05. Live Show Mode & SPL / Rolling Leq History Design
 
-> **Related Modules**: `src/dsp/weighting-meters.ts`, `src/dsp/spl-history.ts`, `src/dsp/spl-ring-buffers.ts`, `src/dsp/spl-compliance.ts`, `src/dsp/spl-csv-export.ts`, `src/dsp/analyzer-pipeline.ts`, `src/charts/wsm-chart-adapter.ts`, `src/ui/show-sidebar-view.ts`
+> **Related Modules**: `src/dsp/weighting-meters.ts`, `src/dsp/spl-history.ts`, `src/dsp/spl-ring-buffers.ts`, `src/dsp/spl-compliance.ts`, `src/dsp/spl-csv-export.ts`, `src/dsp/analyzer-pipeline.ts`, `src/charts/chart-scene-adapter.ts`, `src/features/show/wsm-show-sidebar.ts`
 
 ---
 
@@ -53,7 +53,7 @@ Switching to **`Show` mode** applies four coordinated UI changes while keeping t
    - **Feedback Ring Log**: Chronological feed of active and latched rings across all live slots with one-click `[Notch EQ]` and `[Clear]` actions.
    - **Show Limits & Log Export**: Configurable Warning/Limit dB thresholds, elapsed show timer, `[Reset Show Log]`, and `[Export CSV]`.
 
-> **Non-Exclusive Access**: Even when in `Tuning` mode, `'spl-history'` remains selectable in any `<chart-panel>` Plot Type dropdown and `Feedback Watch` can be toggled on any `rta` or `magnitude` chart.
+> **Non-Exclusive Access**: Even when in `Tuning` mode, `'spl-history'` remains selectable in any `<wsm-chart-panel>` Plot Type dropdown and `Feedback Watch` can be toggled on any `rta` or `magnitude` chart.
 
 ---
 
@@ -95,7 +95,7 @@ To provide both **high-resolution short-term strip charts** (`1 min` / `5 min` v
 
 ---
 
-## 3. Data Structures & Pipeline Lifecycle (`src/dsp/spl-history.ts` & `src/sources/source-data.ts`)
+## 3. Data Structures & Pipeline Lifecycle (`src/dsp/spl-history.ts` & `src/domain/sources/source-data.ts`)
 
 ```ts
 export type SplHistoryWindowSec = 60 | 300 | 900 | 3600 | 14400;
@@ -167,7 +167,7 @@ export interface SplHistoryData {
 
 ### 4.1 `'spl-history'` Plot Type in `<wsm-chart-panel>`
 
-`'spl-history'` in `PlotType` (`src/charts/plot-types.ts`) renders the time-series level chart via `<foh-chart-panel>`:
+`'spl-history'` in `PlotType` (`src/charts/plot-types.ts`) renders the time-series level chart via `<wsm-chart-panel>`:
 
 - **Coordinate Mapping**:
   - Linear X-axis in relative time (`xUnit: 's'`, formatted as `-15m`, `-10m`, `-5m`, `0s` on major gridlines).
@@ -190,7 +190,7 @@ export interface SplHistoryData {
 
 ### 4.2 Crash-Resilient Show Log Persistence & CSV Export
 
-1. **Batched IndexedDB Checkpointing (`src/sources/session-storage.ts`)**:
+1. **Batched IndexedDB Checkpointing (`src/persistence/session-storage.ts`)**:
    - Persists show logs in the `spl-show-logs` object store of `web-sound-meter-db` (`v3`).
    - Every **10 seconds** during unpaused measurement, all active slots' 1 Hz energy ring buffers (`up to MAX_LIVE_SLOTS = 8`, `~2.7 MB` total linear energy data) are written in a **single batched IndexedDB `readwrite` transaction**.
    - If the engineer accidentally refreshes the browser tab mid-show (and within 30 minutes of the last checkpoint), `SplHistoryTracker` hydrates the prior 1 Hz energy buckets so rolling $L_{\text{Aeq,15m}}$ and $L_{\text{Aeq,60m}}$ continue seamlessly without losing show history.

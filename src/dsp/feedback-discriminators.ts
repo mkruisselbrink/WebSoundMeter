@@ -176,7 +176,7 @@ export function computeWindowAwareMinQ(
  * main lobe/skirts (`gL..gR`) and flooring against guard-excluded broadband program activity
  * (`80 Hz – 8 kHz`) so quiet inter-harmonic gaps in speech/solo instruments never inflate prominence.
  */
-export function computeGuardExcludedBackground(
+function computeGuardExcludedBackground(
   k: number,
   octaveBgVal: number,
   prefixPower: Float64Array,
@@ -222,7 +222,7 @@ export function computeGuardExcludedBackground(
 }
 
 /** Walks outward from `centerBin` to locate the -3 dB half-power crossing frequency in Hz. */
-export function findHalfPowerCrossingHz(
+function findHalfPowerCrossingHz(
   module: Float32Array,
   centerBin: number,
   direction: -1 | 1,
@@ -264,7 +264,7 @@ export function findHalfPowerCrossingHz(
  * musical harmonic series—either as the fundamental (with overtones `2f0..4f0`) or as the
  * `n`-th overtone (`n = 2..6`, catching vocal formants on 3rd–6th harmonics).
  */
-export function detectHarmonicStructure(
+function detectHarmonicStructure(
   module: Float32Array,
   promDbScratch: Float32Array,
   binIndex: number,

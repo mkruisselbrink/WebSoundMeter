@@ -5,7 +5,7 @@
  * Local Browser Session & Acoustic Library Persistence (`IndexedDB` v3) backed by `stagebus/state`.
  */
 
-import { IdbRepository, type StoragePersistenceError } from 'stagebus/state';
+import { IdbRepository } from 'stagebus/state';
 import type { EqualizerSourceConfig } from '../domain/sources/eq-source.js';
 import type { SerializedSourceData, SourceData } from '../domain/sources/source-data.js';
 import { deserializeSourceData, serializeSourceData } from '../domain/sources/source-data.js';
@@ -25,16 +25,11 @@ export interface StoredCalibrationFile {
 export const DB_NAME = 'web-sound-meter-db';
 /** Current IndexedDB schema version for `DB_NAME`. */
 export const DB_VERSION = 3;
-/** Object store name for captured and imported frequency-domain traces. */
-export const STORE_TRACES = 'stored-traces';
-/** Object store name for Virtual EQ source configurations. */
-export const STORE_EQ_SOURCES = 'eq-sources';
-/** Object store name for Math Union source configurations. */
-export const STORE_UNION_SOURCES = 'union-sources';
-/** Object store name for uploaded microphone calibration files. */
-export const STORE_CALIBRATIONS = 'calibration-curves';
-/** Object store name for logged SPL show history checkpoints. */
-export const STORE_SPL_SHOW_LOGS = 'spl-show-logs';
+const STORE_TRACES = 'stored-traces';
+const STORE_EQ_SOURCES = 'eq-sources';
+const STORE_UNION_SOURCES = 'union-sources';
+const STORE_CALIBRATIONS = 'calibration-curves';
+const STORE_SPL_SHOW_LOGS = 'spl-show-logs';
 
 /** Tuple of all IndexedDB object store names managed by `session-storage.ts`. */
 export const ALL_STORES = [
@@ -45,24 +40,13 @@ export const ALL_STORES = [
   STORE_SPL_SHOW_LOGS,
 ] as const;
 
-let storageErrorHandler: ((error: StoragePersistenceError) => void) | null = null;
-
-/** Registers an optional callback invoked when IndexedDB persistence or quota errors occur. */
-export function setStorageErrorHandler(
-  handler: ((error: StoragePersistenceError) => void) | null,
-): void {
-  storageErrorHandler = handler;
-}
-
 const wsmIdbRepo = new IdbRepository({
   dbName: DB_NAME,
   dbVersion: DB_VERSION,
   storeNames: ALL_STORES,
   fallbackMode: 'noop',
   onError: (err) => {
-    if (storageErrorHandler) {
-      storageErrorHandler(err);
-    } else if (err.isQuotaExceeded) {
+    if (err.isQuotaExceeded) {
       console.warn('[WebSoundMeter] IndexedDB storage quota exceeded:', err.message);
     }
   },
