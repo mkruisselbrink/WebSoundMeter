@@ -137,10 +137,14 @@ export class EqDragAutosaveCoordinator {
     }
   }
 
+  cancel(): void {
+    this.autosave.cancel();
+    this.pendingDraggedEq = null;
+  }
+
   cancelIfMatches(eqId: string): void {
     if (this.pendingDraggedEq?.id === eqId) {
-      this.autosave.cancel();
-      this.pendingDraggedEq = null;
+      this.cancel();
     }
   }
 

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EqualizerSourceConfig } from '../domain/sources/eq-source.js';
 import type { SourceData } from '../domain/sources/source-data.js';
 import {
@@ -82,6 +82,9 @@ function createMemoryPersistence(): {
 }
 
 describe('SourceStore', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it('preserves per-slot live measurement visibility across incoming DSP frames and supports multiple simultaneous live sources', () => {
     const { adapter } = createMemoryPersistence();
     const store = new SourceStore(adapter);
@@ -328,5 +331,37 @@ describe('SourceStore', () => {
     expect(gtrEq.name).toBe('Notch — Acoustic Gtr (Ch 3)');
     expect(gtrEq.culpritKey).toBe('mixer-ch-2');
     expect(gtrEq.targetSourceId).toBe('live-measurement');
+  });
+
+  it('cancels pending 150ms debounced EQ drag autosave on undo so stale drag does not overwrite persistence', () => {
+    vi.useFakeTimers();
+    const { adapter, savedEq } = createMemoryPersistence();
+    const store = new SourceStore(adapter);
+    store.setLiveFrame(createMockLiveFrame());
+
+    const eq = store.addVirtualEqSource();
+    const originalFreq = eq.bands[1].frequency;
+    const originalGainDb = eq.bands[1].gainDb;
+    store.setSelectedSourceId(eq.id);
+
+    // Leading-edge drag persists immediately and arms the 150ms debounce window;
+    // a follow-up drag within 150ms queues pendingDraggedEq for the trailing timer.
+    store.dragActiveEqBand(1, 250, -4.5);
+    vi.advanceTimersByTime(50);
+    store.dragActiveEqBand(1, 340, -7.5);
+    expect(store.getEqSources()[0].bands[1].frequency).toBe(340);
+    expect(store.getEqSources()[0].bands[1].gainDb).toBe(-7.5);
+
+    // Undo within the 150ms window reverts the EQ and persists the undone state;
+    // advancing past 150ms must NOT allow the stale drag timer to overwrite saveEq.
+    expect(store.undo()).toBe(true);
+    expect(store.getEqSources()[0].bands[1].frequency).toBe(originalFreq);
+    expect(store.getEqSources()[0].bands[1].gainDb).toBe(originalGainDb);
+    expect(savedEq.get(eq.id)?.bands[1].frequency).toBe(originalFreq);
+    expect(savedEq.get(eq.id)?.bands[1].gainDb).toBe(originalGainDb);
+
+    vi.advanceTimersByTime(200);
+    expect(savedEq.get(eq.id)?.bands[1].frequency).toBe(originalFreq);
+    expect(savedEq.get(eq.id)?.bands[1].gainDb).toBe(originalGainDb);
   });
 });

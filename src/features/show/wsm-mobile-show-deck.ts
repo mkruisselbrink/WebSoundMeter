@@ -11,6 +11,7 @@ import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import '../../charts/wsm-chart-column.js';
+import { resolveEqDspConfig } from '../../domain/sources/eq-source.js';
 import {
   evaluateShowComplianceSummary,
   isSilenceFloorDb,
@@ -316,7 +317,7 @@ export class WsmMobileShowDeck extends LitElement {
                     .plotTypes=${[activeChartPlotType]}
                     .sources=${chartSources}
                     .extraFeedbackTracks=${sources.getMixerOnlyFeedbackTracks()}
-                    .eqBands=${activeEq ? activeEq.bands : null}
+                    .eqBands=${activeEq && !resolveEqDspConfig(activeEq).muted ? activeEq.bands : null}
                     .splAlertThresholds=${workspace.splAlertThresholds}
                     @chart-plot-type-change=${(
                       e: CustomEvent<{ idx: number; plotType: PlotType }>,

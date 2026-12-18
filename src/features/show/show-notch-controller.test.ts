@@ -95,14 +95,85 @@ describe('ShowNotchController', () => {
     expect(ctrl.lastNotchConfirmation).toBeNull();
   });
 
-  it('clears pending reset timer on hostDisconnected', () => {
+  it('clears pending reset timer and disarms resetLogArmed on hostDisconnected', () => {
     vi.useFakeTimers();
     const host = makeHost();
     const ctrl = new ShowNotchController(host);
     ctrl.armOrConfirmResetLog(() => {});
     expect(ctrl.resetLogArmed).toBe(true);
     ctrl.hostDisconnected();
+    expect(ctrl.resetLogArmed).toBe(false);
     vi.advanceTimersByTime(4000);
-    expect(ctrl.resetLogArmed).toBe(true);
+    expect(ctrl.resetLogArmed).toBe(false);
+  });
+
+  it('resolves clamped <20 Hz and >20 kHz notch bands to their actual gain and Q instead of fallback defaults', () => {
+    const host = makeHost();
+    const ctrl = new ShowNotchController(host);
+    const subTrack: DetectedFeedbackTrack = {
+      id: 'ring-sub',
+      slotId: 'live-1',
+      slotName: 'Sub',
+      slotColor: '#38bdf8',
+      frequencyHz: 12,
+      isoBandHz: 20,
+      isoBandLabel: '20 Hz',
+      musicalNote: 'G-1',
+      peakLevelDb: -8,
+      prominenceDb: 16,
+      estimatedQ: 16,
+      durationMs: 600,
+      firstDetectedAt: '12:00:00',
+      latchRemainingRatio: 1,
+      state: 'feedback',
+    };
+    const subEq: EqualizerSourceConfig = {
+      id: 'eq-sub',
+      name: 'Show EQ Sub',
+      color: '#10b981',
+      visible: true,
+      targetSourceId: 'live-1',
+      bands: [{ enabled: true, type: 'peaking', frequency: 20, gainDb: -12, q: 16 }],
+      createdAt: '2026-01-01T00:00:00Z',
+    };
+
+    ctrl.applyFeedbackNotch(
+      {
+        applyFeedbackNotchToEq: () => 'eq-sub',
+        getEqSources: () => [subEq],
+      },
+      null,
+      subTrack,
+    );
+    expect(ctrl.lastNotchConfirmation).toEqual({
+      eqId: 'eq-sub',
+      summary: 'Notch EQ: 20 Hz · -12 dB · Q 16',
+    });
+
+    const ultrasonicTrack: DetectedFeedbackTrack = {
+      ...subTrack,
+      id: 'ring-hf',
+      frequencyHz: 22000,
+      isoBandHz: 20000,
+      isoBandLabel: '20 kHz',
+    };
+    const hfEq: EqualizerSourceConfig = {
+      ...subEq,
+      id: 'eq-hf',
+      bands: [{ enabled: true, type: 'peaking', frequency: 20000, gainDb: -9, q: 14 }],
+    };
+
+    ctrl.applyFeedbackNotch(
+      {
+        applyFeedbackNotchToEq: () => 'eq-hf',
+        getEqSources: () => [hfEq],
+      },
+      null,
+      ultrasonicTrack,
+    );
+    expect(ctrl.lastNotchConfirmation).toEqual({
+      eqId: 'eq-hf',
+      summary: 'Notch EQ: 20.00 kHz · -9 dB · Q 14',
+    });
   });
 });

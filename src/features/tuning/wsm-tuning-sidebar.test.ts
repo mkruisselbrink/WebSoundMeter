@@ -17,6 +17,7 @@ import { WsmTuningSidebar } from './wsm-tuning-sidebar.js';
 
 describe('WsmTuningSidebar & Inspector Elements', () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     document.body.innerHTML = '';
   });
 
@@ -142,5 +143,117 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
     ).click();
     await sidebar.updateComplete;
     expect(sidebar.shadowRoot!.querySelector('wsm-union-inspector')).not.toBeNull();
+  });
+
+  it('scrolls the newly added eq-band-N card into view after adding an EQ band through WsmTuningSidebar', async () => {
+    const slot = createDefaultLiveSlot();
+    const sources = new SourceStore({ loadAll: async () => [], save: () => {}, remove: () => {} });
+    sources.setLiveFrames([createSkeletonLiveFrame(slot)]);
+
+    const workspace: WorkspaceLayoutTarget = {
+      workspaceMode: 'tuning',
+      layoutPreset: 'pa-triple',
+      audioInputMode: 'simulator',
+      splWeighting: 'A',
+      splTime: 'Fast',
+      splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
+      tuningAdvancedOpen: false,
+      setSplWeighting: vi.fn(),
+      setSplTime: vi.fn(),
+      updateSplThresholds: vi.fn(),
+      setTuningAdvancedOpen: vi.fn(),
+      subscribe: () => () => {},
+    };
+
+    const audio = {
+      engine: {
+        getLiveSlots: () => [slot],
+        getLiveSlot: () => slot,
+      } as unknown as AudioEngine,
+      calibrationMgr: { getAll: () => [] },
+      availableChannels: 2,
+      globalReferenceChannel: 1,
+      isHardwareDisconnected: false,
+      addLiveSlot: vi.fn(),
+      removeLiveSlot: vi.fn(),
+      toggleSourceVisibility: vi.fn(),
+      updateLiveSlotMeta: vi.fn(),
+      updateMeasurementConfig: vi.fn(),
+      findAndApplyDelay: vi.fn(),
+      resetAveraging: vi.fn(),
+      selectCalibration: vi.fn(),
+      deleteCalibration: vi.fn(),
+      uploadCalibrationFile: vi.fn(),
+      persistState: vi.fn(),
+      subscribe: () => () => {},
+    } as unknown as AudioSessionTarget;
+
+    const mixerWatch: MixerWatchTarget = {
+      modalOpen: false,
+      config: createDefaultMixerWatchSessionConfig(),
+      library: { version: 1, profiles: [], deviceAffinity: {} },
+      enabledChannelCount: 0,
+      draftPresetName: '',
+      openModal: vi.fn(),
+      closeModal: vi.fn(),
+      setDraftPresetName: vi.fn(),
+      saveNewPreset: vi.fn(),
+      updateActivePreset: vi.fn(),
+      deleteActivePreset: vi.fn(),
+      selectPreset: vi.fn(),
+      selectMixerDevice: vi.fn(),
+      updateConfig: vi.fn(),
+      updatePatch: vi.fn(),
+      subscribe: () => () => {},
+    };
+
+    const sidebar = new WsmTuningSidebar();
+    sidebar.audio = audio;
+    sidebar.workspace = workspace;
+    sidebar.sources = sources;
+    sidebar.mixerWatch = mixerWatch;
+    document.body.appendChild(sidebar);
+    await sidebar.updateComplete;
+
+    (sidebar.shadowRoot!.querySelector('[data-testid="btn-add-eq"]') as HTMLButtonElement).click();
+    await sidebar.updateComplete;
+
+    const eqInsp = sidebar.shadowRoot!.querySelector('wsm-eq-inspector') as HTMLElement & {
+      updateComplete: Promise<boolean>;
+    };
+    await eqInsp.updateComplete;
+    const editor = eqInsp.shadowRoot!.querySelector('sbus-dsp-chain-editor') as HTMLElement & {
+      updateComplete: Promise<boolean>;
+    };
+    await editor.updateComplete;
+
+    const initialCards = editor.shadowRoot!.querySelectorAll('[data-testid^="eq-band-"]');
+    const initialCount = initialCards.length;
+    expect(initialCount).toBeGreaterThan(0);
+
+    const scrolledTargets: (string | null)[] = [];
+    const origScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
+      this: HTMLElement,
+      arg?: boolean | ScrollIntoViewOptions,
+    ) {
+      scrolledTargets.push(this.getAttribute('data-testid'));
+      if (typeof origScrollIntoView === 'function') {
+        origScrollIntoView.call(this, arg);
+      }
+    });
+
+    (
+      editor.shadowRoot!.querySelector('[data-testid="btn-add-eq-band"]') as HTMLButtonElement
+    ).click();
+
+    await sidebar.updateComplete;
+    await eqInsp.updateComplete;
+    await editor.updateComplete;
+    await Promise.resolve();
+
+    const updatedCards = editor.shadowRoot!.querySelectorAll('[data-testid^="eq-band-"]');
+    expect(updatedCards).toHaveLength(initialCount + 1);
+    expect(scrolledTargets).toEqual([`eq-band-${initialCount}`]);
   });
 });

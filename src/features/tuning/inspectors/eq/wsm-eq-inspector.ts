@@ -14,7 +14,7 @@ import type {
 } from 'stagebus/audio-ui/dsp-chain-editor';
 import type { BiquadSpec, ParametricEqBand } from 'stagebus/dsp';
 import { sbusControlsCss, sbusPanelsCss, sbusTokensCss } from 'stagebus/ui/styles';
-import { LitElement, css, html, nothing } from 'lit';
+import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import {
   type EqualizerSourceConfig,
@@ -127,16 +127,24 @@ export class WsmEqInspector extends LitElement {
   @property({ attribute: false })
   public handlers: EqInspectorHandlers | null = null;
 
-  private scrollLastEqBandIntoView(): void {
-    void this.updateComplete.then(async () => {
-      const editor = this.renderRoot.querySelector('sbus-dsp-chain-editor') as
-        (HTMLElement & { updateComplete: Promise<boolean> }) | null;
-      if (!editor) return;
-      await editor.updateComplete;
-      const cards = editor.shadowRoot?.querySelectorAll('[data-testid^="eq-band-"]');
-      const last = cards?.[cards.length - 1] as HTMLElement | undefined;
-      last?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-    });
+  private pendingScrollToLastBand = false;
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    if (this.pendingScrollToLastBand && changed.has('eq')) {
+      this.pendingScrollToLastBand = false;
+      void this.scrollLastEqBandIntoView();
+    }
+  }
+
+  private async scrollLastEqBandIntoView(): Promise<void> {
+    const editor = this.renderRoot.querySelector('sbus-dsp-chain-editor') as
+      (HTMLElement & { updateComplete: Promise<boolean> }) | null;
+    if (!editor) return;
+    await editor.updateComplete;
+    const cards = editor.shadowRoot?.querySelectorAll('[data-testid^="eq-band-"]');
+    const last = cards?.[cards.length - 1] as HTMLElement | undefined;
+    last?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
   }
 
   protected render() {
@@ -304,10 +312,10 @@ export class WsmEqInspector extends LitElement {
               gainDb: 0,
               q: 2.0,
             };
+            this.pendingScrollToLastBand = true;
             handlers.onUpdateEqDsp(eq.id, {
               eqBands: [...dsp.eqBands, nextBand],
             });
-            this.scrollLastEqBandIntoView();
             handlers.onAfterAddBand?.();
           }}
           @eq-band-remove=${(e: CustomEvent<EqBandRemoveEventDetail>) => {

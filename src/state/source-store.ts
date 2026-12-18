@@ -107,6 +107,7 @@ export class SourceStore {
   undo(): boolean {
     const prev = this.authoredStore.state;
     if (!this.authoredStore.undo()) return false;
+    this.eqDragAutosave.cancel();
     syncAuthoredDiffToPersistence(this.persistence, prev, this.authoredStore.state);
     this.ensureValidSelectedSourceId();
     this.notify('authored');
@@ -116,6 +117,7 @@ export class SourceStore {
   redo(): boolean {
     const prev = this.authoredStore.state;
     if (!this.authoredStore.redo()) return false;
+    this.eqDragAutosave.cancel();
     syncAuthoredDiffToPersistence(this.persistence, prev, this.authoredStore.state);
     this.ensureValidSelectedSourceId();
     this.notify('authored');
@@ -145,6 +147,9 @@ export class SourceStore {
 
     let changed = false;
     if (loadedStored.length > 0 || loadedEq.length > 0 || loadedUnion.length > 0) {
+      if (loadedEq.length > 0) {
+        this.eqDragAutosave.cancel();
+      }
       this.authoredStore.replace(
         {
           storedSources: loadedStored.length > 0 ? loadedStored : this.storedSources,
@@ -261,6 +266,7 @@ export class SourceStore {
   }
 
   applyFeedbackNotchToEq(track: DetectedFeedbackTrack): string {
+    this.eqDragAutosave.cancel();
     let appliedId = '';
     const fallbackLiveId = this.getActiveLiveSourceId();
     this.authoredStore.update((s) => {
@@ -364,6 +370,7 @@ export class SourceStore {
       this.notify('live');
       return;
     }
+    this.eqDragAutosave.cancelIfMatches(id);
     this.authoredStore.update((s) => toggleAuthoredVisibility(s, id, visible, this.persistence));
     this.notify('authored');
   }
@@ -395,6 +402,7 @@ export class SourceStore {
   }
 
   autoFlattenRoomModesWithEq(eqId: string): void {
+    this.eqDragAutosave.cancel();
     const allSources = this.getAllSources();
     this.authoredStore.update((s) => ({
       ...s,
@@ -404,6 +412,7 @@ export class SourceStore {
   }
 
   setEqTargetSource(eqId: string, targetSourceId: string | null): void {
+    this.eqDragAutosave.cancelIfMatches(eqId);
     this.authoredStore.update((s) => ({
       ...s,
       eqSources: updateInList(
@@ -417,6 +426,7 @@ export class SourceStore {
   }
 
   renameEqSource(eqId: string, name: string): void {
+    this.eqDragAutosave.cancelIfMatches(eqId);
     this.authoredStore.update(
       (s) => ({
         ...s,
@@ -433,6 +443,7 @@ export class SourceStore {
   }
 
   updateEqDsp(eqId: string, patch: SourceDspPatch, txKey?: string): void {
+    this.eqDragAutosave.cancel();
     this.authoredStore.update(
       (s) => ({
         ...s,
@@ -444,6 +455,7 @@ export class SourceStore {
   }
 
   updateEqBand(eqId: string, bandIdx: number, partial: Partial<BiquadSpec>, txKey?: string): void {
+    this.eqDragAutosave.cancel();
     this.authoredStore.update(
       (s) => ({
         ...s,

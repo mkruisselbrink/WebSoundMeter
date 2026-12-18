@@ -40,6 +40,7 @@ export class ShowNotchController implements ReactiveController {
 
   public hostDisconnected(): void {
     this.clearResetArmTimer();
+    this.resetLogArmed = false;
   }
 
   private clearResetArmTimer(): void {
@@ -78,10 +79,11 @@ export class ShowNotchController implements ReactiveController {
     const eqId = sources.applyFeedbackNotchToEq(track);
     audio?.persistState('none');
     const eq = sources.getEqSources().find((e) => e.id === eqId);
+    const clampedFreqHz = Math.max(20, Math.min(20000, Math.round(track.frequencyHz)));
     const matchingBand = eq?.bands.find(
-      (b) => Math.abs(b.frequency - track.frequencyHz) / Math.max(1, track.frequencyHz) < 0.05,
+      (b) => Math.abs(b.frequency - clampedFreqHz) / Math.max(1, clampedFreqHz) < 0.05,
     );
-    const freqLabel = formatFrequencyHzOrKhz(track.frequencyHz);
+    const freqLabel = formatFrequencyHzOrKhz(matchingBand?.frequency ?? clampedFreqHz);
     const cutDb = matchingBand?.gainDb ?? -6;
     const qVal = matchingBand?.q ?? 24;
     this.lastNotchConfirmation = {
