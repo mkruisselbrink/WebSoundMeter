@@ -7,7 +7,7 @@
 
 import type { PopoverParentRootLike } from 'stagebus/ui/popover';
 import { downloadTextFile, slugifyFilename } from 'stagebus/utils';
-import type { TemplateResult } from 'lit';
+import { html, type TemplateResult } from 'lit';
 import { exportSourceDataToFrd, type SourceData } from '../../../domain/sources/source-data.js';
 import type {
   AudioSessionTarget,
@@ -15,7 +15,7 @@ import type {
   WorkspaceLayoutTarget,
 } from '../../../shared-ui/controller-contracts.js';
 import { isLiveSourceId, type SourceStore } from '../../../state/source-store.js';
-import { renderEqInspector } from './eq-source-inspector.js';
+import type { EqInspectorHandlers } from './eq/wsm-eq-inspector.js';
 import { renderLiveMeasurementInspector } from './live-measurement-inspector.js';
 import { renderStoredInspector } from './stored-source-inspector.js';
 import { renderUnionInspector } from './union-source-inspector.js';
@@ -106,7 +106,7 @@ export function renderSourceInspector(params: RenderSourceInspectorParams): Temp
 
   const eq = sources.getEqSources().find((s) => s.id === selectedId);
   if (eq) {
-    return renderEqInspector(eq, allSources, {
+    const eqHandlers: EqInspectorHandlers = {
       onRename: (eqId, name) => sources.renameEqSource(eqId, name),
       onExportFrd: (eqId) => exportSourceFrd(allSources.find((s) => s.id === eqId)),
       onAutoFlatten: (eqId) => sources.autoFlattenRoomModesWithEq(eqId),
@@ -119,7 +119,14 @@ export function renderSourceInspector(params: RenderSourceInspectorParams): Temp
         sources.deleteEqSource(eqId);
         audio.persistState('replace');
       },
-    });
+    };
+    return html`
+      <wsm-eq-inspector
+        .eq=${eq}
+        .allSources=${allSources}
+        .handlers=${eqHandlers}
+      ></wsm-eq-inspector>
+    `;
   }
 
   const union = sources.getUnionSources().find((s) => s.id === selectedId);

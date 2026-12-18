@@ -26,10 +26,7 @@ import type { BroadbandLevelsSnapshot, WeightingCurve } from '../../../dsp/weigh
 import type { StoredCalibrationFile } from '../../../persistence/session-storage.js';
 import { type WsmSplCalibratorPopover } from '../../../shared-ui/wsm-spl-calibrator-popover.js';
 import '../../../shared-ui/wsm-spl-calibrator-popover.js';
-import {
-  renderAdvancedMeasurementSettings,
-  renderCalibrationSelectorSection,
-} from './calibration-inspector-section.js';
+import { renderCalibrationSelectorSection } from './calibration-inspector-section.js';
 
 /** Callback handlers and live telemetry state for the Live Measurement inspector. */
 export interface LiveMeasurementInspectorHandlers {
@@ -525,16 +522,23 @@ export function renderLiveMeasurementInspector(
 
         ${
           showAdvanced
-            ? renderAdvancedMeasurementSettings({
-                cfg,
-                slot,
-                inputMode,
-                channelOptions,
-                globalRefLabel,
-                onUpdateSlotMeta: handlers.onUpdateSlotMeta,
-                onUpdateConfig: handlers.onUpdateConfig,
-                onCalibrationUpload: handlers.onCalibrationUpload,
-              })
+            ? html`
+                <wsm-advanced-settings
+                  .cfg=${cfg}
+                  .liveSlot=${slot}
+                  input-mode=${inputMode}
+                  .channelOptions=${channelOptions}
+                  global-ref-label=${globalRefLabel}
+                  @update-slot-meta=${(
+                    e: CustomEvent<{
+                      partial: Partial<Pick<LiveMeasurementSlotConfig, 'referenceChannel'>>;
+                    }>,
+                  ) => handlers.onUpdateSlotMeta?.(e.detail.partial)}
+                  @update-measurement-config=${(
+                    e: CustomEvent<{ partial: Partial<MeasurementPipelineConfig> }>,
+                  ) => handlers.onUpdateConfig(e.detail.partial)}
+                ></wsm-advanced-settings>
+              `
             : nothing
         }
       </div>

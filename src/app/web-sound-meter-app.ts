@@ -8,7 +8,6 @@
  */
 
 import { observeServiceWorkerUpdate, observeWindowControlsOverlay } from 'stagebus/pwa/client';
-import 'stagebus/define/sbus-help-modal';
 import { ShellWindowController, StoreSubscriptionController } from 'stagebus/ui/controllers';
 import { hasOpenPopover } from 'stagebus/ui/popover';
 import { LitElement, html } from 'lit';
@@ -37,11 +36,9 @@ import {
   WSM_HELP_SUMMARY,
 } from './help-content.js';
 import { dispatchAppKeydown } from './keyboard-shortcuts.js';
+import { lazyElement } from './lazy-element.js';
 import '../features/topbar/wsm-topbar.js';
 import { parseUrlViewState, syncBrowserUrlState } from './url-state.js';
-import '../features/mixer-watch/wsm-mixer-watch-modal.js';
-import '../features/show/wsm-mobile-show-deck.js';
-import '../features/show/wsm-show-sidebar.js';
 import '../features/tuning/wsm-tuning-sidebar.js';
 import type { WsmTuningSidebar } from '../features/tuning/wsm-tuning-sidebar.js';
 
@@ -65,6 +62,9 @@ export class WebSoundMeterApp extends LitElement {
 
   @state()
   private helpModalOpen = false;
+
+  private idlePrefetchId: number | null = null;
+  private idlePrefetchUsesIdleCallback = false;
 
   private readonly shellWindow = new ShellWindowController(this, {
     mediaQuery: '(max-width: 679px)',
@@ -93,8 +93,70 @@ export class WebSoundMeterApp extends LitElement {
     syncBrowserUrlState(this.getUrlViewState(), 'replace');
   }
 
+  protected firstUpdated(): void {
+    if (typeof window === 'undefined') return;
+    const prefetch = () => {
+      this.idlePrefetchId = null;
+      void lazyElement('wsm-show-sidebar', () => import('../features/show/wsm-show-sidebar.js'));
+      void lazyElement(
+        'wsm-mobile-show-deck',
+        () => import('../features/show/wsm-mobile-show-deck.js'),
+      );
+      void lazyElement(
+        'wsm-mixer-watch-modal',
+        () => import('../features/mixer-watch/wsm-mixer-watch-modal.js'),
+      );
+      void lazyElement(
+        'wsm-eq-inspector',
+        () => import('../features/tuning/inspectors/eq/wsm-eq-inspector.js'),
+      );
+      void lazyElement(
+        'wsm-advanced-settings',
+        () => import('../features/tuning/inspectors/calibration/wsm-advanced-settings.js'),
+      );
+      void lazyElement('sbus-help-modal', () => import('stagebus/define/sbus-help-modal'));
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      this.idlePrefetchUsesIdleCallback = true;
+      this.idlePrefetchId = window.requestIdleCallback(prefetch, { timeout: 2000 });
+    } else {
+      this.idlePrefetchUsesIdleCallback = false;
+      this.idlePrefetchId = window.setTimeout(prefetch, 1500);
+    }
+  }
+
+  protected willUpdate(): void {
+    if (this.workspace.workspaceMode === 'show') {
+      const isMobileShow = this.shellWindow.mediaMatches;
+      void lazyElement(
+        isMobileShow ? 'wsm-mobile-show-deck' : 'wsm-show-sidebar',
+        isMobileShow
+          ? () => import('../features/show/wsm-mobile-show-deck.js')
+          : () => import('../features/show/wsm-show-sidebar.js'),
+      );
+    }
+    if (this.mixerWatch.modalOpen) {
+      void lazyElement(
+        'wsm-mixer-watch-modal',
+        () => import('../features/mixer-watch/wsm-mixer-watch-modal.js'),
+      );
+    }
+    if (this.helpModalOpen) {
+      void lazyElement('sbus-help-modal', () => import('stagebus/define/sbus-help-modal'));
+    }
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    if (this.idlePrefetchId !== null && typeof window !== 'undefined') {
+      if (this.idlePrefetchUsesIdleCallback && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(this.idlePrefetchId);
+      } else {
+        window.clearTimeout(this.idlePrefetchId);
+      }
+      this.idlePrefetchId = null;
+    }
     this.audio.disconnect();
   }
 

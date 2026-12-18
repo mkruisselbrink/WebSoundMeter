@@ -15,6 +15,7 @@ import type {
   MixerWatchTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
+import { lazyElement } from '../../shared-ui/lazy-element.js';
 import { wsmRingLogCss } from '../../shared-ui/ring-log.css.js';
 import {
   isLiveSourceId,
@@ -322,6 +323,17 @@ export class WsmTuningSidebar extends LitElement {
     this.workspaceSub.setSource(this.workspace);
     this.mixerSub.setSource(this.mixerWatch);
     this.sourcesSub.setSource(this.sources);
+
+    const selectedId = this.sources?.getSelectedSourceId();
+    if (selectedId && this.sources?.getEqSources().some((e) => e.id === selectedId)) {
+      void lazyElement('wsm-eq-inspector', () => import('./inspectors/eq/wsm-eq-inspector.js'));
+    }
+    if (this.showAdvanced) {
+      void lazyElement(
+        'wsm-advanced-settings',
+        () => import('./inspectors/calibration/wsm-advanced-settings.js'),
+      );
+    }
   }
 
   protected render() {
@@ -340,17 +352,6 @@ export class WsmTuningSidebar extends LitElement {
       showAdvanced: this.showAdvanced,
       onToggleAdvanced: () => {
         this.showAdvanced = !this.showAdvanced;
-      },
-      onAfterAddEqBand: () => {
-        void this.updateComplete.then(async () => {
-          const editor = this.renderRoot.querySelector('sbus-dsp-chain-editor') as
-            (HTMLElement & { updateComplete: Promise<boolean> }) | null;
-          if (!editor) return;
-          await editor.updateComplete;
-          const cards = editor.shadowRoot?.querySelectorAll('[data-testid^="eq-band-"]');
-          const last = cards?.[cards.length - 1] as HTMLElement | undefined;
-          last?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-        });
       },
       onFrdExported: (filename) => {
         this.showFrdExportNotice(filename);
