@@ -341,7 +341,7 @@ export async function runLiveShowJourneys(ctx: WsmCujRunContext): Promise<void> 
         ?.shadowRoot?.querySelector('wsm-mobile-show-deck');
       const col = deck?.shadowRoot?.querySelector('wsm-chart-column') as
         (HTMLElement & { eqBands?: unknown[] | null }) | null;
-      return col?.eqBands ?? 'missing-col';
+      return col ? col.eqBands : 'missing-col';
     });
     expect(mutedMobileEq).toBeNull();
   }, 'mobile');
