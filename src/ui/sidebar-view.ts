@@ -12,8 +12,8 @@ import type {
 } from 'stagebus/ui/entity-tree';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
+import '../shared-ui/wsm-ring-log-card.js';
 import type { SourceData } from '../sources/source-data.js';
-import { renderFeedbackRingLogCard } from './show-sidebar-view.js';
 
 /** Props and callbacks for rendering the Tuning mode sidebar. */
 export interface SidebarViewProps {
@@ -194,11 +194,15 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
         (props.showTuningRingLog || (props.feedbackRingLog?.length ?? 0) > 0) &&
         props.onApplyFeedbackNotch &&
         props.onClearFeedbackRingLog
-          ? renderFeedbackRingLogCard({
-              feedbackRingLog: props.feedbackRingLog ?? [],
-              onApplyFeedbackNotch: props.onApplyFeedbackNotch,
-              onClearFeedbackRingLog: props.onClearFeedbackRingLog,
-            })
+          ? html`
+              <wsm-ring-log-card
+                .feedbackRingLog=${props.feedbackRingLog ?? []}
+                .canViewEqInTuning=${false}
+                @apply-feedback-notch=${(e: CustomEvent<{ track: DetectedFeedbackTrack }>) =>
+                  props.onApplyFeedbackNotch?.(e.detail.track)}
+                @clear-ring-log=${() => props.onClearFeedbackRingLog?.()}
+              ></wsm-ring-log-card>
+            `
           : nothing
       }
     </aside>

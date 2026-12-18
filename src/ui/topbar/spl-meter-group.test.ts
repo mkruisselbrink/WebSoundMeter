@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
+import { evaluateMonitoredMetricDb } from '../../domain/spl/spl-compliance.js';
 import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history.js';
 import type { BroadbandLevelsSnapshot } from '../../dsp/weighting-meters.js';
 import type { SourceData } from '../../sources/source-data.js';
-import { evaluateMonitoredMetricDb, renderSplMeterGroup } from './spl-meter-group.js';
+import { renderSplMeterGroup } from './spl-meter-group.js';
 
 function makeSnapshot(params: {
   fastA: number;

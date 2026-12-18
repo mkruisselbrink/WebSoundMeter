@@ -21,10 +21,11 @@ import type { SimulatorPresetId } from '../../dsp/synthetic-rig.js';
 import { SIMULATOR_PRESETS } from '../../dsp/synthetic-rig.js';
 import type { BroadbandLevelsSnapshot, WeightingCurve } from '../../dsp/weighting-meters.js';
 import type { StoredCalibrationFile } from '../../sources/session-storage.js';
+import { type WsmSplCalibratorPopover } from '../../shared-ui/wsm-spl-calibrator-popover.js';
+import '../../shared-ui/wsm-spl-calibrator-popover.js';
 import {
   renderAdvancedMeasurementSettings,
   renderCalibrationSelectorSection,
-  renderSplCalibratorPopover,
 } from './calibration-inspector-section.js';
 
 /** Callback handlers and live telemetry state for the Live Measurement inspector. */
@@ -395,22 +396,28 @@ export function renderLiveMeasurementInspector(
             type="button"
             class="sbus-btn"
             data-testid="btn-calibrate-spl"
-            data-popover-trigger="wsm-inspector-cal-pop"
-            popovertarget="wsm-inspector-cal-pop"
             aria-expanded="false"
             title="Match SPL Offset against a 94 / 114 dB pistonphone calibrator or reference SPL meter"
+            @click=${(e: Event) => {
+              const btn = e.currentTarget as HTMLElement;
+              const pop = btn.parentElement?.querySelector(
+                'wsm-spl-calibrator-popover',
+              ) as WsmSplCalibratorPopover | null;
+              pop?.toggle(btn);
+            }}
           >
             Calibrate SPL…
           </button>
-          ${renderSplCalibratorPopover({
-            popoverId: 'wsm-inspector-cal-pop',
-            slotName: slot?.name ?? cfg.name,
-            cfg,
-            levels: handlers.levels,
-            splWeighting: handlers.splWeighting,
-            popoverRoot: handlers.popoverRoot,
-            onUpdateConfig: handlers.onUpdateConfig,
-          })}
+          <wsm-spl-calibrator-popover
+            popover-id="wsm-inspector-cal-pop"
+            slot-name=${slot?.name ?? cfg.name}
+            .splOffsetDb=${cfg.splOffsetDb}
+            .levels=${handlers.levels}
+            spl-weighting=${handlers.splWeighting ?? 'A'}
+            @update-measurement-config=${(
+              e: CustomEvent<{ partial: Partial<MeasurementPipelineConfig> }>,
+            ) => handlers.onUpdateConfig(e.detail.partial)}
+          ></wsm-spl-calibrator-popover>
         </div>
 
         <div class="sbus-mini-field full-width">

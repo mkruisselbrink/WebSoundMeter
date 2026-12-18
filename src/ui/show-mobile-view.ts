@@ -14,7 +14,8 @@
 import type { BiquadSpec } from 'stagebus/dsp';
 import { renderChevronDownSvg } from 'stagebus/ui/icons';
 import { html, nothing, type TemplateResult } from 'lit';
-import type { PlotType } from '../charts/plot-types.js';
+import { evaluateShowComplianceSummary, isSilenceFloorDb } from '../domain/spl/spl-compliance.js';
+import type { PlotType } from '../domain/workspace/types.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplHistoryWindowSec } from '../dsp/spl-history.js';
 import type {
@@ -22,19 +23,16 @@ import type {
   MeterIntegrationTime,
   WeightingCurve,
 } from '../dsp/weighting-meters.js';
+import { formatFrequencyHzOrKhz, formatSignedDb, formatSplReadout } from '../shared-ui/format.js';
+import '../shared-ui/wsm-ring-log-card.js';
+import type { WsmSplConfigPopover } from '../shared-ui/wsm-spl-config-popover.js';
+import '../shared-ui/wsm-spl-config-popover.js';
 import type { SourceData } from '../sources/source-data.js';
 import {
-  renderFeedbackRingLogCard,
   renderLiveMicsWatchCard,
   renderShowLimitsExportCard,
   type ShowSidebarViewProps,
 } from './show-sidebar-view.js';
-import {
-  evaluateMonitoredMetricDb,
-  formatSplReadout,
-  isSilenceFloorDb,
-  renderSplConfigPopover,
-} from './topbar/spl-meter-group.js';
 
 /** Active tab identifier in the handheld phone Show deck. */
 export type MobileShowTab = 'rta' | 'history' | 'rings' | 'mics';
@@ -108,41 +106,29 @@ export interface MobileShowWorkspaceProps extends ShowSidebarViewProps {
 
 /** Renders the handheld phone Live Show deck with SPL scoreboard, active tab, and bottom bar. */
 export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): TemplateResult {
-  const { levels } = props;
   const disconnected = Boolean(props.isHardwareDisconnected);
-  const currentSpl = levels ? levels.levelsDb[props.splWeighting][props.splTime] : -40.0;
-  const currentLeq = levels ? levels.levelsDb[props.splWeighting].Leq : -40.0;
-  const currentPeak = levels ? levels.peaksDb[props.splWeighting] : -40.0;
-  const rolling = levels?.rollingLeq;
   const thresholds = props.splAlertThresholds ?? DEFAULT_SPL_ALERT_THRESHOLDS;
-  let monitoredDb = evaluateMonitoredMetricDb(
-    levels,
+  const summary = evaluateShowComplianceSummary({
+    levels: props.levels,
+    allLiveSources: props.liveSources,
     thresholds,
-    'show',
-    props.splWeighting,
-    props.splTime,
-  );
-  let worstLevels = levels;
-  let worstSourceName: string | null = null;
-  for (const src of props.liveSources) {
-    if (!src.visible || !src.levels) continue;
-    const candidateDb = evaluateMonitoredMetricDb(
-      src.levels,
-      thresholds,
-      'show',
-      props.splWeighting,
-      props.splTime,
-    );
-    if (candidateDb > monitoredDb) {
-      monitoredDb = candidateDb;
-      worstLevels = src.levels;
-      worstSourceName = src.name;
-    }
-  }
+    workspaceMode: 'show',
+    splWeighting: props.splWeighting,
+    splTime: props.splTime,
+    isHardwareDisconnected: disconnected,
+  });
 
-  const isLimit = !disconnected && thresholds.enabled && monitoredDb >= thresholds.limitDb;
-  const isWarn =
-    !disconnected && thresholds.enabled && !isLimit && monitoredDb >= thresholds.warningDb;
+  const {
+    monitoredDb,
+    worstSourceName,
+    isLimit,
+    isWarn,
+    currentSpl,
+    currentPeak,
+    laeq1m,
+    laeq15m,
+    cMinusADb,
+  } = summary;
   const alertClass = isLimit ? 'alert-limit' : isWarn ? 'alert-warn' : '';
   const badgeTitle =
     worstSourceName && (isLimit || isWarn)
@@ -160,22 +146,8 @@ export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): Temp
           >`
         : html`<span class="sbus-lcd-badge ok" data-testid="spl-status-badge">● OK</span>`;
 
-  const complianceRolling = worstLevels?.rollingLeq ?? rolling;
-  const laeq15m = complianceRolling
-    ? complianceRolling.leq15m.A
-    : (worstLevels?.levelsDb.A.Leq ?? currentLeq);
-  const laeq1m = complianceRolling
-    ? complianceRolling.leq1m.A
-    : (worstLevels?.levelsDb.A.Leq ?? currentLeq);
-  const cMinusA = complianceRolling
-    ? complianceRolling.cMinusALeq1mDb
-    : worstLevels
-      ? worstLevels.levelsDb.C.Leq - worstLevels.levelsDb.A.Leq
-      : 0;
   const cMinusAText =
-    disconnected || isSilenceFloorDb(laeq1m)
-      ? '—'
-      : `${cMinusA >= 0 ? '+' : ''}${cMinusA.toFixed(1)} dB`;
+    disconnected || isSilenceFloorDb(laeq1m) ? '—' : formatSignedDb(cMinusADb, ' dB');
 
   const activeRingCount = props.feedbackRingLog.filter(
     (t) => t.state === 'feedback' || t.state === 'ringing',
@@ -235,10 +207,15 @@ export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): Temp
               type="button"
               class="mobile-spl-weight-btn"
               data-testid="btn-spl-popover"
-              data-popover-trigger="wsm-spl-popover"
-              popovertarget="wsm-spl-popover"
               aria-label="SPL Weighting and Integration Time"
               aria-expanded="false"
+              @click=${(e: Event) => {
+                const btn = e.currentTarget as HTMLElement;
+                const pop = btn
+                  .closest('.mobile-spl-hero')
+                  ?.querySelector('wsm-spl-config-popover') as WsmSplConfigPopover | null;
+                pop?.toggle(btn);
+              }}
             >
               <span>dB${props.splWeighting} · ${props.splTime}</span>
               ${renderChevronDownSvg()}
@@ -264,7 +241,14 @@ export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): Temp
           </div>
         </div>
 
-        ${renderSplConfigPopover(props)}
+        <wsm-spl-config-popover
+          spl-weighting=${props.splWeighting}
+          spl-time=${props.splTime}
+          @spl-weighting-change=${(e: CustomEvent<{ weighting: WeightingCurve }>) =>
+            props.onSplWeightingChange(e.detail.weighting)}
+          @spl-time-change=${(e: CustomEvent<{ time: MeterIntegrationTime }>) =>
+            props.onSplTimeChange(e.detail.time)}
+        ></wsm-spl-config-popover>
       </section>
 
       <!-- 2. Live Feedback Ring Alert Banner (when viewing Spectrum or SPL Trend) -->
@@ -288,11 +272,7 @@ export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): Temp
                   >
                   <span class="mobile-ring-banner-text">
                     <strong>
-                      ${
-                        topActiveRing.frequencyHz >= 1000
-                          ? `${(topActiveRing.frequencyHz / 1000).toFixed(2)} kHz`
-                          : `${Math.round(topActiveRing.frequencyHz)} Hz`
-                      }
+                      ${formatFrequencyHzOrKhz(topActiveRing.frequencyHz)}
                       ${
                         topActiveRing.culprit
                           ? ` · ${topActiveRing.culprit.channelName} (${topActiveRing.culprit.confidencePct}%)`
@@ -346,7 +326,19 @@ export function renderMobileShowWorkspace(props: MobileShowWorkspaceProps): Temp
               `
             : props.activeTab === 'rings'
               ? html`
-                  <div class="mobile-show-scroll-pane">${renderFeedbackRingLogCard(props)}</div>
+                  <div class="mobile-show-scroll-pane">
+                    <wsm-ring-log-card
+                      .feedbackRingLog=${props.feedbackRingLog}
+                      .lastNotchConfirmation=${props.lastNotchConfirmation ?? null}
+                      .canViewEqInTuning=${Boolean(props.onViewEqInTuning)}
+                      @apply-feedback-notch=${(e: CustomEvent<{ track: DetectedFeedbackTrack }>) =>
+                        props.onApplyFeedbackNotch(e.detail.track)}
+                      @clear-ring-log=${() => props.onClearFeedbackRingLog()}
+                      @view-eq-in-tuning=${(e: CustomEvent<{ eqId: string }>) =>
+                        props.onViewEqInTuning?.(e.detail.eqId)}
+                      @dismiss-notch-confirmation=${() => props.onDismissNotchConfirmation?.()}
+                    ></wsm-ring-log-card>
+                  </div>
                 `
               : html`
                   <div class="mobile-show-scroll-pane">

@@ -7,6 +7,7 @@
 
 import type { PopoverParentRootLike } from 'stagebus/ui/popover';
 import { html, nothing, type TemplateResult } from 'lit';
+import { evaluateMonitoredMetricDb, isSilenceFloorDb } from '../domain/spl/spl-compliance.js';
 import type { MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';
 import { REFERENCE_CHANNEL_GLOBAL } from '../dsp/analyzer-pipeline.js';
 import type { InputSourceMode, LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
@@ -15,15 +16,11 @@ import type { SplAlertMetric, SplAlertThresholds } from '../dsp/spl-history.js';
 import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
 import { SIMULATOR_PRESETS } from '../dsp/synthetic-rig.js';
 import type { WeightingCurve } from '../dsp/weighting-meters.js';
+import '../shared-ui/wsm-ring-log-card.js';
+import type { WsmSplCalibratorPopover } from '../shared-ui/wsm-spl-calibrator-popover.js';
+import '../shared-ui/wsm-spl-calibrator-popover.js';
 import type { SourceData } from '../sources/source-data.js';
-import { renderSplCalibratorPopover } from './inspectors/calibration-inspector-section.js';
-import { evaluateMonitoredMetricDb, isSilenceFloorDb } from './topbar/spl-meter-group.js';
-
-/** Inline confirmation readout shown in Show Mode after applying a surgical Notch EQ cut. */
-export interface NotchConfirmationNotice {
-  readonly eqId: string;
-  readonly summary: string;
-}
+import type { NotchConfirmationNotice } from './controllers/show-notch-controller.js';
 
 /** Props and callbacks for rendering the Live Show mode sidebar cards. */
 export interface ShowSidebarViewProps {
@@ -347,23 +344,32 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
                     type="button"
                     class="sbus-btn sbus-btn-xs show-cal-btn"
                     data-testid="btn-show-cal-${slot.id}"
-                    data-popover-trigger="show-cal-pop-${slot.id}"
-                    popovertarget="show-cal-pop-${slot.id}"
                     aria-expanded="false"
                     title="Calibrate ${slot.name} to 94 / 114 dB pistonphone or reference SPL meter"
+                    @click=${(e: Event) => {
+                      e.stopPropagation();
+                      const btn = e.currentTarget as HTMLElement;
+                      const pop = btn
+                        .closest('.show-mic-bottom')
+                        ?.querySelector(
+                          'wsm-spl-calibrator-popover',
+                        ) as WsmSplCalibratorPopover | null;
+                      pop?.toggle(btn);
+                    }}
                   >
                     Cal…
                   </button>
                 </div>
-                ${renderSplCalibratorPopover({
-                  popoverId: `show-cal-pop-${slot.id}`,
-                  slotName: slot.name,
-                  cfg: slot.config,
-                  levels,
-                  splWeighting: props.splWeighting,
-                  popoverRoot: props.popoverRoot,
-                  onUpdateConfig: (partial) => props.onUpdateSlotConfig?.(slot.id, partial),
-                })}
+                <wsm-spl-calibrator-popover
+                  popover-id="show-cal-pop-${slot.id}"
+                  slot-name=${slot.name}
+                  .splOffsetDb=${slot.config.splOffsetDb}
+                  .levels=${levels}
+                  spl-weighting=${props.splWeighting ?? 'A'}
+                  @update-measurement-config=${(
+                    e: CustomEvent<{ partial: Partial<MeasurementPipelineConfig> }>,
+                  ) => props.onUpdateSlotConfig?.(slot.id, e.detail.partial)}
+                ></wsm-spl-calibrator-popover>
               </div>
 
               <div class="show-mic-bottom" @click=${(e: Event) => e.stopPropagation()}>
@@ -389,174 +395,6 @@ export function renderLiveMicsWatchCard(props: ShowSidebarViewProps): TemplateRe
           `;
         })}
       </div>
-    </div>
-  `;
-}
-
-/** Renders the Feedback Ring Log card listing detected ringing frequencies and notch actions. */
-export function renderFeedbackRingLogCard(
-  props: Pick<
-    ShowSidebarViewProps,
-    | 'feedbackRingLog'
-    | 'lastNotchConfirmation'
-    | 'onViewEqInTuning'
-    | 'onDismissNotchConfirmation'
-    | 'onApplyFeedbackNotch'
-    | 'onClearFeedbackRingLog'
-  >,
-): TemplateResult {
-  return html`
-    <div
-      class="sbus-form-section card-ring-log"
-      data-testid="card-feedback-ring-log"
-      data-doc-region="show-ring-log"
-    >
-      <div class="sbus-form-section-title">
-        <span>Feedback Ring Log (${props.feedbackRingLog.length})</span>
-        <button
-          type="button"
-          class="sbus-btn sbus-btn-xs"
-          data-testid="btn-clear-ring-log"
-          ?disabled=${props.feedbackRingLog.length === 0}
-          @click=${props.onClearFeedbackRingLog}
-        >
-          Clear
-        </button>
-      </div>
-
-      ${
-        props.lastNotchConfirmation
-          ? html`
-              <div
-                class="notch-confirm-banner"
-                role="status"
-                aria-live="polite"
-                data-testid="notch-confirm-banner"
-              >
-                <span>${props.lastNotchConfirmation.summary}</span>
-                <span class="notch-confirm-actions">
-                  ${
-                    props.onViewEqInTuning
-                      ? html`
-                          <button
-                            type="button"
-                            class="sbus-btn sbus-btn-xs"
-                            @click=${() =>
-                              props.onViewEqInTuning?.(props.lastNotchConfirmation!.eqId)}
-                          >
-                            Tuning →
-                          </button>
-                        `
-                      : nothing
-                  }
-                  ${
-                    props.onDismissNotchConfirmation
-                      ? html`
-                          <button
-                            type="button"
-                            class="sbus-btn sbus-btn-xs"
-                            aria-label="Dismiss notch confirmation"
-                            @click=${props.onDismissNotchConfirmation}
-                          >
-                            ×
-                          </button>
-                        `
-                      : nothing
-                  }
-                </span>
-              </div>
-            `
-          : nothing
-      }
-      ${
-        props.feedbackRingLog.length === 0
-          ? html`
-              <div class="empty-ring-log" data-testid="empty-ring-log">
-                No acoustic feedback or narrowband ringing detected.
-              </div>
-            `
-          : html`
-              <div class="ring-log-list" data-testid="ring-log-list">
-                ${props.feedbackRingLog.map((track) => {
-                  const icon =
-                    track.state === 'feedback' ? '◆' : track.state === 'ringing' ? '▲' : '●';
-                  const badgeClass =
-                    track.state === 'feedback'
-                      ? 'crit'
-                      : track.state === 'ringing'
-                        ? 'warn'
-                        : 'hold';
-                  const freqLabel =
-                    track.frequencyHz >= 1000
-                      ? `${(track.frequencyHz / 1000).toFixed(2)} kHz`
-                      : `${Math.round(track.frequencyHz)} Hz`;
-
-                  const culprit = track.culprit;
-                  const loopLabel =
-                    track.loopLocation === 'in-mix'
-                      ? 'In Mix'
-                      : track.loopLocation === 'stage-only'
-                        ? 'Stage Only'
-                        : null;
-
-                  return html`
-                    <div class="ring-log-row" data-testid="ring-log-item-${track.id}">
-                      <div class="ring-log-main">
-                        <span class="ring-severity-badge ${badgeClass}">${icon}</span>
-                        <div style="min-width:0;">
-                          <div class="ring-freq-title">
-                            <strong>${freqLabel}</strong>
-                            <span class="ring-iso-tag">ISO ${track.isoBandLabel}</span>
-                            ${
-                              loopLabel
-                                ? html`<span class="ring-loop-tag">${loopLabel}</span>`
-                                : nothing
-                            }
-                          </div>
-                          ${
-                            culprit
-                              ? html`
-                                  <div class="ring-culprit-line">
-                                    <span class="ring-culprit-pill">
-                                      Culprit: ${culprit.channelName} · Ch
-                                      ${culprit.channelIndex + 1} (${culprit.confidencePct}%)
-                                    </span>
-                                    ${
-                                      culprit.runnerUpLabel
-                                        ? html`<span class="ring-runner-up">
-                                            also ${culprit.runnerUpLabel}
-                                          </span>`
-                                        : nothing
-                                    }
-                                  </div>
-                                `
-                              : nothing
-                          }
-                          <div class="ring-meta-line">
-                            <span>${track.musicalNote}</span>
-                            <span>• +${track.prominenceDb.toFixed(1)} dB</span>
-                            <span>• Q≈${Math.round(track.estimatedQ)}</span>
-                          </div>
-                          <div class="ring-source-line" style="color:${track.slotColor}">
-                            • ${track.slotName}
-                          </div>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        class="sbus-btn sbus-btn-xs btn-notch-eq"
-                        data-testid="btn-notch-eq-${track.id}"
-                        title="Insert or deepen surgical peaking notch in Virtual EQ for ${track.notchTargetLabel ?? track.slotName}"
-                        @click=${() => props.onApplyFeedbackNotch(track)}
-                      >
-                        Notch EQ
-                      </button>
-                    </div>
-                  `;
-                })}
-              </div>
-            `
-      }
     </div>
   `;
 }
@@ -676,7 +514,18 @@ export function renderShowLimitsExportCard(
 export function renderShowSidebar(props: ShowSidebarViewProps): TemplateResult {
   return html`
     <aside class="sidebar show-sidebar" data-testid="show-sidebar" data-doc-region="show-sidebar">
-      ${renderLiveMicsWatchCard(props)} ${renderFeedbackRingLogCard(props)}
+      ${renderLiveMicsWatchCard(props)}
+      <wsm-ring-log-card
+        .feedbackRingLog=${props.feedbackRingLog}
+        .lastNotchConfirmation=${props.lastNotchConfirmation ?? null}
+        .canViewEqInTuning=${Boolean(props.onViewEqInTuning)}
+        @apply-feedback-notch=${(e: CustomEvent<{ track: DetectedFeedbackTrack }>) =>
+          props.onApplyFeedbackNotch(e.detail.track)}
+        @clear-ring-log=${() => props.onClearFeedbackRingLog()}
+        @view-eq-in-tuning=${(e: CustomEvent<{ eqId: string }>) =>
+          props.onViewEqInTuning?.(e.detail.eqId)}
+        @dismiss-notch-confirmation=${() => props.onDismissNotchConfirmation?.()}
+      ></wsm-ring-log-card>
       ${renderShowLimitsExportCard(props)}
     </aside>
   `;

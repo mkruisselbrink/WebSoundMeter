@@ -10,6 +10,7 @@ import { StoreSubscriptionController } from 'stagebus/ui/controllers';
 import { sbusControlsCss, sbusPanelsCss, sbusPopoverCss, sbusTokensCss } from 'stagebus/ui/styles';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { wsmRingLogCss } from '../shared-ui/ring-log.css.js';
 import {
   isLiveSourceId,
   type SourceChangeKind,
@@ -19,7 +20,6 @@ import type { AudioSessionController } from './controllers/audio-session-control
 import type { MixerWatchController } from './controllers/mixer-watch-controller.js';
 import { renderSourceInspector } from './inspectors/index.js';
 import { renderSidebar } from './sidebar-view.js';
-import { wsmShowAndRingLogCss } from './styles/show-cards.css.js';
 import type { WorkspaceLayoutController } from './workspace-store.js';
 
 @customElement('wsm-tuning-sidebar')
@@ -30,7 +30,7 @@ export class WsmTuningSidebar extends LitElement {
     sbusControlsCss,
     sbusPanelsCss,
     sbusPopoverCss,
-    wsmShowAndRingLogCss,
+    wsmRingLogCss,
     css`
       :host {
         display: flex;
