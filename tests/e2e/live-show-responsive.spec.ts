@@ -1,6 +1,7 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+import type { Route } from '@playwright/test';
 import { expect, test } from 'stagebus/doc-tools/e2e-coverage-fixture';
 import { WsmPageDriver } from './wsm-page-driver.ts';
 
@@ -16,10 +17,16 @@ test.describe('Live Show Responsive Deck, Tablet Grid & WCO Layout E2E', () => {
     const deckGate = new Promise<void>((resolve) => {
       releaseDeck = resolve;
     });
-    await page.route('**/wsm-mobile-show-deck*', async (route) => {
+    let markDeckContinued!: () => void;
+    const deckContinued = new Promise<void>((resolve) => {
+      markDeckContinued = resolve;
+    });
+    const deckRouteHandler = async (route: Route): Promise<void> => {
       await deckGate;
       await route.continue();
-    });
+      markDeckContinued();
+    };
+    await page.route('**/wsm-mobile-show-deck*', deckRouteHandler);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await wsm.goto('/?mode=show');
@@ -27,11 +34,12 @@ test.describe('Live Show Responsive Deck, Tablet Grid & WCO Layout E2E', () => {
     await expect(wsm.app.getByTestId('mobile-show-shell')).toHaveCount(0);
 
     releaseDeck();
-    await page.unroute('**/wsm-mobile-show-deck*');
+    await deckContinued;
     await wsm.waitForLiveSignal();
 
     await expect(wsm.app.getByTestId('show-loading-skeleton')).toHaveCount(0);
     await expect(wsm.app.getByTestId('mobile-show-shell')).toBeVisible();
+    await page.unroute('**/wsm-mobile-show-deck*', deckRouteHandler);
     await expect(wsm.app.getByTestId('show-sidebar')).toHaveCount(0);
     await expect(wsm.app.getByTestId('spl-status-badge')).toBeVisible();
 
