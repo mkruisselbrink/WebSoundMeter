@@ -5,8 +5,9 @@
  * Property inspector template for captured or imported Stored Trace sources.
  */
 
-import { html, nothing, TemplateResult } from 'lit';
-import { SourceData } from '../../sources/source-data.js';
+import type { TemplateResult } from 'lit';
+import { html, nothing } from 'lit';
+import type { SourceData } from '../../sources/source-data.js';
 
 /** Callback handlers for Stored Trace inspector actions. */
 export interface StoredInspectorHandlers {

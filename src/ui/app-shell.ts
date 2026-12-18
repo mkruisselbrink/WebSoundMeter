@@ -8,12 +8,18 @@
  */
 
 import { observeServiceWorkerUpdate, observeWindowControlsOverlay } from 'stagebus/pwa/client';
-import 'stagebus/ui';
-import { ShellWindowController, StoreSubscriptionController, hasOpenPopover } from 'stagebus/ui';
+import 'stagebus/define/sbus-help-modal';
+import { ShellWindowController, StoreSubscriptionController } from 'stagebus/ui/controllers';
+import { hasOpenPopover } from 'stagebus/ui/popover';
 import { LitElement, html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import '../charts/chart-panel.js';
-import type { PlotType } from '../charts/plot-types.js';
+import type {
+  LayoutPreset,
+  PlotType,
+  UrlViewState,
+  WorkspaceMode,
+} from '../domain/workspace/types.js';
 import type { SplHistoryWindowSec } from '../dsp/spl-history.js';
 import { resolveEqDspConfig } from '../sources/eq-source.js';
 import { SourceStore } from '../sources/source-store.js';
@@ -31,20 +37,13 @@ import {
 } from './help-content.js';
 import { dispatchAppKeydown } from './keyboard-shortcuts.js';
 import './topbar/wsm-topbar.js';
-import {
-  type UrlViewState,
-  type WorkspaceMode,
-  parseUrlViewState,
-  syncBrowserUrlState,
-} from './url-state.js';
-import { type LayoutPreset, WorkspaceLayoutController } from './workspace-store.js';
+import { parseUrlViewState, syncBrowserUrlState } from './url-state.js';
+import { WorkspaceLayoutController } from './workspace-store.js';
 import './wsm-mixer-watch-modal.js';
 import './wsm-mobile-show-deck.js';
 import './wsm-show-sidebar.js';
 import './wsm-tuning-sidebar.js';
 import type { WsmTuningSidebar } from './wsm-tuning-sidebar.js';
-
-export type { LayoutPreset };
 
 @customElement('web-sound-meter-app')
 /**

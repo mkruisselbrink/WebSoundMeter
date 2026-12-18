@@ -6,15 +6,14 @@
  * Math Unions, undo/redo history, and IndexedDB persistence.
  */
 
-import { BiquadSpec } from 'stagebus/dsp';
+import type { BiquadSpec } from 'stagebus/dsp';
 import { DebouncedAutosave, ReactiveUndoStore } from 'stagebus/state';
 import { createId } from 'stagebus/utils';
-import { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
+import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
 import { applyFeedbackNotchToEqList, synthesizeRoomMatchEqBands } from './auto-eq-matcher.js';
 import { DerivedSourceEvaluator } from './derived-source-evaluator.js';
+import type { EqualizerSourceConfig, SourceDspPatch } from './eq-source.js';
 import {
-  EqualizerSourceConfig,
-  SourceDspPatch,
   applyPatchToEqConfig,
   createDefaultEqBands,
   createDefaultEqDspConfig,
@@ -33,13 +32,13 @@ import {
   saveStoredTraceToDb,
   saveUnionSourceToDb,
 } from './session-storage.js';
+import type { SourceData } from './source-data.js';
 import {
   DEFAULT_SOURCE_PALETTE,
-  SourceData,
   cloneSourceDataAsStored,
   importFrdAsStoredSource,
 } from './source-data.js';
-import { UnionSourceConfig } from './union-source.js';
+import type { UnionSourceConfig } from './union-source.js';
 
 /** Category of change emitted by `SourceStore` to subscribers. */
 export type SourceChangeKind = 'live' | 'authored' | 'selection';

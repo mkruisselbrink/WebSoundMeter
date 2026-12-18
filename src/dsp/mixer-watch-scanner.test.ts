@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import { createDefaultMixerWatchSessionConfig } from '../sources/mixer-patch-storage.js';
+import { createDefaultMixerWatchSessionConfig } from '../domain/mixer-watch/model.js';
 import { resolveFeedbackEvents } from './feedback-culprit-resolver.js';
-import { DetectedFeedbackTrack } from './feedback-detector.js';
+import type { DetectedFeedbackTrack } from './feedback-detector.js';
 import { MixerInputWatchScanner } from './mixer-watch-scanner.js';
 
 describe('MixerInputWatchScanner & FeedbackCulpritResolver', () => {

@@ -6,18 +6,20 @@
  */
 
 import {
-  type PopoverParentRootLike,
-  closePopoverById,
   renderAudioInterfaceIconSvg,
   renderChevronDownSvg,
   renderPauseIconSvg,
   renderPlayIconSvg,
   renderStopSquareIconSvg,
+} from 'stagebus/ui/icons';
+import {
+  type PopoverParentRootLike,
+  closePopoverById,
   syncAnchoredPopoverToggle,
-} from 'stagebus/ui';
-import { html, nothing, TemplateResult } from 'lit';
-import { AudioDeviceOption } from '../../audio/audio-engine.js';
-import { InputSourceMode } from '../../dsp/dsp.worker.js';
+} from 'stagebus/ui/popover';
+import { html, nothing, type TemplateResult } from 'lit';
+import type { AudioDeviceOption } from '../../audio/audio-engine.js';
+import type { InputSourceMode } from '../../dsp/dsp-worker-protocol.js';
 import { DEFAULT_AUTO_RELEASE_MINUTES } from '../../sources/workspace-session.js';
 
 /** Props and callbacks for the topbar input routing and transport control group. */

@@ -7,11 +7,12 @@
  * sample-synchronously into a lock-free MultiChannelRingBuffer (or posts batched chunks).
  */
 
-import { SignalGenerator, SignalGeneratorConfig } from '../../dsp/signal-generator.js';
+import type { SignalGeneratorConfig } from '../../dsp/signal-generator.js';
+import { SignalGenerator } from '../../dsp/signal-generator.js';
+import type { RingBufferStorage } from '../ring-buffer.js';
 import {
   MAX_CAPTURE_TAP_SLOTS,
   MultiChannelRingBuffer,
-  RingBufferStorage,
   TOTAL_RING_BUFFER_SLOTS,
 } from '../ring-buffer.js';
 

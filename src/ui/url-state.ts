@@ -6,26 +6,19 @@
  */
 
 import { formatQueryString, parseSearchParams, syncBrowserQueryString } from 'stagebus/state';
-import { PLOT_METADATA, PlotType } from '../charts/plot-types.js';
-import { InputSourceMode } from '../dsp/dsp.worker.js';
-import { SIMULATOR_PRESETS, SimulatorPresetId } from '../dsp/synthetic-rig.js';
-import { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
-import type { LayoutPreset } from './app-shell.js';
+import { PLOT_METADATA } from '../charts/plot-types.js';
+import {
+  DEFAULT_URL_VIEW_STATE,
+  type InputSourceMode,
+  type LayoutPreset,
+  type PlotType,
+  type UrlViewState,
+  type WorkspaceMode,
+} from '../domain/workspace/types.js';
+import { SIMULATOR_PRESETS, type SimulatorPresetId } from '../dsp/synthetic-rig.js';
+import type { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
 
-/** Active application workspace mode (`tuning` or `show`). */
-export type WorkspaceMode = 'tuning' | 'show';
-
-/** Serialized URL view configuration for layout, input mode, SPL meter, and selected source. */
-export interface UrlViewState {
-  readonly layoutPreset: LayoutPreset;
-  readonly chartPlotTypes: PlotType[];
-  readonly audioInputMode: InputSourceMode;
-  readonly simulatorPreset: SimulatorPresetId;
-  readonly splWeighting: WeightingCurve;
-  readonly splTime: MeterIntegrationTime;
-  readonly selectedSourceId: string;
-  readonly workspaceMode?: WorkspaceMode;
-}
+export { DEFAULT_URL_VIEW_STATE, type UrlViewState, type WorkspaceMode };
 
 const VALID_LAYOUTS = new Set<LayoutPreset>([
   'pa-triple',
@@ -59,17 +52,6 @@ export function plotsForLayoutPreset(
       return [currentFirstPlot];
   }
 }
-
-/** Baseline URL view state used when query parameters are omitted or invalid. */
-export const DEFAULT_URL_VIEW_STATE: UrlViewState = {
-  layoutPreset: 'pa-triple',
-  chartPlotTypes: ['magnitude', 'phase', 'impulse'],
-  audioInputMode: 'simulator',
-  simulatorPreset: 'pa-room-modes',
-  splWeighting: 'A',
-  splTime: 'Fast',
-  selectedSourceId: 'live-measurement',
-};
 
 function isValidPlotType(value: string): value is PlotType {
   return Object.prototype.hasOwnProperty.call(PLOT_METADATA, value);

@@ -1,9 +1,9 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+import type { BiquadSpec } from 'stagebus/dsp';
 import {
   BiquadFilter,
-  BiquadSpec,
   Radix2FFT,
   computeBiquadCoefficients,
   evaluateBiquadComplexResponse,

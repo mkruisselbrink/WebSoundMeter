@@ -4,17 +4,18 @@
 import { Radix2FFT } from 'stagebus/dsp';
 import { describe, expect, it } from 'vitest';
 import { MeasurementPipeline } from './analyzer-pipeline.js';
+import type { DetectedFeedbackTrack } from './feedback-detector.js';
 import {
   computeTrackMatchToleranceHz,
   computeWindowAwareMinQ,
-  DetectedFeedbackTrack,
   FeedbackDetector,
   findNearestIso31Band,
   frequencyToMusicalNote,
   MAX_ACTIVE_TRACKS_PER_SLOT,
 } from './feedback-detector.js';
 import { SignalGenerator } from './signal-generator.js';
-import { SIMULATOR_PRESETS, SimulatorRigConfig, SyntheticAcousticRig } from './synthetic-rig.js';
+import type { SimulatorRigConfig } from './synthetic-rig.js';
+import { SIMULATOR_PRESETS, SyntheticAcousticRig } from './synthetic-rig.js';
 import { TransferFunctionAnalyzer } from './transfer-function.js';
 
 describe('FeedbackDetector & Acoustic Utility Mappers', () => {

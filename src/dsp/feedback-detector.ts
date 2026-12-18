@@ -13,10 +13,8 @@ import {
   formatIsoBandLabel,
   frequencyToMusicalNote,
 } from 'stagebus/acoustics';
-import {
-  DEFAULT_LATCH_DURATION_MS,
+import type {
   DetectedFeedbackTrack,
-  FEEDBACK_PROFILES,
   FeedbackCulpritAttribution,
   FeedbackLoopLocation,
   FeedbackReferenceMode,
@@ -24,6 +22,10 @@ import {
   FeedbackSensitivityMode,
   FeedbackThresholdProfile,
   FeedbackTrackState,
+} from './feedback-discriminators.js';
+import {
+  DEFAULT_LATCH_DURATION_MS,
+  FEEDBACK_PROFILES,
   MAX_ACTIVE_TRACKS_PER_SLOT,
   MAX_RING_LOG_ENTRIES,
   MAX_VISIBLE_CALLOUT_FLAGS,
@@ -31,9 +33,9 @@ import {
   computeWindowAwareMinQ,
   scanSpectrumForCandidates,
 } from './feedback-discriminators.js';
+import type { TrackPitchStatsBuffer } from './feedback-phase-tracker.js';
 import {
   SpectrumPhaseHistory,
-  TrackPitchStatsBuffer,
   createTrackPitchStatsBuffer,
   evaluateTrackPitchStability,
   pushTrackPitchSample,

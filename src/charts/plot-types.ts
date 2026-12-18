@@ -18,6 +18,7 @@ import {
   type TraceVertexBuffer,
 } from 'stagebus/charts';
 import { computeBinGroupDelayMs } from 'stagebus/dsp';
+import type { PlotType } from '../domain/workspace/types.js';
 import { type SourceData, getEffectiveBinResponse } from '../sources/source-data.js';
 
 export {
@@ -28,20 +29,9 @@ export {
   valueToNormX,
   valueToNormY,
   type CoherenceBlankingMode,
+  type PlotType,
   type TraceVertexBuffer,
 };
-
-/** Supported acoustic and SPL history plot views in WebSoundMeter. */
-export type PlotType =
-  | 'magnitude'
-  | 'phase'
-  | 'rta'
-  | 'coherence'
-  | 'impulse'
-  | 'etc'
-  | 'step'
-  | 'group-delay'
-  | 'spl-history';
 
 /** Axis units, scale mode, and default viewport bounds for a plot type. */
 export interface PlotMetadata {

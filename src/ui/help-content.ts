@@ -5,7 +5,7 @@
  * Help dialog summary, external documentation links, and keyboard shortcut definitions.
  */
 
-import type { HelpResourceLink, HelpShortcutItem } from 'stagebus/ui';
+import type { HelpResourceLink, HelpShortcutItem } from 'stagebus/ui/help-modal';
 
 /** Canonical GitHub repository URL for WebSoundMeter. */
 export const WSM_GITHUB_REPO_URL = 'https://github.com/mkruisselbrink/WebSoundMeter';

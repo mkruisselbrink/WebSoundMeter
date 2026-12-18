@@ -5,12 +5,9 @@
  * Custom element `<wsm-mixer-watch-modal>` hosting the Mixer Input Watch dialog.
  */
 
-import {
-  StoreSubscriptionController,
-  sbusControlsCss,
-  sbusPanelsCss,
-  sbusTokensCss,
-} from 'stagebus/ui';
+import 'stagebus/define/sbus-modal';
+import { StoreSubscriptionController } from 'stagebus/ui/controllers';
+import { sbusControlsCss, sbusPanelsCss, sbusTokensCss } from 'stagebus/ui/styles';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { SourceStore } from '../sources/source-store.js';

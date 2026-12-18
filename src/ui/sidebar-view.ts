@@ -5,10 +5,14 @@
  * Tuning mode sidebar template combining the source tree, active inspector, and ring log.
  */
 
-import { renderEntityTreeSection } from 'stagebus/ui';
-import { html, nothing, TemplateResult } from 'lit';
+import type {
+  EntitySelectEventDetail,
+  EntityToggleEventDetail,
+  EntityTreeItem,
+} from 'stagebus/ui/entity-tree';
+import { html, nothing, type TemplateResult } from 'lit';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
-import { SourceData } from '../sources/source-data.js';
+import type { SourceData } from '../sources/source-data.js';
 import { renderFeedbackRingLogCard } from './show-sidebar-view.js';
 
 /** Props and callbacks for rendering the Tuning mode sidebar. */
@@ -34,13 +38,33 @@ export interface SidebarViewProps {
 
 /** Renders the Tuning mode sidebar containing Sources list, active inspector, and optional ring log. */
 export function renderSidebar(props: SidebarViewProps): TemplateResult {
+  const treeItems: EntityTreeItem[] = props.allSources.map((src) => ({
+    id: src.id,
+    title: src.name,
+    selected: props.selectedSourceId === src.id,
+    color: src.color,
+    badge: src.kind === 'union' ? 'math' : src.kind,
+    testId: `source-item-${src.id}`,
+    toggle: {
+      kind: 'checkbox',
+      active: src.visible,
+      ariaLabel: `Toggle visibility for ${src.name}`,
+    },
+  }));
+
   return html`
     <aside class="sidebar" data-doc-region="tuning-sidebar">
       <div class="sbus-form-section" data-doc-region="sources-card">
-        ${renderEntityTreeSection({
-          title: `Sources (${props.allSources.length})`,
-          listTestId: 'source-list',
-          headerActions: html`
+        <sbus-entity-tree
+          section-title="Sources (${props.allSources.length})"
+          list-test-id="source-list"
+          .items=${treeItems}
+          @entity-select=${(e: CustomEvent<EntitySelectEventDetail>) =>
+            props.onSelectSource(e.detail.id)}
+          @entity-toggle=${(e: CustomEvent<EntityToggleEventDetail>) =>
+            props.onToggleSourceVisibility(e.detail.id, e.detail.active)}
+        >
+          <div slot="header-actions" class="wsm-tree-actions">
             ${
               props.onAddLiveSource
                 ? html`
@@ -114,23 +138,8 @@ export function renderSidebar(props: SidebarViewProps): TemplateResult {
                   `
                 : nothing
             }
-          `,
-          items: props.allSources.map((src) => ({
-            id: src.id,
-            title: src.name,
-            selected: props.selectedSourceId === src.id,
-            color: src.color,
-            badge: src.kind === 'union' ? 'math' : src.kind,
-            testId: `source-item-${src.id}`,
-            toggle: {
-              kind: 'checkbox',
-              active: src.visible,
-              ariaLabel: `Toggle visibility for ${src.name}`,
-              onToggle: (vis) => props.onToggleSourceVisibility(src.id, vis),
-            },
-            onSelect: () => props.onSelectSource(src.id),
-          })),
-        })}
+          </div>
+        </sbus-entity-tree>
         ${
           props.frdImportError
             ? html`

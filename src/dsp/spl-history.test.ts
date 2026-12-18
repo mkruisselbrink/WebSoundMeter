@@ -9,7 +9,8 @@ import {
   SPL_TIER_B_CAPACITY,
   SplHistoryTracker,
 } from './spl-history.js';
-import { BroadbandMeterBank, EpochEnergySnapshot } from './weighting-meters.js';
+import type { EpochEnergySnapshot } from './weighting-meters.js';
+import { BroadbandMeterBank } from './weighting-meters.js';
 
 function makeSyntheticEpoch(
   meanSqA: number,

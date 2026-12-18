@@ -5,25 +5,28 @@
  * Topbar toolbar template combining workspace mode, undo/redo, layout, I/O, generator, and SPL.
  */
 
+import type { WcoSafeInsets } from 'stagebus/ui/controllers';
 import {
-  type PopoverParentRootLike,
-  type WcoSafeInsets,
-  closePopoverById,
   renderChevronDownSvg,
   renderHelpQuestionSvg,
-  renderMeterWaveIconSvg,
   renderRedoIconSvg,
   renderSlidersIconSvg,
   renderUndoIconSvg,
-  renderWsmAppMarkSvg,
+} from 'stagebus/ui/icons';
+import {
+  type PopoverParentRootLike,
+  closePopoverById,
   syncAnchoredPopoverToggle,
-} from 'stagebus/ui';
-import { html, nothing, TemplateResult } from 'lit';
-import type { LayoutPreset } from '../app-shell.js';
-import { WorkspaceMode } from '../url-state.js';
-import { GeneratorGroupProps, renderGeneratorGroup } from './generator-group.js';
-import { InputRoutingGroupProps, renderInputRoutingGroup } from './input-routing-group.js';
-import { renderSplMeterGroup, SplMeterGroupProps } from './spl-meter-group.js';
+} from 'stagebus/ui/popover';
+import { html, nothing, type TemplateResult } from 'lit';
+import type { LayoutPreset, WorkspaceMode } from '../../domain/workspace/types.js';
+import type { GeneratorGroupProps } from './generator-group.js';
+import { renderGeneratorGroup } from './generator-group.js';
+import type { InputRoutingGroupProps } from './input-routing-group.js';
+import { renderInputRoutingGroup } from './input-routing-group.js';
+import type { SplMeterGroupProps } from './spl-meter-group.js';
+import { renderSplMeterGroup } from './spl-meter-group.js';
+import { renderMeterWaveIconSvg, renderWsmAppMarkSvg } from './wsm-icons.js';
 
 /** Combined props and callbacks for rendering the application topbar. */
 export interface TopbarViewProps

@@ -5,7 +5,8 @@
  * Dispatcher rendering the appropriate property inspector for the selected source.
  */
 
-import { type PopoverParentRootLike, downloadTextFile, slugifyFilename } from 'stagebus/ui';
+import type { PopoverParentRootLike } from 'stagebus/ui/popover';
+import { downloadTextFile, slugifyFilename } from 'stagebus/utils';
 import type { TemplateResult } from 'lit';
 import { exportSourceDataToFrd, type SourceData } from '../../sources/source-data.js';
 import { isLiveSourceId, type SourceStore } from '../../sources/source-store.js';

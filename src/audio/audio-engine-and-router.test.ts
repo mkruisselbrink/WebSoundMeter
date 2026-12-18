@@ -9,7 +9,7 @@ import {
 } from './audio-engine.js';
 import { HardwareAudioRouter } from './hardware-audio-router.js';
 import { DEFAULT_GENERATOR_CONFIG } from '../dsp/signal-generator.js';
-import { createDefaultMixerWatchSessionConfig } from '../sources/mixer-patch-storage.js';
+import { createDefaultMixerWatchSessionConfig } from '../domain/mixer-watch/model.js';
 
 describe('HardwareAudioRouter and Multi-Slot AudioEngine', () => {
   const origWorker = globalThis.Worker;

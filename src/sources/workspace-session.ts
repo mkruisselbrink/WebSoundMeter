@@ -7,20 +7,27 @@
 
 import { type StorageLike, readStorageJson, writeStorageJson } from 'stagebus/state';
 import { createDefaultLiveSlot } from '../audio/audio-engine.js';
-import { PlotType } from '../charts/plot-types.js';
-import { DEFAULT_MEASUREMENT_CONFIG, MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';
-import { InputSourceMode, LiveMeasurementSlotConfig } from '../dsp/dsp.worker.js';
-import { DEFAULT_GENERATOR_CONFIG, SignalGeneratorConfig } from '../dsp/signal-generator.js';
-import { DEFAULT_SPL_ALERT_THRESHOLDS, SplAlertThresholds } from '../dsp/spl-history.js';
-import { SimulatorPresetId } from '../dsp/synthetic-rig.js';
-import { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
-import type { LayoutPreset } from '../ui/app-shell.js';
-import { DEFAULT_URL_VIEW_STATE, WorkspaceMode } from '../ui/url-state.js';
 import {
-  MixerWatchSessionConfig,
+  type MixerWatchSessionConfig,
   createDefaultMixerWatchSessionConfig,
   hydrateMixerWatchSessionConfig,
-} from './mixer-patch-storage.js';
+} from '../domain/mixer-watch/model.js';
+import {
+  DEFAULT_URL_VIEW_STATE,
+  type InputSourceMode,
+  type LayoutPreset,
+  type PlotType,
+  type WorkspaceMode,
+} from '../domain/workspace/types.js';
+import {
+  DEFAULT_MEASUREMENT_CONFIG,
+  type MeasurementPipelineConfig,
+} from '../dsp/analyzer-pipeline.js';
+import type { LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
+import { DEFAULT_GENERATOR_CONFIG, type SignalGeneratorConfig } from '../dsp/signal-generator.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplAlertThresholds } from '../dsp/spl-history.js';
+import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
+import type { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
 
 /** `localStorage` key for persisting the active workspace configuration snapshot. */
 export const WORKSPACE_SESSION_STORAGE_KEY = 'web-sound-meter:workspace:v1';

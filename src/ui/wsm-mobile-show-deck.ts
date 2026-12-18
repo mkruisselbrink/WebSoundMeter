@@ -5,13 +5,8 @@
  * Custom element `<wsm-mobile-show-deck>` for handheld phone Live Show monitoring.
  */
 
-import {
-  StoreSubscriptionController,
-  sbusControlsCss,
-  sbusPanelsCss,
-  sbusTokensCss,
-  sbusTopbarCss,
-} from 'stagebus/ui';
+import { StoreSubscriptionController } from 'stagebus/ui/controllers';
+import { sbusControlsCss, sbusPanelsCss, sbusTokensCss, sbusTopbarCss } from 'stagebus/ui/styles';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import '../charts/chart-panel.js';

@@ -14,9 +14,8 @@
  *  - 'min' / 'max': Envelope minimum or maximum
  */
 
+import type { EffectiveBinResponse, SourceData } from './source-data.js';
 import {
-  EffectiveBinResponse,
-  SourceData,
   createEmptyFrequencyDomainData,
   createEmptyTimeDomainData,
   writeEffectiveBinResponse,

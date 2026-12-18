@@ -6,32 +6,27 @@
  * state controller for `<web-sound-meter-app>`.
  */
 
-import { downloadTextFile } from 'stagebus/ui';
-import { PlotType } from '../charts/plot-types.js';
-import type { InputSourceMode, LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
-import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';
-import { DEFAULT_SPL_ALERT_THRESHOLDS, SplAlertThresholds } from '../dsp/spl-history.js';
-import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
-import { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
-import type { MixerWatchSessionConfig } from '../sources/mixer-patch-storage.js';
 import {
-  HardwareDeviceRoutingSnapshot,
-  WorkspaceSessionSnapshot,
+  type InputSourceMode,
+  type LayoutPreset,
+  type PlotType,
+  type UrlViewState,
+  type WorkspaceMode,
+} from '../domain/workspace/types.js';
+import type { LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
+import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplAlertThresholds } from '../dsp/spl-history.js';
+import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
+import type { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
+import type { MixerWatchSessionConfig } from '../domain/mixer-watch/model.js';
+import {
+  type HardwareDeviceRoutingSnapshot,
+  type WorkspaceSessionSnapshot,
   saveWorkspaceSession,
 } from '../sources/workspace-session.js';
-import {
-  UrlViewState,
-  WorkspaceMode,
-  parseUrlViewState,
-  plotsForLayoutPreset,
-  syncBrowserUrlState,
-} from './url-state.js';
+import { parseUrlViewState, plotsForLayoutPreset, syncBrowserUrlState } from './url-state.js';
 
-export { downloadTextFile };
-
-/** Named stacked-chart layout preset identifiers across Tuning and Show modes. */
-export type LayoutPreset =
-  'tf-dual' | 'pa-triple' | 'rta-mix' | 'show-dual' | 'show-triple' | 'single';
+export type { LayoutPreset };
 
 /** Reactive store managing workspace mode, layout presets, SPL preferences, and URL sync. */
 export class WorkspaceLayoutController {

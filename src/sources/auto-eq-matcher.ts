@@ -13,15 +13,17 @@ import {
   computeBiquadCoefficients,
   evaluateBiquadComplexResponse,
 } from 'stagebus/dsp';
-import { DetectedFeedbackTrack, MAX_RING_LOG_ENTRIES } from '../dsp/feedback-detector.js';
+import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
+import { MAX_RING_LOG_ENTRIES } from '../dsp/feedback-detector.js';
+import type { EqualizerSourceConfig } from './eq-source.js';
 import {
-  EqualizerSourceConfig,
   createDefaultEqBands,
   createRoomModeFlattenEqBands,
   normalizeEqSourceConfig,
   syncEqConfigWithBands,
 } from './eq-source.js';
-import { EffectiveBinResponse, SourceData, writeEffectiveBinResponse } from './source-data.js';
+import type { EffectiveBinResponse, SourceData } from './source-data.js';
+import { writeEffectiveBinResponse } from './source-data.js';
 
 const matchScratchBin: EffectiveBinResponse = {
   frequency: 0,

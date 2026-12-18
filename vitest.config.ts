@@ -3,12 +3,9 @@
 
 /** Vitest configuration for WebSoundMeter unit and integration tests. */
 
-import { defineConfig } from 'vitest/config';
+import { createSbusVitestConfig } from 'stagebus/vitest';
 
-export default defineConfig({
-  test: {
-    name: 'web-sound-meter',
-    include: ['src/**/*.test.ts', 'tests/*.test.ts', 'tests/integration/**/*.test.ts'],
-    environment: 'node',
-  },
+export default createSbusVitestConfig({
+  domIncludes: ['src/{ui,charts,shared-ui}/**/*.test.ts'],
+  nodeIncludes: ['src/**/*.test.ts', 'tests/*.test.ts', 'tests/integration/**/*.test.ts'],
 });

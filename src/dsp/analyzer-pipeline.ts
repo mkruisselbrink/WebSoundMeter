@@ -15,11 +15,8 @@
  *  - Fractional-Octave Smoothing & Microphone Calibration (.cal)
  */
 
-import {
-  CalibrationCurve,
-  createWeightingBiquadCoeffs,
-  interpolateCalibrationCurve,
-} from 'stagebus/acoustics';
+import type { CalibrationCurve } from 'stagebus/acoustics';
+import { createWeightingBiquadCoeffs, interpolateCalibrationCurve } from 'stagebus/acoustics';
 import {
   BiquadCascade,
   OCTAVE_SMOOTHING_FRACTIONS,
@@ -28,9 +25,11 @@ import {
   smoothMagnitudeOctave,
   smoothPhaseOctave,
 } from 'stagebus/dsp';
-import { SourceData } from '../sources/source-data.js';
-import { DeconvolutionAnalyzer, DelayEstimate } from './deconvolution.js';
-import { DetectedFeedbackTrack, FeedbackDetector } from './feedback-detector.js';
+import type { SourceData } from '../sources/source-data.js';
+import type { DelayEstimate } from './deconvolution.js';
+import { DeconvolutionAnalyzer } from './deconvolution.js';
+import type { DetectedFeedbackTrack } from './feedback-detector.js';
+import { FeedbackDetector } from './feedback-detector.js';
 import {
   DEFAULT_MEASUREMENT_CONFIG,
   type InputPreFilterType,
@@ -40,9 +39,11 @@ import {
   resolveEffectiveReferenceChannel,
   splitMeasurementConfigPartial,
 } from './measurement-config.js';
-import { SplHistoryData, SplHistoryTracker, SplHistoryWindowSec } from './spl-history.js';
+import type { SplHistoryData, SplHistoryWindowSec } from './spl-history.js';
+import { SplHistoryTracker } from './spl-history.js';
 import { TransferFunctionAnalyzer } from './transfer-function.js';
-import { BroadbandLevelsSnapshot, BroadbandMeterBank } from './weighting-meters.js';
+import type { BroadbandLevelsSnapshot } from './weighting-meters.js';
+import { BroadbandMeterBank } from './weighting-meters.js';
 
 export {
   DEFAULT_MEASUREMENT_CONFIG,

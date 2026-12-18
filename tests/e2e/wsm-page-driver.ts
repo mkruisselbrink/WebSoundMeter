@@ -10,12 +10,10 @@ import type { CoherenceBlankingMode } from 'stagebus/charts';
 import { SbusPageDriverBase } from 'stagebus/doc-tools';
 import type { CrossoverTopology, OctaveSmoothingType } from 'stagebus/dsp';
 import { expect, type Locator, type Page } from '@playwright/test';
-import type { PlotType } from '../../src/charts/plot-types.js';
+import type { LayoutPreset, PlotType, WorkspaceMode } from '../../src/domain/workspace/types.js';
 import type { SimulatorPresetId } from '../../src/dsp/synthetic-rig.js';
 import type { UnionOperation } from '../../src/sources/union-source.js';
 import { WSM_DYNAMIC_TEST_IDS, WSM_TEST_IDS, type WsmTestId } from '../../src/ui/test-ids.ts';
-import type { WorkspaceMode } from '../../src/ui/url-state.js';
-import type { LayoutPreset } from '../../src/ui/workspace-store.js';
 
 export { WSM_TEST_IDS, type WsmTestId };
 

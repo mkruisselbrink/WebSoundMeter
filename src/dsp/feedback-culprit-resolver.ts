@@ -12,7 +12,7 @@
  *  3. Enriches Measurement Slot tracks in-place and emits deduplicated stage-only alerts.
  */
 
-import type { MixerTapMode } from '../sources/mixer-patch-storage.js';
+import type { MixerTapMode } from '../domain/mixer-watch/model.js';
 import type {
   DetectedFeedbackTrack,
   FeedbackCulpritAttribution,

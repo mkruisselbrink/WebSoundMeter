@@ -5,7 +5,7 @@
  * Root shell CSS styles for `<web-sound-meter-app>`.
  */
 
-import { sbusControlsCss, sbusTokensCss } from 'stagebus/ui';
+import { sbusControlsCss, sbusTokensCss } from 'stagebus/ui/styles';
 import { css } from 'lit';
 
 /**

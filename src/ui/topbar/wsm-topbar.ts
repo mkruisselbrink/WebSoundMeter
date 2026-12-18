@@ -5,20 +5,15 @@
  * Custom element `<wsm-topbar>` encapsulating the application toolbar and popovers.
  */
 
-import {
-  StoreSubscriptionController,
-  type WcoSafeInsets,
-  sbusControlsCss,
-  sbusTokensCss,
-  sbusTopbarCss,
-} from 'stagebus/ui';
+import { StoreSubscriptionController, type WcoSafeInsets } from 'stagebus/ui/controllers';
+import { sbusControlsCss, sbusTokensCss, sbusTopbarCss } from 'stagebus/ui/styles';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import type { LayoutPreset, WorkspaceMode } from '../../domain/workspace/types.js';
 import type { GeneratorSignalType } from '../../dsp/signal-generator.js';
 import type { SourceStore } from '../../sources/source-store.js';
 import type { AudioSessionController } from '../controllers/audio-session-controller.js';
-import type { WorkspaceMode } from '../url-state.js';
-import type { LayoutPreset, WorkspaceLayoutController } from '../workspace-store.js';
+import type { WorkspaceLayoutController } from '../workspace-store.js';
 import { renderTopbar } from './topbar-view.js';
 
 @customElement('wsm-topbar')

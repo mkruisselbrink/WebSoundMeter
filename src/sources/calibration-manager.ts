@@ -7,17 +7,25 @@
  */
 
 import { parseCalibrationFile } from 'stagebus/acoustics';
-import type { AudioEngine } from '../audio/audio-engine.js';
+import type { LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
 import {
-  StoredCalibrationFile,
+  type StoredCalibrationFile,
   deleteCalibrationFileFromDb,
   loadAllCalibrationFilesFromDb,
   saveCalibrationFileToDb,
 } from './session-storage.js';
 
+/** Minimal engine contract required by `CalibrationManager` to sync slot calibrations. */
+export interface CalibrationEngineTarget {
+  getLiveSlots(): readonly LiveMeasurementSlotConfig[];
+  updateLiveSlot(slotId: string, partial: { readonly activeCalibrationId: string | null }): void;
+  loadCalibrationFile(text: string, name: string, slotId: string): void;
+  clearCalibration(slotId: string): void;
+}
+
 /**
  * Manages stored microphone calibration curves in IndexedDB and applies
- * selected calibration files to live `AudioEngine` measurement slots.
+ * selected calibration files to live measurement slots.
  */
 export class CalibrationManager {
   private calibrations: StoredCalibrationFile[] = [];
@@ -26,7 +34,9 @@ export class CalibrationManager {
     return this.calibrations;
   }
 
-  async hydrateAndSyncEngine(engine: AudioEngine | null): Promise<StoredCalibrationFile[]> {
+  async hydrateAndSyncEngine(
+    engine: CalibrationEngineTarget | null,
+  ): Promise<StoredCalibrationFile[]> {
     const loaded = await loadAllCalibrationFilesFromDb();
     this.calibrations = loaded;
 
@@ -49,7 +59,7 @@ export class CalibrationManager {
   async uploadFileForSlot(
     slotId: string,
     file: File,
-    engine: AudioEngine | null,
+    engine: CalibrationEngineTarget | null,
   ): Promise<StoredCalibrationFile> {
     const text = await file.text();
     const parsed = parseCalibrationFile(text, file.name);
@@ -68,7 +78,11 @@ export class CalibrationManager {
     return record;
   }
 
-  selectForSlot(slotId: string, calibrationId: string | null, engine: AudioEngine | null): void {
+  selectForSlot(
+    slotId: string,
+    calibrationId: string | null,
+    engine: CalibrationEngineTarget | null,
+  ): void {
     engine?.updateLiveSlot(slotId, { activeCalibrationId: calibrationId });
     if (!calibrationId) {
       engine?.clearCalibration(slotId);
@@ -80,7 +94,7 @@ export class CalibrationManager {
     }
   }
 
-  deleteCalibration(calibrationId: string, engine: AudioEngine | null): void {
+  deleteCalibration(calibrationId: string, engine: CalibrationEngineTarget | null): void {
     this.calibrations = this.calibrations.filter((c) => c.id !== calibrationId);
     void deleteCalibrationFileFromDb(calibrationId);
     if (engine) {

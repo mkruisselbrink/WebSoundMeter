@@ -6,14 +6,14 @@
  */
 
 import type { RingBufferStorage } from '../audio/ring-buffer.js';
-import type { MixerWatchSessionConfig } from '../sources/mixer-patch-storage.js';
+import type { MixerWatchSessionConfig } from '../domain/mixer-watch/model.js';
+import type { InputSourceMode } from '../domain/workspace/types.js';
 import type { MeasurementPipelineConfig } from './analyzer-pipeline.js';
 import type { SignalGeneratorConfig } from './signal-generator.js';
 import type { SplHistoryCheckpoint, SplHistoryWindowSec } from './spl-history.js';
 import type { SimulatorPresetId, SimulatorRigConfig } from './synthetic-rig.js';
 
-/** Audio input source mode for the DSP worker (`'simulator'` or `'hardware'`). */
-export type InputSourceMode = 'simulator' | 'hardware';
+export type { InputSourceMode };
 
 /** Per-slot routing, simulator preset, and pipeline configuration synced to the DSP worker. */
 export interface LiveMeasurementSlotConfig {

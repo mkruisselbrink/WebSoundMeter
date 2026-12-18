@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import { createDefaultMixerWatchSessionConfig } from '../sources/mixer-patch-storage.js';
+import { createDefaultMixerWatchSessionConfig } from '../domain/mixer-watch/model.js';
 import { DspWorkerRuntime } from './dsp-worker-runtime.js';
 import type { DetectedFeedbackTrack } from './feedback-detector.js';
 

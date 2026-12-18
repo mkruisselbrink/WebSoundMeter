@@ -6,15 +6,11 @@
  */
 
 import { IdbRepository, type StoragePersistenceError } from 'stagebus/state';
-import { SplHistoryCheckpoint } from '../dsp/spl-history.js';
-import { EqualizerSourceConfig } from './eq-source.js';
-import {
-  SerializedSourceData,
-  SourceData,
-  deserializeSourceData,
-  serializeSourceData,
-} from './source-data.js';
-import { UnionSourceConfig } from './union-source.js';
+import type { SplHistoryCheckpoint } from '../dsp/spl-history.js';
+import type { EqualizerSourceConfig } from './eq-source.js';
+import type { SerializedSourceData, SourceData } from './source-data.js';
+import { deserializeSourceData, serializeSourceData } from './source-data.js';
+import type { UnionSourceConfig } from './union-source.js';
 
 /** Persisted microphone calibration curve record stored in IndexedDB. */
 export interface StoredCalibrationFile {

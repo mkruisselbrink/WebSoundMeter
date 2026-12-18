@@ -1,16 +1,19 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_URL_VIEW_STATE,
-  UrlViewState,
+  type UrlViewState,
   parseUrlViewState,
   serializeUrlViewState,
   syncBrowserUrlState,
 } from './url-state.js';
 
 describe('url-state', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   it('returns default view state when query string is empty and elides defaults on serialize', () => {
     const parsed = parseUrlViewState('');
     expect(parsed).toEqual(DEFAULT_URL_VIEW_STATE);
@@ -61,13 +64,9 @@ describe('url-state', () => {
   it('syncBrowserUrlState calls pushState or replaceState only when query string changes', () => {
     const pushState = vi.fn();
     const replaceState = vi.fn();
-    Object.defineProperty(globalThis, 'window', {
-      value: {
-        location: { pathname: '/', search: '', hash: '' },
-        history: { pushState, replaceState },
-      },
-      configurable: true,
-      writable: true,
+    vi.stubGlobal('window', {
+      location: { pathname: '/', search: '', hash: '' },
+      history: { pushState, replaceState },
     });
 
     // Default state matches empty search -> no history call

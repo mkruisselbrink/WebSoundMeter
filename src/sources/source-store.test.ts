@@ -2,14 +2,12 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it, vi } from 'vitest';
-import { EqualizerSourceConfig } from './eq-source.js';
-import {
-  SourceData,
-  createEmptyFrequencyDomainData,
-  createEmptyTimeDomainData,
-} from './source-data.js';
-import { SourcePersistenceAdapter, SourceStore } from './source-store.js';
-import { UnionSourceConfig } from './union-source.js';
+import type { EqualizerSourceConfig } from './eq-source.js';
+import type { SourceData } from './source-data.js';
+import { createEmptyFrequencyDomainData, createEmptyTimeDomainData } from './source-data.js';
+import type { SourcePersistenceAdapter } from './source-store.js';
+import { SourceStore } from './source-store.js';
+import type { UnionSourceConfig } from './union-source.js';
 
 function createMockLiveFrame(
   id: string = 'live-measurement',

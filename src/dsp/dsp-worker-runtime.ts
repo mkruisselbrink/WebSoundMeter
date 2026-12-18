@@ -15,7 +15,7 @@ import {
   MultiChannelRingBuffer,
   TOTAL_RING_BUFFER_SLOTS,
 } from '../audio/ring-buffer.js';
-import { createDefaultMixerWatchSessionConfig } from '../sources/mixer-patch-storage.js';
+import { createDefaultMixerWatchSessionConfig } from '../domain/mixer-watch/model.js';
 import {
   DEFAULT_MEASUREMENT_CONFIG,
   MeasurementPipeline,
@@ -33,7 +33,8 @@ import type { DetectedFeedbackTrack } from './feedback-detector.js';
 import { MixerInputWatchScanner } from './mixer-watch-scanner.js';
 import { SignalGenerator } from './signal-generator.js';
 import { SimulatedStageMixerRig } from './simulated-stage-mixer-rig.js';
-import { SplHistoryCheckpoint, SplHistoryWindowSec, formatSplHistoryCsv } from './spl-history.js';
+import type { SplHistoryCheckpoint, SplHistoryWindowSec } from './spl-history.js';
+import { formatSplHistoryCsv } from './spl-history.js';
 import { SyntheticAcousticRig } from './synthetic-rig.js';
 
 interface LiveSlotRuntime {

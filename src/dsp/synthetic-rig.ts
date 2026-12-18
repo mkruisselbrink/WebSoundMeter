@@ -11,7 +11,8 @@
  *  2. In automated unit and E2E tests as a known ground-truth acoustic system.
  */
 
-import { BiquadCascade, BiquadSpec, computeBiquadCoefficients } from 'stagebus/dsp';
+import type { BiquadSpec } from 'stagebus/dsp';
+import { BiquadCascade, computeBiquadCoefficients } from 'stagebus/dsp';
 
 /** Identifier of a built-in synthetic acoustic rig preset. */
 export type SimulatorPresetId =

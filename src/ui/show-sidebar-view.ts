@@ -5,15 +5,17 @@
  * Live Show mode sidebar cards for microphone watch, feedback ring log, and SPL compliance limits.
  */
 
-import type { PopoverParentRootLike } from 'stagebus/ui';
-import { html, nothing, TemplateResult } from 'lit';
-import { MeasurementPipelineConfig, REFERENCE_CHANNEL_GLOBAL } from '../dsp/analyzer-pipeline.js';
-import { InputSourceMode, LiveMeasurementSlotConfig } from '../dsp/dsp.worker.js';
-import { DetectedFeedbackTrack, FeedbackSensitivityMode } from '../dsp/feedback-detector.js';
-import { SplAlertMetric, SplAlertThresholds } from '../dsp/spl-history.js';
-import { SIMULATOR_PRESETS, SimulatorPresetId } from '../dsp/synthetic-rig.js';
+import type { PopoverParentRootLike } from 'stagebus/ui/popover';
+import { html, nothing, type TemplateResult } from 'lit';
+import type { MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';
+import { REFERENCE_CHANNEL_GLOBAL } from '../dsp/analyzer-pipeline.js';
+import type { InputSourceMode, LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
+import type { DetectedFeedbackTrack, FeedbackSensitivityMode } from '../dsp/feedback-detector.js';
+import type { SplAlertMetric, SplAlertThresholds } from '../dsp/spl-history.js';
+import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
+import { SIMULATOR_PRESETS } from '../dsp/synthetic-rig.js';
 import type { WeightingCurve } from '../dsp/weighting-meters.js';
-import { SourceData } from '../sources/source-data.js';
+import type { SourceData } from '../sources/source-data.js';
 import { renderSplCalibratorPopover } from './inspectors/calibration-inspector-section.js';
 import { evaluateMonitoredMetricDb, isSilenceFloorDb } from './topbar/spl-meter-group.js';
 

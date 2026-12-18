@@ -6,15 +6,21 @@
  * feedback watch mode, mic calibration, and collapsible FFT/averaging settings).
  */
 
-import { type PopoverParentRootLike, renderChevronDownSvg } from 'stagebus/ui';
-import { html, nothing, TemplateResult } from 'lit';
-import { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
-import { DelayEstimate } from '../../dsp/deconvolution.js';
+import { renderChevronDownSvg } from 'stagebus/ui/icons';
+import { type PopoverParentRootLike } from 'stagebus/ui/popover';
+import type { TemplateResult } from 'lit';
+import { html, nothing } from 'lit';
+import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
+import type { DelayEstimate } from '../../dsp/deconvolution.js';
 import type { InputSourceMode, LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
-import { FeedbackReferenceMode, FeedbackSensitivityMode } from '../../dsp/feedback-detector.js';
-import { SIMULATOR_PRESETS, SimulatorPresetId } from '../../dsp/synthetic-rig.js';
+import type {
+  FeedbackReferenceMode,
+  FeedbackSensitivityMode,
+} from '../../dsp/feedback-detector.js';
+import type { SimulatorPresetId } from '../../dsp/synthetic-rig.js';
+import { SIMULATOR_PRESETS } from '../../dsp/synthetic-rig.js';
 import type { BroadbandLevelsSnapshot, WeightingCurve } from '../../dsp/weighting-meters.js';
-import { StoredCalibrationFile } from '../../sources/session-storage.js';
+import type { StoredCalibrationFile } from '../../sources/session-storage.js';
 import {
   renderAdvancedMeasurementSettings,
   renderCalibrationSelectorSection,

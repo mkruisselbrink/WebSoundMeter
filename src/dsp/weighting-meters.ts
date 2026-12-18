@@ -6,7 +6,8 @@
  * with Fast (125 ms), Slow (1000 ms), Impulse (35 ms), Peak, and true Leq integration.
  */
 
-import { WeightingCurve, createWeightingBiquadCoeffs } from 'stagebus/acoustics';
+import type { WeightingCurve } from 'stagebus/acoustics';
+import { createWeightingBiquadCoeffs } from 'stagebus/acoustics';
 import { BiquadCascade } from 'stagebus/dsp';
 
 export { type WeightingCurve, createWeightingBiquadCoeffs };

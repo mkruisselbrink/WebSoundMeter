@@ -6,26 +6,25 @@
  * inspector sections for Live Measurement slots.
  */
 
-import { OctaveSmoothingType, WINDOW_FUNCTION_LABELS, WindowFunctionType } from 'stagebus/dsp';
+import type { OctaveSmoothingType, WindowFunctionType } from 'stagebus/dsp';
+import { WINDOW_FUNCTION_LABELS } from 'stagebus/dsp';
 import {
   type PopoverParentRootLike,
   closePopoverById,
   syncAnchoredPopoverToggle,
-} from 'stagebus/ui';
-import { html, nothing, TemplateResult } from 'lit';
-import {
-  InputPreFilterType,
-  MeasurementPipelineConfig,
-  REFERENCE_CHANNEL_GLOBAL,
-} from '../../dsp/analyzer-pipeline.js';
+} from 'stagebus/ui/popover';
+import type { TemplateResult } from 'lit';
+import { html, nothing } from 'lit';
+import type { InputPreFilterType, MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
+import { REFERENCE_CHANNEL_GLOBAL } from '../../dsp/analyzer-pipeline.js';
 import type { InputSourceMode, LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
-import { AveragingType, TransferEstimatorType } from '../../dsp/transfer-function.js';
+import type { AveragingType, TransferEstimatorType } from '../../dsp/transfer-function.js';
 import {
   type BroadbandLevelsSnapshot,
   type WeightingCurve,
   computeCalibratedSplOffsetDb,
 } from '../../dsp/weighting-meters.js';
-import { StoredCalibrationFile } from '../../sources/session-storage.js';
+import type { StoredCalibrationFile } from '../../sources/session-storage.js';
 
 /** Renders the anchored SPL offset and calibrator matching popover for a live slot. */
 export function renderSplCalibratorPopover(params: {

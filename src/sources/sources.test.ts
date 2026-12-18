@@ -11,8 +11,8 @@ import {
   computeEqualizerSourceData,
   normalizeEqSourceConfig,
 } from './eq-source.js';
+import type { SourceData } from './source-data.js';
 import {
-  SourceData,
   cloneSourceDataAsStored,
   createEmptyFrequencyDomainData,
   createEmptyTimeDomainData,

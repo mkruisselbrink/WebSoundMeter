@@ -12,7 +12,7 @@
  */
 
 import type { BiquadSpec } from 'stagebus/dsp';
-import { renderChevronDownSvg } from 'stagebus/ui';
+import { renderChevronDownSvg } from 'stagebus/ui/icons';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PlotType } from '../charts/plot-types.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';

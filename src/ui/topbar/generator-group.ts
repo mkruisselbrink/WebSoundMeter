@@ -5,19 +5,12 @@
  * Topbar signal generator toggle and configuration popover group.
  */
 
-import {
-  type PopoverParentRootLike,
-  renderChevronDownSvg,
-  renderSineWaveIconSvg,
-  syncAnchoredPopoverToggle,
-} from 'stagebus/ui';
-import { html, nothing, TemplateResult } from 'lit';
-import { InputSourceMode } from '../../dsp/dsp.worker.js';
-import {
-  GENERATOR_SIGNAL_LABELS,
-  GeneratorSignalType,
-  SignalGeneratorConfig,
-} from '../../dsp/signal-generator.js';
+import { renderChevronDownSvg, renderSineWaveIconSvg } from 'stagebus/ui/icons';
+import { type PopoverParentRootLike, syncAnchoredPopoverToggle } from 'stagebus/ui/popover';
+import { html, nothing, type TemplateResult } from 'lit';
+import type { InputSourceMode } from '../../dsp/dsp-worker-protocol.js';
+import type { GeneratorSignalType, SignalGeneratorConfig } from '../../dsp/signal-generator.js';
+import { GENERATOR_SIGNAL_LABELS } from '../../dsp/signal-generator.js';
 
 /** Props and callbacks for the topbar signal generator control group. */
 export interface GeneratorGroupProps {

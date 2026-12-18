@@ -5,20 +5,17 @@
  * Topbar SPL meter readout pill, weighting/integration popover, and compliance metric evaluation.
  */
 
-import {
-  type PopoverParentRootLike,
-  renderChevronDownSvg,
-  syncAnchoredPopoverToggle,
-} from 'stagebus/ui';
-import { html, nothing, TemplateResult } from 'lit';
-import { DEFAULT_SPL_ALERT_THRESHOLDS, SplAlertThresholds } from '../../dsp/spl-history.js';
-import {
+import { renderChevronDownSvg } from 'stagebus/ui/icons';
+import { type PopoverParentRootLike, syncAnchoredPopoverToggle } from 'stagebus/ui/popover';
+import { html, nothing, type TemplateResult } from 'lit';
+import type { WorkspaceMode } from '../../domain/workspace/types.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplAlertThresholds } from '../../dsp/spl-history.js';
+import type {
   BroadbandLevelsSnapshot,
   MeterIntegrationTime,
   WeightingCurve,
 } from '../../dsp/weighting-meters.js';
 import type { SourceData } from '../../sources/source-data.js';
-import { WorkspaceMode } from '../url-state.js';
 
 /** Props and callbacks for the topbar SPL meter readout and configuration popover. */
 export interface SplMeterGroupProps {

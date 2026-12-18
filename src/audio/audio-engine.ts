@@ -8,8 +8,8 @@
  * via `LiveSlotManager`, and single/dual-device capture routing via `DualDeviceCaptureCoordinator`.
  */
 
+import type { MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';
 import {
-  MeasurementPipelineConfig,
   REFERENCE_CHANNEL_GLOBAL,
   SHARED_MEASUREMENT_CONFIG_KEYS,
   resolveEffectiveReferenceChannel,
@@ -21,15 +21,16 @@ import type {
   WorkerInboundMessage,
 } from '../dsp/dsp-worker-protocol.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
-import { DEFAULT_GENERATOR_CONFIG, SignalGeneratorConfig } from '../dsp/signal-generator.js';
-import { SplHistoryCheckpoint, SplHistoryWindowSec } from '../dsp/spl-history.js';
+import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';
+import { DEFAULT_GENERATOR_CONFIG } from '../dsp/signal-generator.js';
+import type { SplHistoryCheckpoint, SplHistoryWindowSec } from '../dsp/spl-history.js';
 import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
 import {
-  MixerWatchSessionConfig,
+  type MixerWatchSessionConfig,
   collectEnabledMixerPhysicalChannels,
   createDefaultMixerWatchSessionConfig,
-} from '../sources/mixer-patch-storage.js';
-import { SourceData } from '../sources/source-data.js';
+} from '../domain/mixer-watch/model.js';
+import type { SourceData } from '../sources/source-data.js';
 import { DualDeviceCaptureCoordinator } from './dual-device-capture.js';
 import type { AudioDeviceOption } from './hardware-audio-router.js';
 import {

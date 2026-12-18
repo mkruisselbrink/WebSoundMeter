@@ -14,10 +14,10 @@ import {
   parseFrdCurveText,
   serializeFrdText,
 } from 'stagebus/acoustics';
-import { DelayEstimate } from '../dsp/deconvolution.js';
-import { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
-import { SplHistoryData } from '../dsp/spl-history.js';
-import { BroadbandLevelsSnapshot } from '../dsp/weighting-meters.js';
+import type { DelayEstimate } from '../dsp/deconvolution.js';
+import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
+import type { SplHistoryData } from '../dsp/spl-history.js';
+import type { BroadbandLevelsSnapshot } from '../dsp/weighting-meters.js';
 
 /** Discriminator identifying the origin or synthesis type of a `SourceData` trace. */
 export type SourceKind = 'measurement' | 'stored' | 'union' | 'eq' | 'target';

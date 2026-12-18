@@ -9,21 +9,22 @@
  * and Parametric EQ bands at 192 kHz reference sample rate) across any target source's frequency bins.
  */
 
-import {
+import type {
   BiquadSpec,
   CrossoverFilterConfig,
-  DEFAULT_SOURCE_DSP_CONFIG,
-  DSP_REFERENCE_SAMPLE_RATE_HZ,
   ParametricEqBand,
   SourceDspConfig,
+} from 'stagebus/dsp';
+import {
+  DEFAULT_SOURCE_DSP_CONFIG,
+  DSP_REFERENCE_SAMPLE_RATE_HZ,
   biquadSpecToEqBand,
   compileDspChain,
   eqBandToBiquadSpec,
   evaluateCompiledDspAtFrequency,
 } from 'stagebus/dsp';
+import type { EffectiveBinResponse, SourceData } from './source-data.js';
 import {
-  EffectiveBinResponse,
-  SourceData,
   createEmptyFrequencyDomainData,
   createEmptyTimeDomainData,
   writeEffectiveBinResponse,

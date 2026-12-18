@@ -5,15 +5,33 @@
  * Property inspector template for Virtual Parametric EQ & Crossover sources.
  */
 
+import 'stagebus/define/sbus-dsp-chain-editor';
+import type {
+  DspPatchEventDetail,
+  EqBandPatchEventDetail,
+  EqBandRemoveEventDetail,
+} from 'stagebus/audio-ui/dsp-chain-editor';
 import type { BiquadSpec, ParametricEqBand } from 'stagebus/dsp';
-import { renderDspChainEditor } from 'stagebus/audio-ui';
-import { html, nothing, TemplateResult } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import {
-  EqualizerSourceConfig,
-  SourceDspPatch,
+  type EqualizerSourceConfig,
+  type SourceDspPatch,
   resolveEqDspConfig,
 } from '../../sources/eq-source.js';
-import { SourceData } from '../../sources/source-data.js';
+import type { SourceData } from '../../sources/source-data.js';
+
+const WSM_EQ_DSP_TEST_IDS = {
+  gainDb: 'eq-dsp-gain',
+  delayMs: 'eq-dsp-delay',
+  invertPolarity: 'eq-dsp-polarity',
+  muted: 'eq-dsp-muted',
+  hpfTopology: 'eq-hpf-topology',
+  hpfFrequency: 'eq-hpf-freq',
+  lpfTopology: 'eq-lpf-topology',
+  lpfFrequency: 'eq-lpf-freq',
+  addEqBand: 'btn-add-eq-band',
+  eqBandCardPrefix: 'eq-band-',
+} as const;
 
 /** Callback handlers for Virtual EQ inspector actions. */
 export interface EqInspectorHandlers {
@@ -148,37 +166,30 @@ export function renderEqInspector(
             `
           : nothing
       }
-      ${renderDspChainEditor({
-        entityId: eq.id,
-        dsp,
-        maxEqBands: 12,
-        allowNegativeDelay: true,
-        muteLabel: 'Mute Output (Compare Raw Target)',
-        tipText: 'Tip: Drag EQ handles for Freq/Gain; Shift + Drag or Wheel for Q.',
-        testIds: {
-          gainDb: 'eq-dsp-gain',
-          delayMs: 'eq-dsp-delay',
-          invertPolarity: 'eq-dsp-polarity',
-          muted: 'eq-dsp-muted',
-          hpfTopology: 'eq-hpf-topology',
-          hpfFrequency: 'eq-hpf-freq',
-          lpfTopology: 'eq-lpf-topology',
-          lpfFrequency: 'eq-lpf-freq',
-          addEqBand: 'btn-add-eq-band',
-          eqBandCardPrefix: 'eq-band-',
-        },
-        onPatchDsp: (patch, txKey) => handlers.onUpdateEqDsp?.(eq.id, patch, txKey),
-        onPatchEqBand: (bandIdx, _bandId, patch, txKey) => {
+      <sbus-dsp-chain-editor
+        .entityId=${eq.id}
+        .dsp=${dsp}
+        max-eq-bands="12"
+        allow-negative-delay
+        mute-label="Mute Output (Compare Raw Target)"
+        tip-text="Tip: Drag EQ handles for Freq/Gain; Shift + Drag or Wheel for Q."
+        .canAddEqBand=${Boolean(handlers.onUpdateEqDsp)}
+        .canRemoveEqBand=${Boolean(handlers.onUpdateEqDsp && dsp.eqBands.length > 1)}
+        .testIds=${WSM_EQ_DSP_TEST_IDS}
+        @dsp-patch=${(e: CustomEvent<DspPatchEventDetail>) =>
+          handlers.onUpdateEqDsp?.(eq.id, e.detail.patch, e.detail.transactionKey)}
+        @eq-band-patch=${(e: CustomEvent<EqBandPatchEventDetail>) => {
+          const { bandIndex, patch, transactionKey } = e.detail;
           if (handlers.onUpdateEqDsp) {
             handlers.onUpdateEqDsp(
               eq.id,
               {
-                eqBands: dsp.eqBands.map((b, i) => (i === bandIdx ? { ...b, ...patch } : b)),
+                eqBands: dsp.eqBands.map((b, i) => (i === bandIndex ? { ...b, ...patch } : b)),
               },
-              txKey,
+              transactionKey,
             );
           } else {
-            handlers.onUpdateEqBand(eq.id, bandIdx, {
+            handlers.onUpdateEqBand(eq.id, bandIndex, {
               enabled: patch.enabled,
               type: patch.type,
               frequency: patch.frequencyHz,
@@ -186,33 +197,29 @@ export function renderEqInspector(
               q: patch.q,
             });
           }
-        },
-        onAddEqBand: handlers.onUpdateEqDsp
-          ? () => {
-              if (dsp.eqBands.length >= 12) return;
-              const nextBand: ParametricEqBand = {
-                id: `band-${Date.now().toString(36)}-${dsp.eqBands.length + 1}`,
-                enabled: true,
-                type: 'peaking',
-                frequencyHz: 1000,
-                gainDb: 0,
-                q: 2.0,
-              };
-              handlers.onUpdateEqDsp?.(eq.id, {
-                eqBands: [...dsp.eqBands, nextBand],
-              });
-              handlers.onAfterAddBand?.();
-            }
-          : undefined,
-        onRemoveEqBand:
-          handlers.onUpdateEqDsp && dsp.eqBands.length > 1
-            ? (_idx, bandId) => {
-                handlers.onUpdateEqDsp?.(eq.id, {
-                  eqBands: dsp.eqBands.filter((b) => b.id !== bandId),
-                });
-              }
-            : undefined,
-      })}
+        }}
+        @eq-band-add=${() => {
+          if (!handlers.onUpdateEqDsp || dsp.eqBands.length >= 12) return;
+          const nextBand: ParametricEqBand = {
+            id: `band-${Date.now().toString(36)}-${dsp.eqBands.length + 1}`,
+            enabled: true,
+            type: 'peaking',
+            frequencyHz: 1000,
+            gainDb: 0,
+            q: 2.0,
+          };
+          handlers.onUpdateEqDsp(eq.id, {
+            eqBands: [...dsp.eqBands, nextBand],
+          });
+          handlers.onAfterAddBand?.();
+        }}
+        @eq-band-remove=${(e: CustomEvent<EqBandRemoveEventDetail>) => {
+          if (!handlers.onUpdateEqDsp || dsp.eqBands.length <= 1) return;
+          handlers.onUpdateEqDsp(eq.id, {
+            eqBands: dsp.eqBands.filter((b) => b.id !== e.detail.bandId),
+          });
+        }}
+      ></sbus-dsp-chain-editor>
     </div>
   `;
 }

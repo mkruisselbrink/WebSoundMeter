@@ -5,13 +5,8 @@
  * Custom element `<wsm-show-sidebar>` encapsulating the desktop/tablet Live Show sidebar.
  */
 
-import {
-  StoreSubscriptionController,
-  sbusControlsCss,
-  sbusPanelsCss,
-  sbusPopoverCss,
-  sbusTokensCss,
-} from 'stagebus/ui';
+import { StoreSubscriptionController } from 'stagebus/ui/controllers';
+import { sbusControlsCss, sbusPanelsCss, sbusPopoverCss, sbusTokensCss } from 'stagebus/ui/styles';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';

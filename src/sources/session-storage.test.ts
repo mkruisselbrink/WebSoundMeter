@@ -3,11 +3,11 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDefaultEqBands } from './eq-source.js';
+import type { StoredCalibrationFile } from './session-storage.js';
 import {
   ALL_STORES,
   DB_NAME,
   DB_VERSION,
-  StoredCalibrationFile,
   clearSplShowCheckpointsFromDb,
   deleteCalibrationFileFromDb,
   deleteEqSourceFromDb,
@@ -24,11 +24,8 @@ import {
   saveStoredTraceToDb,
   saveUnionSourceToDb,
 } from './session-storage.js';
-import {
-  SourceData,
-  createEmptyFrequencyDomainData,
-  createEmptyTimeDomainData,
-} from './source-data.js';
+import type { SourceData } from './source-data.js';
+import { createEmptyFrequencyDomainData, createEmptyTimeDomainData } from './source-data.js';
 
 function createSampleStoredTrace(id: string, name: string): SourceData {
   const freqData = createEmptyFrequencyDomainData(17, 48000);

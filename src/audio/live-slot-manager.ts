@@ -6,18 +6,18 @@
  */
 
 import { createId } from 'stagebus/utils';
+import type { MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';
 import {
   DEFAULT_MEASUREMENT_CONFIG,
-  MeasurementPipelineConfig,
   REFERENCE_CHANNEL_GLOBAL,
   resolveEffectiveReferenceChannel,
   splitMeasurementConfigPartial,
 } from '../dsp/analyzer-pipeline.js';
 import type { LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
 import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
+import type { SourceData } from '../sources/source-data.js';
 import {
   DEFAULT_SOURCE_PALETTE,
-  SourceData,
   createEmptyFrequencyDomainData,
   createEmptyTimeDomainData,
 } from '../sources/source-data.js';

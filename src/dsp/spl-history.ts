@@ -5,24 +5,23 @@
  * Dual-Resolution 4-Hour SPL & Sliding-Window Leq History Tracker coordinator.
  */
 
-import {
-  DEFAULT_SPL_ALERT_THRESHOLDS,
-  SPL_CHECKPOINT_MAX_AGE_MS,
-  SPL_TIER_A_CAPACITY,
-  SPL_TIER_B_CAPACITY,
+import type {
   SplAlertMetric,
   SplAlertThresholds,
   SplHistoryCheckpoint,
   SplHistoryData,
   SplHistoryTraceMode,
   SplHistoryWindowSec,
-  energyToDb,
 } from './spl-compliance.js';
 import {
-  SplChronologicalRow,
-  extractChronologicalRows,
-  formatSplHistoryCsv,
-} from './spl-csv-export.js';
+  DEFAULT_SPL_ALERT_THRESHOLDS,
+  SPL_CHECKPOINT_MAX_AGE_MS,
+  SPL_TIER_A_CAPACITY,
+  SPL_TIER_B_CAPACITY,
+  energyToDb,
+} from './spl-compliance.js';
+import type { SplChronologicalRow } from './spl-csv-export.js';
+import { extractChronologicalRows, formatSplHistoryCsv } from './spl-csv-export.js';
 import {
   TierARingBuffers,
   TierBRingBuffers,
@@ -33,7 +32,11 @@ import {
   resetCurveSlidingSums,
   updateSlidingSumsForCurve,
 } from './spl-ring-buffers.js';
-import { BroadbandMeterBank, EpochEnergySnapshot, RollingLeqSnapshot } from './weighting-meters.js';
+import type {
+  BroadbandMeterBank,
+  EpochEnergySnapshot,
+  RollingLeqSnapshot,
+} from './weighting-meters.js';
 
 export {
   DEFAULT_SPL_ALERT_THRESHOLDS,

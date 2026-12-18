@@ -10,16 +10,18 @@
  * automatic single-route mobile OS preemption recovery.
  */
 
-import { DEFAULT_GENERATOR_CONFIG, SignalGeneratorConfig } from '../dsp/signal-generator.js';
+import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';
+import { DEFAULT_GENERATOR_CONFIG } from '../dsp/signal-generator.js';
 import {
-  MixerWatchSessionConfig,
+  type MixerWatchSessionConfig,
   collectEnabledMixerPhysicalChannels,
-} from '../sources/mixer-patch-storage.js';
-import { AudioDeviceOption, HardwareAudioRouter } from './hardware-audio-router.js';
+} from '../domain/mixer-watch/model.js';
+import type { AudioDeviceOption } from './hardware-audio-router.js';
+import { HardwareAudioRouter } from './hardware-audio-router.js';
+import type { RingBufferStorage } from './ring-buffer.js';
 import {
   MAX_CAPTURE_TAP_SLOTS,
   MIXER_CAPTURE_TAP_SLOTS,
-  RingBufferStorage,
   TOTAL_RING_BUFFER_SLOTS,
   createRingBufferStorage,
 } from './ring-buffer.js';

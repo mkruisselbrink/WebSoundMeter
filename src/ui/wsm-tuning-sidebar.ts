@@ -5,13 +5,9 @@
  * Custom element `<wsm-tuning-sidebar>` encapsulating the Tuning mode source list and inspector.
  */
 
-import {
-  StoreSubscriptionController,
-  sbusControlsCss,
-  sbusPanelsCss,
-  sbusPopoverCss,
-  sbusTokensCss,
-} from 'stagebus/ui';
+import 'stagebus/define/sbus-entity-tree';
+import { StoreSubscriptionController } from 'stagebus/ui/controllers';
+import { sbusControlsCss, sbusPanelsCss, sbusPopoverCss, sbusTokensCss } from 'stagebus/ui/styles';
 import { LitElement, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import {
@@ -62,20 +58,16 @@ export class WsmTuningSidebar extends LitElement {
         padding: 10px;
       }
 
+      .wsm-tree-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+
       @media (max-width: 980px) {
         .sidebar {
           width: 280px;
-        }
-
-        .sbus-tree-header {
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 5px;
-        }
-
-        .sbus-tree-actions {
-          width: 100%;
-          flex-wrap: wrap;
         }
       }
 
@@ -348,9 +340,13 @@ export class WsmTuningSidebar extends LitElement {
         this.showAdvanced = !this.showAdvanced;
       },
       onAfterAddEqBand: () => {
-        void this.updateComplete.then(() => {
-          const cards = this.renderRoot.querySelectorAll('[data-testid^="eq-band-"]');
-          const last = cards[cards.length - 1] as HTMLElement | undefined;
+        void this.updateComplete.then(async () => {
+          const editor = this.renderRoot.querySelector('sbus-dsp-chain-editor') as
+            (HTMLElement & { updateComplete: Promise<boolean> }) | null;
+          if (!editor) return;
+          await editor.updateComplete;
+          const cards = editor.shadowRoot?.querySelectorAll('[data-testid^="eq-band-"]');
+          const last = cards?.[cards.length - 1] as HTMLElement | undefined;
           last?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
         });
       },

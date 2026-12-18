@@ -16,11 +16,11 @@
 import { Radix2FFT } from 'stagebus/dsp';
 import {
   MAX_MIXER_WATCH_CHANNELS,
-  MixerWatchChannelConfig,
-  MixerWatchSessionConfig,
+  type MixerWatchChannelConfig,
+  type MixerWatchSessionConfig,
   createDefaultMixerWatchSessionConfig,
-} from '../sources/mixer-patch-storage.js';
-import {
+} from '../domain/mixer-watch/model.js';
+import type {
   MixerChannelFeedbackObservation,
   MixerChannelTrackDetail,
 } from './feedback-culprit-resolver.js';

@@ -5,13 +5,11 @@
  * Property inspector template for Math / Union derived trace sources.
  */
 
-import { html, nothing, TemplateResult } from 'lit';
-import { SourceData } from '../../sources/source-data.js';
-import {
-  UNION_OPERATION_LABELS,
-  UnionOperation,
-  UnionSourceConfig,
-} from '../../sources/union-source.js';
+import type { TemplateResult } from 'lit';
+import { html, nothing } from 'lit';
+import type { SourceData } from '../../sources/source-data.js';
+import type { UnionOperation, UnionSourceConfig } from '../../sources/union-source.js';
+import { UNION_OPERATION_LABELS } from '../../sources/union-source.js';
 
 /** Callback handlers for Math / Union inspector actions. */
 export interface UnionInspectorHandlers {
