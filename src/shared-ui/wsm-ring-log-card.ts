@@ -10,11 +10,14 @@ import { sbusControlsCss, sbusPanelsCss, sbusTokensCss } from 'stagebus/ui/style
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
-import type { NotchConfirmationNotice } from '../ui/controllers/show-notch-controller.js';
 import { formatFrequencyHzOrKhz } from './format.js';
 import { wsmRingLogCss } from './ring-log.css.js';
 
-export type { NotchConfirmationNotice };
+/** Inline confirmation readout shown in Show Mode after applying a surgical Notch EQ cut. */
+export interface NotchConfirmationNotice {
+  readonly eqId: string;
+  readonly summary: string;
+}
 
 @customElement('wsm-ring-log-card')
 /**

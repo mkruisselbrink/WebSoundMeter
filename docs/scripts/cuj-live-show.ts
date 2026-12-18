@@ -266,21 +266,21 @@ export async function runLiveShowJourneys(ctx: WsmCujRunContext): Promise<void> 
 
     // Tab 1: Spectrum
     await wsm.byTestId('mobile-tab-rta').click();
-    await expect(wsm.app.locator('chart-panel')).toHaveCount(1);
+    await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(1);
     await wsm.waitForFeedbackRing(1);
     await wsm.waitForFrames(8);
     await snap('cuj09-phone-tab-spectrum');
 
     // Tab 2: SPL Trend
     await wsm.byTestId('mobile-tab-history').click();
-    await expect(wsm.app.locator('chart-panel')).toHaveCount(1);
+    await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(1);
     await expect(wsm.chartPanel(0).getByTestId('select-spl-window')).toBeVisible();
     await wsm.waitForFrames(8);
     await snap('cuj09-phone-tab-spl-trend');
 
     // Tab 3: Rings (WebGL unmounted)
     await wsm.byTestId('mobile-tab-rings').click();
-    await expect(wsm.app.locator('chart-panel')).toHaveCount(0);
+    await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(0);
     await expect(wsm.byTestId('card-feedback-ring-log')).toBeVisible();
     await wsm.waitForUiSettled();
     await snap('cuj09-phone-tab-rings');
@@ -324,7 +324,7 @@ export async function runLiveShowJourneys(ctx: WsmCujRunContext): Promise<void> 
       await wsm.waitForFeedbackRing(1);
       await wsm.waitForFrames(8);
       await expect(wsm.byTestId('show-sidebar')).toBeVisible();
-      await expect(wsm.app.locator('chart-panel')).toHaveCount(2);
+      await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(2);
       await snap('cuj09-tablet-portrait-deck');
     },
     {

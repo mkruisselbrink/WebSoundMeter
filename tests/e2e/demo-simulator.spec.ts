@@ -104,7 +104,7 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
 
     // Switch layout presets and verify chart panel count & URL query string update
     await wsm.selectLayout('tf-dual');
-    await expect(wsm.app.locator('chart-panel')).toHaveCount(2);
+    await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(2);
     expect(page.url()).toContain('layout=tf-dual');
 
     // Switch Phase chart coherence masking to Hard Cutoff at >= 70%
@@ -127,7 +127,7 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
 
     // Reload the page and verify layout, both Live Measurements, Stored Trace, Virtual EQ, and Math Union persist
     await page.reload();
-    await expect(wsm.app.locator('chart-panel')).toHaveCount(2);
+    await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(2);
     await expect(wsm.app.locator('[data-testid^="source-item-live-"]')).toHaveCount(2);
     await expect(wsm.app.locator('[data-testid^="source-item-stored-"]')).toHaveCount(1);
     await expect(wsm.app.locator('[data-testid^="source-item-eq-"]')).toHaveCount(1);
@@ -137,7 +137,7 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     // Verify offline reload works via Service Worker
     await context.setOffline(true);
     await page.reload();
-    await expect(wsm.app.locator('chart-panel')).toHaveCount(2);
+    await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(2);
     await expect(wsm.app.locator('[data-testid^="source-item-live-"]')).toHaveCount(2);
     await context.setOffline(false);
   });
@@ -157,22 +157,22 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     await expect(wsm.app.getByTestId('show-sidebar')).toHaveCount(0);
     await expect(wsm.app.getByTestId('spl-status-badge')).toBeVisible();
 
-    // Spectrum tab mounts exactly 1 <chart-panel> (RTA)
+    // Spectrum tab mounts exactly 1 <wsm-chart-panel> (RTA)
     await expect(wsm.app.getByTestId('mobile-tab-rta')).toHaveAttribute('aria-selected', 'true');
-    await expect(wsm.app.locator('chart-panel')).toHaveCount(1);
+    await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(1);
 
-    // Switch to SPL Trend tab -> still mounts only 1 <chart-panel> (SPL History)
+    // Switch to SPL Trend tab -> still mounts only 1 <wsm-chart-panel> (SPL History)
     await wsm.app.getByTestId('mobile-tab-history').click();
     await expect(wsm.app.getByTestId('mobile-tab-history')).toHaveAttribute(
       'aria-selected',
       'true',
     );
-    await expect(wsm.app.locator('chart-panel')).toHaveCount(1);
+    await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(1);
     await expect(wsm.chartPanel(0).getByTestId('select-spl-window')).toBeVisible();
 
     // Switch to Rings tab -> unmounts WebGL chart panels and shows Feedback Ring Log card
     await wsm.app.getByTestId('mobile-tab-rings').click();
-    await expect(wsm.app.locator('chart-panel')).toHaveCount(0);
+    await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(0);
     await expect(wsm.app.getByTestId('card-feedback-ring-log')).toBeVisible();
 
     // Switch to Mics & Cal tab -> shows Live Mics & Limits cards and 1-tap 94 dB SPL Calibration
@@ -190,7 +190,7 @@ test.describe('WebSoundMeter Demo Simulator, Multi-Channel & Offline PWA E2E', (
     await page.setViewportSize({ width: 820, height: 1180 });
     await expect(wsm.app.getByTestId('mobile-show-shell')).toHaveCount(0);
     await expect(wsm.app.getByTestId('show-sidebar')).toBeVisible();
-    await expect(wsm.app.locator('chart-panel')).toHaveCount(2);
+    await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(2);
 
     const chartsBox = await wsm.app.locator('.charts-column').boundingBox();
     const sidebarBox = await wsm.app.getByTestId('show-sidebar').boundingBox();

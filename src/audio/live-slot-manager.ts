@@ -15,12 +15,12 @@ import {
 } from '../dsp/analyzer-pipeline.js';
 import type { LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
 import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
-import type { SourceData } from '../sources/source-data.js';
+import type { SourceData } from '../domain/sources/source-data.js';
 import {
   DEFAULT_SOURCE_PALETTE,
   createEmptyFrequencyDomainData,
   createEmptyTimeDomainData,
-} from '../sources/source-data.js';
+} from '../domain/sources/source-data.js';
 
 const SIMULATOR_PRESET_CYCLE: readonly SimulatorPresetId[] = [
   'pa-room-modes',

@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Lit header toolbar template and props for `<chart-panel>` plot, RTA, coherence, and SPL controls.
+ * Lit header toolbar template and props for `<wsm-chart-panel>` plot, RTA, coherence, and SPL controls.
  */
 
 import type { CoherenceBlankingMode } from 'stagebus/charts';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { SplHistoryTraceMode, SplHistoryWindowSec } from '../dsp/spl-history.js';
 import { PLOT_METADATA, type PlotType } from './plot-types.js';
-import type { RtaDisplayMode } from './wsm-chart-adapter.js';
+import type { RtaDisplayMode } from './chart-scene-adapter.js';
 
 /** Preset coherence threshold values offered in the chart header selector. */
 export const COHERENCE_THRESHOLD_PRESETS: readonly number[] = [0.2, 0.35, 0.5, 0.7, 0.85, 0.95];

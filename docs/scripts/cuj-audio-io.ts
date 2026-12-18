@@ -246,7 +246,7 @@ export async function runAudioIoJourneys(ctx: WsmCujRunContext): Promise<void> {
       await page.reload();
       await expect(wsm.app).toBeVisible();
       await wsm.waitForLiveSignal();
-      await expect(wsm.app.locator('chart-panel')).toHaveCount(3);
+      await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(3);
       await snap('cuj02-offline-pwa-reload');
     } finally {
       await context.setOffline(false);

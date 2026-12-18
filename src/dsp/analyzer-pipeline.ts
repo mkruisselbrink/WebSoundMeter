@@ -25,7 +25,7 @@ import {
   smoothMagnitudeOctave,
   smoothPhaseOctave,
 } from 'stagebus/dsp';
-import type { SourceData } from '../sources/source-data.js';
+import type { SourceData } from '../domain/sources/source-data.js';
 import type { DelayEstimate } from './deconvolution.js';
 import { DeconvolutionAnalyzer } from './deconvolution.js';
 import type { DetectedFeedbackTrack } from './feedback-detector.js';

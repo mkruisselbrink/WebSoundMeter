@@ -7,7 +7,6 @@
     "verbatimModuleSyntax": true
   },
   "include": [
-    "main.ts",
     "src/**/*.ts",
     "tests/*.test.ts",
     "tests/integration/**/*.ts",

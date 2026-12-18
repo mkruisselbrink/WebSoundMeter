@@ -212,7 +212,7 @@ export async function runPaTuningJourneys(ctx: WsmCujRunContext): Promise<void> 
     expect(page.url()).toContain('layout=tf-dual');
     await page.reload();
     await wsm.waitForLiveSignal();
-    await expect(wsm.app.locator('chart-panel')).toHaveCount(2);
+    await expect(wsm.app.locator('wsm-chart-panel')).toHaveCount(2);
     await expect(wsm.app.locator('[data-testid^="source-item-live-"]')).toHaveCount(3);
     await expect(wsm.app.locator('[data-testid^="source-item-union-"]')).toHaveCount(1);
     await wsm.waitForFrames(8);

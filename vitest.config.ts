@@ -6,6 +6,9 @@
 import { createSbusVitestConfig } from 'stagebus/vitest';
 
 export default createSbusVitestConfig({
-  domIncludes: ['src/{ui,charts,shared-ui}/**/*.test.ts'],
+  domIncludes: [
+    'src/{features,shared-ui,charts}/**/*.test.ts',
+    'src/app/web-sound-meter-app.test.ts',
+  ],
   nodeIncludes: ['src/**/*.test.ts', 'tests/*.test.ts', 'tests/integration/**/*.test.ts'],
 });

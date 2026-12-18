@@ -7,21 +7,31 @@ import globals from 'globals';
 import { createSbusEslintConfig } from 'stagebus/eslint';
 import tseslint from 'typescript-eslint';
 
-const GLOBAL_BANS = [
+const WORKER_BANS = [
   {
-    group: ['**/dsp.worker', '**/dsp.worker.js', '**/dsp.worker.ts'],
+    group: ['**/threads/dsp.worker', '**/threads/dsp.worker.js', '**/threads/dsp.worker.ts'],
     message: 'Do not import dsp.worker directly; import types from dsp-worker-protocol.js instead.',
   },
   {
-    group: ['**/app-shell', '**/app-shell.js', '**/app-shell.ts', '**/web-sound-meter-app*'],
-    message: 'Only main.ts may import the root application shell.',
-  },
-  {
-    group: ['**/capture-worklet', '**/capture-worklet.js', '**/capture-worklet.ts'],
+    group: [
+      '**/threads/capture.worklet',
+      '**/threads/capture.worklet.js',
+      '**/threads/capture.worklet.ts',
+    ],
     message:
-      'Do not import capture-worklet directly; only the Vite ?worker&url asset import is allowed.',
+      'Do not import capture.worklet directly; only the Vite ?worker&url asset import in hardware-audio-router.ts is allowed.',
   },
 ];
+
+const APP_SHELL_BAN = {
+  group: ['**/web-sound-meter-app', '**/web-sound-meter-app.js', '**/web-sound-meter-app.ts'],
+  message: 'Only src/main.ts may import web-sound-meter-app.',
+};
+
+const FEATURES_OUTER_BAN = {
+  group: ['**/features/**'],
+  message: 'Only src/app/** may import feature modules.',
+};
 
 const NO_UI_PATTERNS = [
   { group: ['lit', 'lit/*'], message: 'Non-UI modules must not import lit.' },
@@ -39,14 +49,31 @@ const NO_UI_PATTERNS = [
   },
 ];
 
-function withGlobalBans(patterns = [], options = {}) {
+const FEATURE_NAMES = ['topbar', 'tuning', 'show', 'mixer-watch'];
+
+function withGlobalBans(
+  patterns = [],
+  options = { allowWorker: false, allowAppShell: false, allowFeatures: false },
+) {
   return [
-    ...GLOBAL_BANS.filter((ban) => {
-      if (options.allowWorker && ban.group[0] === '**/dsp.worker') return false;
-      if (options.allowAppShell && ban.group[0] === '**/app-shell') return false;
-      return true;
-    }),
+    ...(options.allowWorker ? [] : WORKER_BANS),
+    ...(options.allowAppShell ? [] : [APP_SHELL_BAN]),
+    ...(options.allowFeatures ? [] : [FEATURES_OUTER_BAN]),
     ...patterns,
+  ];
+}
+
+function featureSiblingBans(selfFeature) {
+  const others = FEATURE_NAMES.filter((name) => name !== selfFeature);
+  return [
+    {
+      group: ['**/app/**'],
+      message: 'Feature modules must not import src/app/**; receive state via properties/events.',
+    },
+    {
+      group: others.flatMap((name) => [`../${name}/**`, `**/features/${name}/**`]),
+      message: `Feature '${selfFeature}' must not import sibling features directly; extract shared UI to src/shared-ui/.`,
+    },
   ];
 }
 
@@ -58,38 +85,164 @@ export default createSbusEslintConfig({
   consistentTypeImports: 'error',
   maxLines: 'warn',
   spdxFiles: [
-    'main.ts',
     'src/**/*.{ts,js,mjs}',
     'tests/**/*.{ts,js,mjs}',
     'docs/scripts/**/*.{ts,js,mjs}',
     '*.config.{ts,js}',
   ],
-  docCommentFiles: ['main.ts', 'src/**/*.ts'],
+  docCommentFiles: ['src/**/*.ts'],
   extraConfigs: [
-    // Global worker/shell import guardrails across non-test source files
     {
-      files: ['src/**/*.ts'],
-      ignores: ['**/*.test.ts', 'src/dsp/**'],
+      files: ['src/main.ts'],
       rules: {
-        'no-restricted-imports': ['error', { patterns: withGlobalBans() }],
+        'no-restricted-imports': [
+          'error',
+          { patterns: withGlobalBans([], { allowAppShell: true }) },
+        ],
       },
     },
-    // Architectural DAG: Zero-DOM DSP, worklets, and domain layers must never import lit or UI
+    {
+      files: ['src/app/**/*.ts'],
+      ignores: ['**/*.test.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          { patterns: withGlobalBans([], { allowFeatures: true }) },
+        ],
+      },
+    },
+    ...FEATURE_NAMES.map((name) => ({
+      files: [`src/features/${name}/**/*.ts`],
+      ignores: ['**/*.test.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          { patterns: withGlobalBans(featureSiblingBans(name), { allowFeatures: true }) },
+        ],
+      },
+    })),
+    {
+      files: ['src/shared-ui/**/*.ts', 'src/charts/**/*.ts'],
+      ignores: ['**/*.test.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: withGlobalBans([
+              { group: ['**/app/**'], message: 'Shared UI and charts must not import src/app/**.' },
+            ]),
+          },
+        ],
+      },
+    },
+    {
+      files: ['src/state/**/*.ts', 'src/persistence/**/*.ts'],
+      ignores: ['**/*.test.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: withGlobalBans([
+              ...NO_UI_PATTERNS,
+              {
+                group: ['**/app/**', '**/shared-ui/**', '**/charts/**'],
+                message: 'State and persistence layers must not import UI or chart modules.',
+              },
+            ]),
+          },
+        ],
+      },
+    },
+    {
+      files: ['src/audio/**/*.ts'],
+      ignores: ['**/*.test.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: withGlobalBans([
+              {
+                group: ['**/app/**', '**/shared-ui/**'],
+                message: 'Audio layer must not import UI or app modules.',
+              },
+            ]),
+          },
+        ],
+      },
+    },
     {
       files: ['src/dsp/**/*.ts'],
       ignores: ['**/*.test.ts'],
       rules: {
         'no-restricted-imports': [
           'error',
-          { patterns: withGlobalBans(NO_UI_PATTERNS, { allowWorker: true }) },
+          {
+            patterns: withGlobalBans([
+              ...NO_UI_PATTERNS,
+              {
+                group: [
+                  '**/state/**',
+                  '**/persistence/**',
+                  '**/app/**',
+                  '**/shared-ui/**',
+                  '**/threads/**',
+                ],
+                message:
+                  'DSP layer must remain pure and isolated from state, persistence, threads, and UI.',
+              },
+            ]),
+          },
         ],
       },
     },
     {
-      files: ['src/audio/worklets/**/*.ts', 'src/domain/**/*.ts'],
+      files: ['src/threads/**/*.ts'],
       ignores: ['**/*.test.ts'],
       rules: {
-        'no-restricted-imports': ['error', { patterns: withGlobalBans(NO_UI_PATTERNS) }],
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: withGlobalBans(
+              [
+                ...NO_UI_PATTERNS,
+                {
+                  group: ['**/state/**', '**/persistence/**', '**/app/**', '**/shared-ui/**'],
+                  message:
+                    'Thread entrypoints must not import state, persistence, app, or UI modules.',
+                },
+              ],
+              { allowWorker: true },
+            ),
+          },
+        ],
+      },
+    },
+    {
+      files: ['src/domain/**/*.ts'],
+      ignores: ['**/*.test.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: withGlobalBans([
+              ...NO_UI_PATTERNS,
+              {
+                group: [
+                  'stagebus/state',
+                  '**/state/**',
+                  '**/persistence/**',
+                  '**/audio/**',
+                  '**/app/**',
+                  '**/shared-ui/**',
+                  '**/charts/**',
+                  '**/threads/**',
+                ],
+                message:
+                  'Domain layer must remain pure and free of IO, state, audio, threads, charts, and UI.',
+              },
+            ]),
+          },
+        ],
       },
     },
   ],

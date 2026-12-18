@@ -9,9 +9,12 @@ import {
   cloneSourceDataAsStored,
   serializeSourceData,
   deserializeSourceData,
-} from '../../src/sources/source-data.js';
-import { computeEqualizerSourceData, createDefaultEqBands } from '../../src/sources/eq-source.js';
-import { computeUnionSourceData } from '../../src/sources/union-source.js';
+} from '../../src/domain/sources/source-data.js';
+import {
+  computeEqualizerSourceData,
+  createDefaultEqBands,
+} from '../../src/domain/sources/eq-source.js';
+import { computeUnionSourceData } from '../../src/domain/sources/union-source.js';
 import { buildTraceVertices, computeCursorReadout } from '../../src/charts/plot-types.js';
 import { parseCalibrationFile } from 'stagebus/acoustics';
 

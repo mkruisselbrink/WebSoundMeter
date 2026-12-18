@@ -30,7 +30,7 @@ import {
   collectEnabledMixerPhysicalChannels,
   createDefaultMixerWatchSessionConfig,
 } from '../domain/mixer-watch/model.js';
-import type { SourceData } from '../sources/source-data.js';
+import type { SourceData } from '../domain/sources/source-data.js';
 import { DualDeviceCaptureCoordinator } from './dual-device-capture.js';
 import type { AudioDeviceOption } from './hardware-audio-router.js';
 import {
@@ -92,7 +92,7 @@ export class AudioEngine {
   private readonly splCsvExportListeners = new Set<SplCsvExportCallback>();
 
   constructor() {
-    this.worker = new Worker(new URL('../dsp/dsp.worker.ts', import.meta.url), {
+    this.worker = new Worker(new URL('../threads/dsp.worker.ts', import.meta.url), {
       type: 'module',
     });
 

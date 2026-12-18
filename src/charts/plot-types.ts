@@ -19,7 +19,7 @@ import {
 } from 'stagebus/charts';
 import { computeBinGroupDelayMs } from 'stagebus/dsp';
 import type { PlotType } from '../domain/workspace/types.js';
-import { type SourceData, getEffectiveBinResponse } from '../sources/source-data.js';
+import { type SourceData, getEffectiveBinResponse } from '../domain/sources/source-data.js';
 
 export {
   computeCoherenceAlpha,
