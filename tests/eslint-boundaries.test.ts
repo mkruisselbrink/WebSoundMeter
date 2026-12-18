@@ -31,18 +31,30 @@ async function lintProbe(relFilePath: string, body: string) {
 }
 
 describe('ESLint resolved-path boundaries, DOM globals, and filename probes', () => {
-  it('blocks ?worker and ?worker&url imports of dsp.worker.ts and capture.worklet.ts outside bridge/router', async () => {
+  it('blocks ?worker, ?worker&url, and ?raw imports of dsp.worker.ts and capture.worklet.ts outside bridge/router', async () => {
     const workerMsgs = await lintProbe(
       'src/features/show/probe.ts',
       `import WorkerCtor from '../../threads/dsp.worker.ts?worker';\nexport const w = WorkerCtor;`,
     );
     expect(workerMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
 
+    const workerRawMsgs = await lintProbe(
+      'src/features/show/probe.ts',
+      `import workerSource from '../../threads/dsp.worker.ts?raw';\nexport const src = workerSource;`,
+    );
+    expect(workerRawMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
     const workletMsgs = await lintProbe(
       'src/app/probe.ts',
       `import workletUrl from '../threads/capture.worklet.ts?worker&url';\nexport const u = workletUrl;`,
     );
     expect(workletMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+    const workletRawMsgs = await lintProbe(
+      'src/app/probe.ts',
+      `import workletSource from '../threads/capture.worklet.ts?raw';\nexport const s = workletSource;`,
+    );
+    expect(workletRawMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
 
     const allowedWorklet = await lintProbe(
       'src/audio/hardware-audio-router.ts',

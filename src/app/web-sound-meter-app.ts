@@ -124,6 +124,9 @@ export class WebSoundMeterApp extends LitElement {
       thresholds: this.workspace.splAlertThresholds,
     }),
   });
+  protected readonly mixerSub = new StoreSubscriptionController(this, this.mixerWatch, {
+    select: () => this.mixerWatch.modalOpen,
+  });
   protected readonly sourcesSub = new StoreSubscriptionController<unknown, [SourceChangeKind]>(
     this,
     this.sourceStore,

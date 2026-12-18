@@ -55,13 +55,14 @@ export class WsmMixerWatchModal extends LitElement {
         : null,
   });
   private readonly workspaceSub = new StoreSubscriptionController(this, null, {
-    shouldProcess: () => Boolean(this.mixerWatch?.modalOpen),
-    select: () => (this.workspace ? { audioInputMode: this.workspace.audioInputMode } : null),
+    select: () =>
+      this.workspace && this.mixerWatch?.modalOpen
+        ? { audioInputMode: this.workspace.audioInputMode }
+        : null,
   });
   private readonly audioSub = new StoreSubscriptionController(this, null, {
-    shouldProcess: () => Boolean(this.mixerWatch?.modalOpen),
     select: () =>
-      this.audio
+      this.audio && this.mixerWatch?.modalOpen
         ? {
             audioDevices: this.audio.audioDevices,
             selectedDeviceId: this.audio.selectedDeviceId,
@@ -80,7 +81,10 @@ export class WsmMixerWatchModal extends LitElement {
     {
       // Only refresh live dBFS LEDs at 25 Hz while the modal is actually open!
       shouldProcess: (kind) => Boolean(this.mixerWatch?.modalOpen) && kind === 'live',
-      select: () => (this.sources ? { liveRevision: this.sources.liveRevision } : null),
+      select: () =>
+        this.sources && this.mixerWatch?.modalOpen
+          ? { liveRevision: this.sources.liveRevision }
+          : null,
     },
   );
 

@@ -365,4 +365,125 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
     ).toBeNull();
     expect(sidebar.shadowRoot!.querySelector('wsm-eq-inspector')).not.toBeNull();
   });
+
+  it('renders fallback for wsm-advanced-settings without 25 Hz retries and skips 25 Hz re-renders on static EQ inspection', async () => {
+    vi.useFakeTimers();
+    const slot = createDefaultLiveSlot();
+    const sources = new SourceStore({ loadAll: async () => [], save: () => {}, remove: () => {} });
+    sources.live.setFrames([createSkeletonLiveFrame(slot)]);
+
+    let tuningAdvancedOpen = true;
+    const workspace: WorkspaceLayoutTarget = {
+      workspaceMode: 'tuning',
+      layoutPreset: 'pa-triple',
+      audioInputMode: 'simulator',
+      splWeighting: 'A',
+      splTime: 'Fast',
+      splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
+      get tuningAdvancedOpen() {
+        return tuningAdvancedOpen;
+      },
+      setSplWeighting: vi.fn(),
+      setSplTime: vi.fn(),
+      updateSplThresholds: vi.fn(),
+      setTuningAdvancedOpen: vi.fn((open: boolean) => {
+        tuningAdvancedOpen = open;
+      }),
+      subscribe: () => () => {},
+    };
+
+    const audio: TuningSidebarAudioTarget = {
+      getLiveSlots: () => [slot],
+      getLiveSlot: () => slot,
+      getSavedCalibrations: () => [],
+      availableChannels: 2,
+      globalReferenceChannel: 1,
+      isHardwareDisconnected: false,
+      addLiveSlot: vi.fn(),
+      removeLiveSlot: vi.fn(),
+      toggleSourceVisibility: vi.fn(),
+      updateLiveSlotMeta: vi.fn(),
+      updateMeasurementConfig: vi.fn(),
+      findAndApplyDelay: vi.fn(),
+      resetAveraging: vi.fn(),
+      selectCalibration: vi.fn(),
+      deleteCalibration: vi.fn(),
+      uploadCalibrationFile: vi.fn(),
+      persistState: vi.fn(),
+      subscribe: () => () => {},
+    };
+
+    const mixerWatch: MixerWatchTarget = {
+      modalOpen: false,
+      config: createDefaultMixerWatchSessionConfig(),
+      library: { version: 1, profiles: [], deviceAffinity: {} },
+      enabledChannelCount: 0,
+      draftPresetName: '',
+      openModal: vi.fn(),
+      closeModal: vi.fn(),
+      setDraftPresetName: vi.fn(),
+      saveNewPreset: vi.fn(),
+      updateActivePreset: vi.fn(),
+      deleteActivePreset: vi.fn(),
+      selectPreset: vi.fn(),
+      selectMixerDevice: vi.fn(),
+      updateConfig: vi.fn(),
+      updatePatch: vi.fn(),
+      subscribe: () => () => {},
+    };
+
+    let shouldFailAdv = true;
+    const advLoader = vi.fn(async () => {
+      if (shouldFailAdv) throw new Error('advanced settings chunk 404');
+      return {};
+    });
+
+    const sidebar = new WsmTuningSidebar();
+    sidebar.lazyLoaders = { 'wsm-advanced-settings': advLoader };
+    sidebar.audio = audio;
+    sidebar.workspace = workspace;
+    sidebar.sources = sources;
+    sidebar.mixerWatch = mixerWatch;
+    document.body.appendChild(sidebar);
+    await sidebar.updateComplete;
+    await vi.advanceTimersByTimeAsync(2000);
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+    await sidebar.updateComplete;
+
+    expect(advLoader).toHaveBeenCalledTimes(3);
+    const advFallback = sidebar.shadowRoot!.querySelector(
+      '[data-testid="advanced-settings-load-fallback"]',
+    );
+    expect(advFallback).not.toBeNull();
+    expect(advFallback!.textContent).toContain(LAZY_LOAD_FALLBACK_MESSAGE);
+
+    for (let i = 0; i < 15; i++) {
+      sources.live.setFrames([createSkeletonLiveFrame(slot)]);
+      await sidebar.updateComplete;
+    }
+    expect(advLoader).toHaveBeenCalledTimes(3);
+
+    shouldFailAdv = false;
+    (advFallback!.querySelector('[data-testid="lazy-retry-btn"]') as HTMLButtonElement).click();
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+    await sidebar.updateComplete;
+
+    expect(advLoader).toHaveBeenCalledTimes(4);
+    expect(
+      sidebar.shadowRoot!.querySelector('[data-testid="advanced-settings-load-fallback"]'),
+    ).toBeNull();
+    const liveInsp = sidebar.shadowRoot!.querySelector('wsm-live-inspector')!;
+    await (liveInsp as { updateComplete: Promise<boolean> }).updateComplete;
+    expect(liveInsp.shadowRoot!.querySelector('wsm-advanced-settings')).not.toBeNull();
+
+    // Selecting static EQ skips 25 Hz 'live' re-renders completely
+    (sidebar.shadowRoot!.querySelector('[data-testid="btn-add-eq"]') as HTMLButtonElement).click();
+    await sidebar.updateComplete;
+    const reqSpy = vi.spyOn(sidebar, 'requestUpdate');
+    for (let i = 0; i < 25; i++) {
+      sources.live.setFrames([createSkeletonLiveFrame(slot)]);
+    }
+    await sidebar.updateComplete;
+    expect(reqSpy).not.toHaveBeenCalled();
+  });
 });
