@@ -329,6 +329,7 @@ export async function runLiveShowJourneys(ctx: WsmCujRunContext): Promise<void> 
 
     // Mute active EQ in Tuning and return to mobile Show -> mobile chart must hide EQ handles
     await wsm.setMode('tuning');
+    await wsm.app.locator('[data-testid^="source-item-eq-"]').first().click();
     await expect(wsm.byTestId('eq-dsp-muted')).toBeVisible();
     await wsm.byTestId('eq-dsp-muted').check();
     await expect(wsm.byTestId('eq-dsp-muted')).toBeChecked();
