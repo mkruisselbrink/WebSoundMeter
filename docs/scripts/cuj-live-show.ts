@@ -240,6 +240,7 @@ export async function runLiveShowJourneys(ctx: WsmCujRunContext): Promise<void> 
     await wsm.selectLayout('single');
     await wsm.setChartPlotType(0, 'magnitude');
     await wsm.app.locator('[data-testid^="source-item-eq-"]').first().click();
+    await expect(wsm.app.locator('[data-testid^="eq-band-"]').first()).toBeVisible();
     const notchBandCount = await wsm.app.locator('[data-testid^="eq-band-"]').count();
     expect(notchBandCount).toBeGreaterThan(0);
     expect(notchBandCount).toBeLessThanOrEqual(12);
@@ -328,6 +329,7 @@ export async function runLiveShowJourneys(ctx: WsmCujRunContext): Promise<void> 
 
     // Mute active EQ in Tuning and return to mobile Show -> mobile chart must hide EQ handles
     await wsm.setMode('tuning');
+    await expect(wsm.byTestId('eq-dsp-muted')).toBeVisible();
     await wsm.byTestId('eq-dsp-muted').check();
     await expect(wsm.byTestId('eq-dsp-muted')).toBeChecked();
     await wsm.setMode('show');
