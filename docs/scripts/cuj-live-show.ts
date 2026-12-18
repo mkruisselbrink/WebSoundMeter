@@ -227,7 +227,9 @@ export async function runLiveShowJourneys(ctx: WsmCujRunContext): Promise<void> 
     // 4. Click Notch EQ twice on Stage Vox 2 row, verify in-mode confirmation banner & inspect cheat-sheet in Tuning
     const voxRow = ringList.locator('.ring-log-row', { hasText: 'Stage Vox 2' }).first();
     await voxRow.locator('.btn-notch-eq').click();
-    await expect(wsm.byTestId('notch-confirm-banner')).toBeVisible();
+    const notchBanner = wsm.byTestId('notch-confirm-banner');
+    await expect(notchBanner).toBeVisible();
+    await expect(notchBanner).toContainText(/Notch EQ:\s*.+\s*·\s*-\d+(\.\d+)?\s*dB\s*·\s*Q\s*\d+/);
     await wsm.waitForUiSettled();
     await voxRow.locator('.btn-notch-eq').click();
 
@@ -238,6 +240,9 @@ export async function runLiveShowJourneys(ctx: WsmCujRunContext): Promise<void> 
     await wsm.selectLayout('single');
     await wsm.setChartPlotType(0, 'magnitude');
     await wsm.app.locator('[data-testid^="source-item-eq-"]').first().click();
+    const notchBandCount = await wsm.app.locator('[data-testid^="eq-band-"]').count();
+    expect(notchBandCount).toBeGreaterThan(0);
+    expect(notchBandCount).toBeLessThanOrEqual(12);
     await wsm.waitForFrames(8);
     await snap('cuj08-notch-eq-cheat-sheet');
   });
@@ -299,6 +304,43 @@ export async function runLiveShowJourneys(ctx: WsmCujRunContext): Promise<void> 
     await expect(wsm.byTestId('mixer-watch-modal')).toBeVisible();
     await wsm.waitForUiSettled();
     await snap('cuj09-phone-mixer-watch-modal');
+
+    // Verify mobile Show notch clamping (<= 12 bands, [20, 20000] Hz) and muted EQ suppression
+    await page.keyboard.press('Escape');
+    await expect(wsm.byTestId('mixer-watch-modal')).not.toBeVisible();
+    await wsm.byTestId('mobile-tab-rings').click();
+    const mobileNotchBtn = wsm.byTestId('ring-log-list').locator('.btn-notch-eq').first();
+    await expect(mobileNotchBtn).toBeVisible();
+    await mobileNotchBtn.click();
+    await expect(wsm.byTestId('notch-confirm-banner')).toBeVisible();
+
+    await wsm.byTestId('mobile-tab-rta').click();
+    const unmutedMobileEqCount = await wsm.app.evaluate(() => {
+      const deck = document
+        .querySelector('web-sound-meter-app')
+        ?.shadowRoot?.querySelector('wsm-mobile-show-deck');
+      const col = deck?.shadowRoot?.querySelector('wsm-chart-column') as
+        (HTMLElement & { eqBands?: unknown[] | null }) | null;
+      return col?.eqBands?.length ?? 0;
+    });
+    expect(unmutedMobileEqCount).toBeGreaterThan(0);
+    expect(unmutedMobileEqCount).toBeLessThanOrEqual(12);
+
+    // Mute active EQ in Tuning and return to mobile Show -> mobile chart must hide EQ handles
+    await wsm.setMode('tuning');
+    await wsm.byTestId('eq-dsp-muted').check();
+    await expect(wsm.byTestId('eq-dsp-muted')).toBeChecked();
+    await wsm.setMode('show');
+    await expect(wsm.byTestId('mobile-show-shell')).toBeVisible();
+    const mutedMobileEq = await wsm.app.evaluate(() => {
+      const deck = document
+        .querySelector('web-sound-meter-app')
+        ?.shadowRoot?.querySelector('wsm-mobile-show-deck');
+      const col = deck?.shadowRoot?.querySelector('wsm-chart-column') as
+        (HTMLElement & { eqBands?: unknown[] | null }) | null;
+      return col?.eqBands ?? 'missing-col';
+    });
+    expect(mutedMobileEq).toBeNull();
   }, 'mobile');
 
   // CUJ-9b: Tablet Portrait Show Split-Deck (820×1180 @ 2x, touch)

@@ -100,6 +100,7 @@ export const WSM_TEST_IDS = {
   unionSourceChecklist: 'union-source-checklist',
 
   // Show Mode Sidebar & Handheld Phone Show Shell
+  showLoadingSkeleton: 'show-loading-skeleton',
   showSidebar: 'show-sidebar',
   liveMicsWatchCard: 'card-live-mics-watch',
   showAddMeasBtn: 'btn-show-add-meas',

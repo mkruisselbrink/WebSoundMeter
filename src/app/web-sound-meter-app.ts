@@ -9,8 +9,9 @@
 
 import { observeServiceWorkerUpdate, observeWindowControlsOverlay } from 'stagebus/pwa/client';
 import { ShellWindowController, StoreSubscriptionController } from 'stagebus/ui/controllers';
+import { LazyElementController } from 'stagebus/ui/lazy-load';
 import { hasOpenPopover } from 'stagebus/ui/popover';
-import { LitElement, html } from 'lit';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import '../charts/wsm-chart-column.js';
 import type {
@@ -36,10 +37,26 @@ import {
   WSM_HELP_SUMMARY,
 } from './help-content.js';
 import { dispatchAppKeydown } from './keyboard-shortcuts.js';
-import { lazyElement } from './lazy-element.js';
 import '../features/topbar/wsm-topbar.js';
 import { parseUrlViewState, syncBrowserUrlState } from './url-state.js';
+import './wsm-audio-status-banner.js';
 import '../features/tuning/wsm-tuning-sidebar.js';
+
+/** Lazy chunk keys managed by `<web-sound-meter-app>`. */
+export type WsmAppLazyKey =
+  | 'wsm-show-sidebar'
+  | 'wsm-mobile-show-deck'
+  | 'wsm-mixer-watch-modal'
+  | 'sbus-help-modal'
+  | 'wsm-eq-inspector';
+
+const DEFAULT_APP_LAZY_LOADERS: Readonly<Record<WsmAppLazyKey, () => Promise<unknown>>> = {
+  'wsm-show-sidebar': () => import('../features/show/wsm-show-sidebar.js'),
+  'wsm-mobile-show-deck': () => import('../features/show/wsm-mobile-show-deck.js'),
+  'wsm-mixer-watch-modal': () => import('../features/mixer-watch/wsm-mixer-watch-modal.js'),
+  'sbus-help-modal': () => import('stagebus/define/sbus-help-modal'),
+  'wsm-eq-inspector': () => import('../features/tuning/inspectors/eq/wsm-eq-inspector.js'),
+};
 
 @customElement('web-sound-meter-app')
 /**
@@ -62,8 +79,21 @@ export class WebSoundMeterApp extends LitElement {
   @state()
   private helpModalOpen = false;
 
-  private idlePrefetchId: number | null = null;
-  private idlePrefetchUsesIdleCallback = false;
+  /** Optional loader overrides (for deterministic unit testing of lazy chunk failures/retries). */
+  public lazyLoaders: Partial<Readonly<Record<WsmAppLazyKey, () => Promise<unknown>>>> = {};
+
+  private hasCompletedFirstUpdate = false;
+  private eqPrefetchScheduled = false;
+
+  private readonly lazy = new LazyElementController<WsmAppLazyKey>(this, {
+    loaders: {
+      'wsm-show-sidebar': () => this.runLazyLoader('wsm-show-sidebar'),
+      'wsm-mobile-show-deck': () => this.runLazyLoader('wsm-mobile-show-deck'),
+      'wsm-mixer-watch-modal': () => this.runLazyLoader('wsm-mixer-watch-modal'),
+      'sbus-help-modal': () => this.runLazyLoader('sbus-help-modal'),
+      'wsm-eq-inspector': () => this.runLazyLoader('wsm-eq-inspector'),
+    },
+  });
 
   private readonly shellWindow = new ShellWindowController(this, {
     mediaQuery: '(max-width: 679px)',
@@ -92,70 +122,48 @@ export class WebSoundMeterApp extends LitElement {
     syncBrowserUrlState(this.getUrlViewState(), 'replace');
   }
 
-  protected firstUpdated(): void {
-    if (typeof window === 'undefined' || !this.isConnected) return;
-    const prefetch = () => {
-      this.idlePrefetchId = null;
-      void lazyElement('wsm-show-sidebar', () => import('../features/show/wsm-show-sidebar.js'));
-      void lazyElement(
-        'wsm-mobile-show-deck',
-        () => import('../features/show/wsm-mobile-show-deck.js'),
-      );
-      void lazyElement(
-        'wsm-mixer-watch-modal',
-        () => import('../features/mixer-watch/wsm-mixer-watch-modal.js'),
-      );
-      void lazyElement(
-        'wsm-eq-inspector',
-        () => import('../features/tuning/inspectors/eq/wsm-eq-inspector.js'),
-      );
-      void lazyElement(
-        'wsm-advanced-settings',
-        () => import('../features/tuning/inspectors/calibration/wsm-advanced-settings.js'),
-      );
-      void lazyElement('sbus-help-modal', () => import('stagebus/define/sbus-help-modal'));
-    };
+  private runLazyLoader(key: WsmAppLazyKey): Promise<unknown> {
+    const loader = this.lazyLoaders[key] ?? DEFAULT_APP_LAZY_LOADERS[key];
+    return loader();
+  }
 
-    if (typeof window.requestIdleCallback === 'function') {
-      this.idlePrefetchUsesIdleCallback = true;
-      this.idlePrefetchId = window.requestIdleCallback(prefetch, { timeout: 2000 });
-    } else {
-      this.idlePrefetchUsesIdleCallback = false;
-      this.idlePrefetchId = window.setTimeout(prefetch, 1500);
+  protected firstUpdated(): void {
+    this.hasCompletedFirstUpdate = true;
+    if (typeof window === 'undefined' || !this.isConnected) return;
+    const showKey: WsmAppLazyKey = this.shellWindow.mediaMatches
+      ? 'wsm-mobile-show-deck'
+      : 'wsm-show-sidebar';
+    this.lazy.prefetchIdle(showKey, undefined, 2000);
+    if (this.sourceStore.getEqSources().length > 0 || this.sourceStore.getActiveEq() !== null) {
+      this.eqPrefetchScheduled = true;
+      this.lazy.prefetchIdle('wsm-eq-inspector', undefined, 2000);
     }
   }
 
   protected willUpdate(): void {
     if (this.workspace.workspaceMode === 'show') {
-      const isMobileShow = this.shellWindow.mediaMatches;
-      void lazyElement(
-        isMobileShow ? 'wsm-mobile-show-deck' : 'wsm-show-sidebar',
-        isMobileShow
-          ? () => import('../features/show/wsm-mobile-show-deck.js')
-          : () => import('../features/show/wsm-show-sidebar.js'),
-      );
+      const showKey: WsmAppLazyKey = this.shellWindow.mediaMatches
+        ? 'wsm-mobile-show-deck'
+        : 'wsm-show-sidebar';
+      void this.lazy.ensure(showKey);
+    } else if (
+      this.hasCompletedFirstUpdate &&
+      !this.eqPrefetchScheduled &&
+      (this.sourceStore.getEqSources().length > 0 || this.sourceStore.getActiveEq() !== null)
+    ) {
+      this.eqPrefetchScheduled = true;
+      this.lazy.prefetchIdle('wsm-eq-inspector', undefined, 2000);
     }
     if (this.mixerWatch.modalOpen) {
-      void lazyElement(
-        'wsm-mixer-watch-modal',
-        () => import('../features/mixer-watch/wsm-mixer-watch-modal.js'),
-      );
+      void this.lazy.ensure('wsm-mixer-watch-modal');
     }
     if (this.helpModalOpen) {
-      void lazyElement('sbus-help-modal', () => import('stagebus/define/sbus-help-modal'));
+      void this.lazy.ensure('sbus-help-modal');
     }
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    if (this.idlePrefetchId !== null && typeof window !== 'undefined') {
-      if (this.idlePrefetchUsesIdleCallback && typeof window.cancelIdleCallback === 'function') {
-        window.cancelIdleCallback(this.idlePrefetchId);
-      } else {
-        window.clearTimeout(this.idlePrefetchId);
-      }
-      this.idlePrefetchId = null;
-    }
     this.audio.disconnect();
   }
 
@@ -264,85 +272,68 @@ export class WebSoundMeterApp extends LitElement {
     });
   }
 
-  private renderStatusBanner() {
-    if (this.audio.audioStatusError) {
-      return html`
-        <div
-          class="audio-status-banner error"
-          role="alert"
-          data-testid="audio-status-banner"
-          data-doc-region="status-banner"
-        >
-          <span>${this.audio.audioStatusError}</span>
-          <div class="audio-status-actions">
-            <button
-              type="button"
-              class="sbus-btn sbus-btn-primary"
-              @click=${() => {
-                void this.audio.selectInputSource('hardware', this.audio.selectedDeviceId);
-              }}
-            >
-              Retry Mic
-            </button>
-            <button type="button" class="sbus-btn" @click=${() => this.audio.dismissAudioError()}>
-              Dismiss
-            </button>
-          </div>
+  private renderLazyModalFallback(
+    title: string,
+    key: WsmAppLazyKey,
+    testId: string,
+    onClose: () => void,
+  ): TemplateResult {
+    return html`
+      <div class="lazy-modal-fallback">
+        <div class="lazy-modal-fallback-header">
+          <span>${title}</span>
+          <button type="button" class="sbus-btn sbus-btn-xs" @click=${onClose}>Close</button>
         </div>
+        ${this.lazy.renderFallback(key, { testId })}
+      </div>
+    `;
+  }
+
+  private renderShowLoadingSkeleton(variant: 'mobile' | 'desktop'): TemplateResult {
+    const cls =
+      variant === 'mobile' ? 'show-loading-skeleton-mobile' : 'show-loading-skeleton-sidebar';
+    return html`
+      <div
+        class="show-loading-skeleton ${cls}"
+        data-testid="show-loading-skeleton"
+        role="status"
+        aria-live="polite"
+        aria-label="Loading Live Show Monitor"
+      >
+        <div class="skeleton-card">
+          <div class="skeleton-line skeleton-line-lg"></div>
+          <div class="skeleton-line skeleton-line-sm"></div>
+        </div>
+        <div class="skeleton-card skeleton-stage">
+          <div class="skeleton-line skeleton-line-md"></div>
+          <div class="skeleton-line skeleton-line-sm"></div>
+        </div>
+        ${variant === 'mobile' ? html`<div class="skeleton-tabbar"></div>` : nothing}
+      </div>
+    `;
+  }
+
+  private renderShowSidebarRegion(switchToTuningForEq: (eqId: string) => void): TemplateResult {
+    if (this.lazy.hasError('wsm-show-sidebar')) {
+      return html`
+        <aside class="show-sidebar-fallback">
+          ${this.lazy.renderFallback('wsm-show-sidebar', { testId: 'show-load-fallback' })}
+        </aside>
       `;
     }
-
-    if (
-      this.audio.hardwareStreamDeferred &&
-      this.audio.isPaused &&
-      this.workspace.audioInputMode === 'hardware'
-    ) {
-      return html`
-        <div
-          class="audio-status-banner"
-          role="status"
-          aria-live="polite"
-          data-testid="audio-status-banner"
-          data-doc-region="status-banner"
-        >
-          <span>
-            ${
-              this.audio.hardwareDisconnectReason === 'manual'
-                ? html`Hardware audio capture is disconnected (OS mic released) — tap
-                    <strong>Resume Mic</strong> or press <strong>Space</strong> to reconnect.`
-                : this.audio.hardwareDisconnectReason === 'auto-idle'
-                  ? html`Hardware audio capture was auto-released after
-                      ${this.audio.autoReleaseMinutes} min paused — tap
-                      <strong>Resume Mic</strong> to reconnect.`
-                  : html`Microphone input is paused after launch — tap
-                      <strong>Resume Mic</strong> to start live capture.`
-            }
-          </span>
-          <div class="audio-status-actions">
-            <button
-              type="button"
-              class="sbus-btn sbus-btn-primary"
-              @click=${() => {
-                void this.audio.togglePause();
-              }}
-            >
-              ▶ Resume Mic
-            </button>
-            <button
-              type="button"
-              class="sbus-btn"
-              @click=${() => {
-                void this.audio.selectInputSource('simulator', '');
-              }}
-            >
-              Demo Simulator
-            </button>
-          </div>
-        </div>
-      `;
+    if (!this.lazy.isReady('wsm-show-sidebar')) {
+      return this.renderShowLoadingSkeleton('desktop');
     }
-
-    return '';
+    return html`
+      <wsm-show-sidebar
+        .audio=${this.audio}
+        .workspace=${this.workspace}
+        .sources=${this.sourceStore}
+        .mixerWatch=${this.mixerWatch}
+        .onViewEqInTuning=${switchToTuningForEq}
+        @prefetch-mixer-watch=${() => this.lazy.prefetchHover('wsm-mixer-watch-modal')}
+      ></wsm-show-sidebar>
+    `;
   }
 
   render() {
@@ -359,6 +350,7 @@ export class WebSoundMeterApp extends LitElement {
       this.sourceStore.setSelectedSourceId(eqId);
       this.setWorkspaceMode('tuning');
     };
+    const prefetchMixerWatch = () => this.lazy.prefetchHover('wsm-mixer-watch-modal');
 
     return html`
       <wsm-topbar
@@ -374,20 +366,44 @@ export class WebSoundMeterApp extends LitElement {
         .onOpenHelp=${() => {
           this.helpModalOpen = true;
         }}
+        .onPrefetchHelp=${() => this.lazy.prefetchHover('sbus-help-modal')}
       ></wsm-topbar>
 
-      ${this.renderStatusBanner()}
+      <wsm-audio-status-banner
+        .errorText=${this.audio.audioStatusError}
+        .hardwareStandby=${
+          this.audio.hardwareStreamDeferred &&
+          this.audio.isPaused &&
+          this.workspace.audioInputMode === 'hardware'
+        }
+        .disconnectReason=${this.audio.hardwareDisconnectReason}
+        .autoReleaseMinutes=${this.audio.autoReleaseMinutes}
+        @retry-mic=${() =>
+          void this.audio.selectInputSource('hardware', this.audio.selectedDeviceId)}
+        @dismiss-error=${() => this.audio.dismissAudioError()}
+        @resume-mic=${() => void this.audio.togglePause()}
+        @switch-simulator=${() => void this.audio.selectInputSource('simulator', '')}
+      ></wsm-audio-status-banner>
       ${
         isMobileShow
-          ? html`
-              <wsm-mobile-show-deck
-                .audio=${this.audio}
-                .workspace=${this.workspace}
-                .sources=${this.sourceStore}
-                .mixerWatch=${this.mixerWatch}
-                .onViewEqInTuning=${switchToTuningForEq}
-              ></wsm-mobile-show-deck>
-            `
+          ? this.lazy.hasError('wsm-mobile-show-deck')
+            ? html`
+                <div class="show-mobile-fallback">
+                  ${this.lazy.renderFallback('wsm-mobile-show-deck', { testId: 'show-load-fallback' })}
+                </div>
+              `
+            : !this.lazy.isReady('wsm-mobile-show-deck')
+              ? this.renderShowLoadingSkeleton('mobile')
+              : html`
+                  <wsm-mobile-show-deck
+                    .audio=${this.audio}
+                    .workspace=${this.workspace}
+                    .sources=${this.sourceStore}
+                    .mixerWatch=${this.mixerWatch}
+                    .onViewEqInTuning=${switchToTuningForEq}
+                    @prefetch-mixer-watch=${prefetchMixerWatch}
+                  ></wsm-mobile-show-deck>
+                `
           : html`
               <div class="workspace" data-mode=${this.workspace.workspaceMode}>
                 <wsm-chart-column
@@ -424,51 +440,66 @@ export class WebSoundMeterApp extends LitElement {
 
                 ${
                   this.workspace.workspaceMode === 'show'
-                    ? html`
-                        <wsm-show-sidebar
-                          .audio=${this.audio}
-                          .workspace=${this.workspace}
-                          .sources=${this.sourceStore}
-                          .mixerWatch=${this.mixerWatch}
-                          .onViewEqInTuning=${switchToTuningForEq}
-                        ></wsm-show-sidebar>
-                      `
+                    ? this.renderShowSidebarRegion(switchToTuningForEq)
                     : html`
                         <wsm-tuning-sidebar
                           .audio=${this.audio}
                           .workspace=${this.workspace}
                           .sources=${this.sourceStore}
                           .mixerWatch=${this.mixerWatch}
+                          @prefetch-mixer-watch=${prefetchMixerWatch}
                         ></wsm-tuning-sidebar>
                       `
                 }
               </div>
             `
       }
-
-      <wsm-mixer-watch-modal
-        .audio=${this.audio}
-        .workspace=${this.workspace}
-        .sources=${this.sourceStore}
-        .mixerWatch=${this.mixerWatch}
-      ></wsm-mixer-watch-modal>
-
-      <sbus-help-modal
-        .open=${this.helpModalOpen}
-        .updateReady=${this.shellWindow.swUpdateReady}
-        appName="WebSoundMeter"
-        .appSummary=${WSM_HELP_SUMMARY}
-        .resources=${WSM_HELP_RESOURCES}
-        .shortcuts=${WSM_HELP_SHORTCUTS}
-        .footerNote=${WSM_HELP_FOOTER_NOTE}
-        .attribution=${WSM_HELP_ATTRIBUTION}
-        .repoUrl=${WSM_GITHUB_REPO_URL}
-        dialogTestId="help-modal"
-        @apply-app-update=${() => this.shellWindow.applyServiceWorkerUpdate()}
-        @close-modal=${() => {
-          this.helpModalOpen = false;
-        }}
-      ></sbus-help-modal>
+      ${
+        this.mixerWatch.modalOpen && this.lazy.hasError('wsm-mixer-watch-modal')
+          ? this.renderLazyModalFallback(
+              'Mixer Input Watch',
+              'wsm-mixer-watch-modal',
+              'mixer-watch-load-fallback',
+              () => this.mixerWatch.closeModal(),
+            )
+          : html`
+              <wsm-mixer-watch-modal
+                .audio=${this.audio}
+                .workspace=${this.workspace}
+                .sources=${this.sourceStore}
+                .mixerWatch=${this.mixerWatch}
+              ></wsm-mixer-watch-modal>
+            `
+      }
+      ${
+        this.helpModalOpen && this.lazy.hasError('sbus-help-modal')
+          ? this.renderLazyModalFallback(
+              'Help & Shortcuts',
+              'sbus-help-modal',
+              'help-modal-load-fallback',
+              () => {
+                this.helpModalOpen = false;
+              },
+            )
+          : html`
+              <sbus-help-modal
+                .open=${this.helpModalOpen}
+                .updateReady=${this.shellWindow.swUpdateReady}
+                appName="WebSoundMeter"
+                .appSummary=${WSM_HELP_SUMMARY}
+                .resources=${WSM_HELP_RESOURCES}
+                .shortcuts=${WSM_HELP_SHORTCUTS}
+                .footerNote=${WSM_HELP_FOOTER_NOTE}
+                .attribution=${WSM_HELP_ATTRIBUTION}
+                .repoUrl=${WSM_GITHUB_REPO_URL}
+                dialogTestId="help-modal"
+                @apply-app-update=${() => this.shellWindow.applyServiceWorkerUpdate()}
+                @close-modal=${() => {
+                  this.helpModalOpen = false;
+                }}
+              ></sbus-help-modal>
+            `
+      }
     `;
   }
 }

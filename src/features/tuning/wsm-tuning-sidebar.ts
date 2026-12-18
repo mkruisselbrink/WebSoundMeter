@@ -8,6 +8,7 @@
 
 import 'stagebus/define/sbus-entity-tree';
 import { StoreSubscriptionController } from 'stagebus/ui/controllers';
+import { LazyElementController } from 'stagebus/ui/lazy-load';
 import type {
   EntitySelectEventDetail,
   EntityToggleEventDetail,
@@ -26,7 +27,6 @@ import type {
   MixerWatchTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
-import { lazyElement } from '../../shared-ui/lazy-element.js';
 import '../../shared-ui/wsm-ring-log-card.js';
 import {
   isLiveSourceId,
@@ -39,8 +39,19 @@ import './inspectors/stored/wsm-stored-inspector.js';
 import './inspectors/union/wsm-union-inspector.js';
 import { wsmTuningSidebarCss } from './wsm-tuning-sidebar.css.js';
 
+type WsmTuningLazyKey = 'wsm-eq-inspector' | 'wsm-advanced-settings';
+
+const DEFAULT_TUNING_LAZY_LOADERS: Record<WsmTuningLazyKey, () => Promise<unknown>> = {
+  'wsm-eq-inspector': () => import('./inspectors/eq/wsm-eq-inspector.js'),
+  'wsm-advanced-settings': () => import('./inspectors/calibration/wsm-advanced-settings.js'),
+};
+
 @customElement('wsm-tuning-sidebar')
-/** Tuning mode sidebar web component managing source selection and active property inspection. */
+/**
+ * Tuning mode sidebar web component managing source selection and active property inspection.
+ *
+ * @fires prefetch-mixer-watch - Bubbled from `<wsm-live-inspector>` on Mixer Watch hover.
+ */
 export class WsmTuningSidebar extends LitElement {
   static styles = wsmTuningSidebarCss;
 
@@ -55,6 +66,23 @@ export class WsmTuningSidebar extends LitElement {
 
   @property({ attribute: false })
   public mixerWatch: MixerWatchTarget | null = null;
+
+  @property({ attribute: false })
+  public lazyLoaders?: Partial<Record<WsmTuningLazyKey, () => Promise<unknown>>>;
+
+  private readonly lazy = new LazyElementController<WsmTuningLazyKey>(this, {
+    loaders: {
+      'wsm-eq-inspector': () =>
+        (
+          this.lazyLoaders?.['wsm-eq-inspector'] ?? DEFAULT_TUNING_LAZY_LOADERS['wsm-eq-inspector']
+        )(),
+      'wsm-advanced-settings': () =>
+        (
+          this.lazyLoaders?.['wsm-advanced-settings'] ??
+          DEFAULT_TUNING_LAZY_LOADERS['wsm-advanced-settings']
+        )(),
+    },
+  });
 
   @state()
   private frdImportError: string | null = null;
@@ -120,13 +148,10 @@ export class WsmTuningSidebar extends LitElement {
 
     const selectedId = this.sources?.getSelectedSourceId();
     if (selectedId && this.sources?.getEqSources().some((e) => e.id === selectedId)) {
-      void lazyElement('wsm-eq-inspector', () => import('./inspectors/eq/wsm-eq-inspector.js'));
+      void this.lazy.ensure('wsm-eq-inspector');
     }
     if (this.workspace?.tuningAdvancedOpen) {
-      void lazyElement(
-        'wsm-advanced-settings',
-        () => import('./inspectors/calibration/wsm-advanced-settings.js'),
-      );
+      void this.lazy.ensure('wsm-advanced-settings');
     }
   }
 
@@ -167,6 +192,11 @@ export class WsmTuningSidebar extends LitElement {
 
       const eq = sources.getEqSources().find((s) => s.id === selectedId);
       if (eq) {
+        if (this.lazy.hasError('wsm-eq-inspector')) {
+          return this.lazy.renderFallback('wsm-eq-inspector', {
+            testId: 'eq-inspector-load-fallback',
+          });
+        }
         const eqHandlers: EqInspectorHandlers = {
           onRename: (eqId, name) => sources.renameEqSource(eqId, name),
           onExportFrd: (eqId) => this.exportSourceFrd(allSources.find((s) => s.id === eqId)),
@@ -212,6 +242,9 @@ export class WsmTuningSidebar extends LitElement {
       }
     }
 
+    const advancedHasError =
+      workspace.tuningAdvancedOpen && this.lazy.hasError('wsm-advanced-settings');
+
     return html`
       <wsm-live-inspector
         .cfg=${liveSlot.config}
@@ -223,7 +256,7 @@ export class WsmTuningSidebar extends LitElement {
         .isHardwareDisconnected=${audio.isHardwareDisconnected}
         .availableChannels=${audio.availableChannels}
         .globalReferenceChannel=${audio.globalReferenceChannel}
-        .showAdvanced=${workspace.tuningAdvancedOpen}
+        .showAdvanced=${workspace.tuningAdvancedOpen && !advancedHasError}
         .canDeleteSlot=${canDeleteSlot}
         .savedCalibrations=${audio.calibrationMgr.getAll()}
         .activeCalibrationId=${liveSlot.activeCalibrationId ?? ''}
@@ -258,6 +291,13 @@ export class WsmTuningSidebar extends LitElement {
           audio.uploadCalibrationFile(liveSlot.id, e.detail.file)}
         @toggle-advanced=${() => workspace.setTuningAdvancedOpen(!workspace.tuningAdvancedOpen)}
       ></wsm-live-inspector>
+      ${
+        advancedHasError
+          ? this.lazy.renderFallback('wsm-advanced-settings', {
+              testId: 'advanced-settings-load-fallback',
+            })
+          : nothing
+      }
     `;
   }
 

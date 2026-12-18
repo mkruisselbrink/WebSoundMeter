@@ -104,14 +104,39 @@ export async function runEqAndFrdJourneys(ctx: WsmCujRunContext): Promise<void> 
     await wsm.waitForFrames(8);
     await snap('cuj05-virtual-eq-auto-match');
 
-    // 2. Add manual peaking band + adjust Output Gain, Electronic Delay, and Polarity
+    // 2. Add manual peaking band + verify scroll-into-view + no wheel-hijack + Gain/Delay/Polarity
     const beforeBands = await eqInspector.locator('[data-testid^="eq-band-"]').count();
     await eqInspector.getByTestId('btn-add-eq-band').click();
     await expect(eqInspector.locator('[data-testid^="eq-band-"]')).toHaveCount(beforeBands + 1);
 
+    const lastBandCard = eqInspector.getByTestId(`eq-band-${beforeBands}`);
+    await expect(lastBandCard).toBeVisible();
+    await expect
+      .poll(async () => {
+        const cardBox = await lastBandCard.boundingBox();
+        const sidebarBox = await wsm.app.locator('wsm-tuning-sidebar').boundingBox();
+        if (!cardBox || !sidebarBox) return false;
+        return (
+          cardBox.y >= sidebarBox.y - 2 &&
+          cardBox.y + cardBox.height <= sidebarBox.y + sidebarBox.height + 2
+        );
+      })
+      .toBe(true);
+
     const gainInput = eqInspector.getByTestId('eq-dsp-gain');
     await gainInput.fill('-2');
     await gainInput.dispatchEvent('change');
+    // Wheel over focused numeric input must blur it rather than stepping its value
+    await gainInput.focus();
+    const gainBox = await gainInput.boundingBox();
+    expect(gainBox).not.toBeNull();
+    await session.page.mouse.move(
+      gainBox!.x + gainBox!.width / 2,
+      gainBox!.y + gainBox!.height / 2,
+    );
+    await session.page.mouse.wheel(0, 120);
+    await expect(gainInput).toHaveValue('-2');
+    await expect(gainInput).not.toBeFocused();
 
     const delayInput = eqInspector.getByTestId('eq-dsp-delay');
     await delayInput.fill('1.5');
@@ -122,6 +147,82 @@ export async function runEqAndFrdJourneys(ctx: WsmCujRunContext): Promise<void> 
     await expect(polarityCheckbox).toBeChecked();
     await wsm.waitForFrames(8);
     await snap('cuj05-virtual-eq-manual-band-dsp');
+
+    // 2b. On-chart EQ handle drag + single-step Cmd/Ctrl+Z undo without drag-undo persistence race
+    const dragBandIdx = beforeBands;
+    const preDragBand = await lastBandCard.evaluate((el) => {
+      const inputs = Array.from(el.querySelectorAll('input[type="number"]')) as HTMLInputElement[];
+      return { freq: inputs[0]?.value ?? '', gain: inputs[1]?.value ?? '' };
+    });
+    const handlePt = await wsm.chartPanel(0).evaluate((panel, idx) => {
+      const p = panel as HTMLElement & {
+        lastScene?: {
+          axis: { bounds: { xMin: number; xMax: number; yMin: number; yMax: number } };
+          eqOverlay?: {
+            bands: readonly { frequency?: number; frequencyHz?: number; gainDb?: number }[];
+            referenceZeroDbY: number;
+          };
+        };
+      };
+      const overlay = p.shadowRoot?.querySelector('.overlay-canvas') as HTMLCanvasElement | null;
+      const overlayRect = overlay?.getBoundingClientRect();
+      const eqOverlay = p.lastScene?.eqOverlay;
+      const bounds = p.lastScene?.axis.bounds;
+      const band = eqOverlay?.bands[idx];
+      if (!overlayRect || !eqOverlay || !bounds || !band) return null;
+      const pad = { left: 52, right: 18, top: 12, bottom: 24 };
+      const plotW = Math.max(16, overlayRect.width - pad.left - pad.right);
+      const plotH = Math.max(16, overlayRect.height - pad.top - pad.bottom);
+      const freq = band.frequencyHz ?? band.frequency ?? 1000;
+      const gainDb = band.gainDb ?? 0;
+      const normX =
+        Math.log(Math.max(1e-3, freq) / Math.max(1e-3, bounds.xMin)) /
+        Math.log(Math.max(bounds.xMin * 1.01, bounds.xMax) / Math.max(1e-3, bounds.xMin));
+      const normY =
+        (eqOverlay.referenceZeroDbY + gainDb - bounds.yMin) / (bounds.yMax - bounds.yMin);
+      return {
+        x: overlayRect.left + pad.left + normX * plotW,
+        y: overlayRect.top + pad.top + (1 - normY) * plotH,
+      };
+    }, dragBandIdx);
+    expect(handlePt).not.toBeNull();
+
+    await session.page.mouse.move(handlePt!.x, handlePt!.y);
+    await session.page.mouse.down();
+    await session.page.mouse.move(handlePt!.x + 48, handlePt!.y - 26, { steps: 6 });
+    await session.page.mouse.up();
+
+    await expect
+      .poll(async () =>
+        lastBandCard.evaluate((el) => {
+          const inputs = Array.from(
+            el.querySelectorAll('input[type="number"]'),
+          ) as HTMLInputElement[];
+          return `${inputs[0]?.value ?? ''}|${inputs[1]?.value ?? ''}`;
+        }),
+      )
+      .not.toBe(`${preDragBand.freq}|${preDragBand.gain}`);
+
+    // Undo within the 150 ms drag-autosave window: must revert in 1 step and stay reverted past 220 ms
+    await session.page.waitForTimeout(30);
+    await session.page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+    await expect
+      .poll(async () =>
+        lastBandCard.evaluate((el) => {
+          const inputs = Array.from(
+            el.querySelectorAll('input[type="number"]'),
+          ) as HTMLInputElement[];
+          return { freq: inputs[0]?.value ?? '', gain: inputs[1]?.value ?? '' };
+        }),
+      )
+      .toEqual(preDragBand);
+
+    await session.page.waitForTimeout(220);
+    const postDebounceBand = await lastBandCard.evaluate((el) => {
+      const inputs = Array.from(el.querySelectorAll('input[type="number"]')) as HTMLInputElement[];
+      return { freq: inputs[0]?.value ?? '', gain: inputs[1]?.value ?? '' };
+    });
+    expect(postDebounceBand).toEqual(preDragBand);
 
     // 3. Toggle Bypass/Mute and verify Undo/Redo
     const mutedCheckbox = eqInspector.getByTestId('eq-dsp-muted');

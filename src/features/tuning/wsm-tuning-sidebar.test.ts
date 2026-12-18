@@ -1,7 +1,8 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LAZY_LOAD_FALLBACK_MESSAGE, resetLazyLoadCacheForTests } from 'stagebus/ui/lazy-load';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AudioEngine } from '../../audio/audio-engine.js';
 import { createDefaultLiveSlot, createSkeletonLiveFrame } from '../../audio/live-slot-manager.js';
 import { createDefaultMixerWatchSessionConfig } from '../../domain/mixer-watch/model.js';
@@ -16,7 +17,13 @@ import './inspectors/eq/wsm-eq-inspector.js';
 import { WsmTuningSidebar } from './wsm-tuning-sidebar.js';
 
 describe('WsmTuningSidebar & Inspector Elements', () => {
+  beforeEach(() => {
+    resetLazyLoadCacheForTests();
+  });
+
   afterEach(() => {
+    vi.useRealTimers();
+    resetLazyLoadCacheForTests();
     vi.restoreAllMocks();
     document.body.innerHTML = '';
   });
@@ -255,5 +262,115 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
     const updatedCards = editor.shadowRoot!.querySelectorAll('[data-testid^="eq-band-"]');
     expect(updatedCards).toHaveLength(initialCount + 1);
     expect(scrolledTargets).toEqual([`eq-band-${initialCount}`]);
+  });
+
+  it('renders fallback and recovers on Retry without storming when EQ inspector loader rejects', async () => {
+    vi.useFakeTimers();
+    const slot = createDefaultLiveSlot();
+    const sources = new SourceStore({ loadAll: async () => [], save: () => {}, remove: () => {} });
+    sources.setLiveFrames([createSkeletonLiveFrame(slot)]);
+
+    const workspace: WorkspaceLayoutTarget = {
+      workspaceMode: 'tuning',
+      layoutPreset: 'pa-triple',
+      audioInputMode: 'simulator',
+      splWeighting: 'A',
+      splTime: 'Fast',
+      splAlertThresholds: DEFAULT_SPL_ALERT_THRESHOLDS,
+      tuningAdvancedOpen: false,
+      setSplWeighting: vi.fn(),
+      setSplTime: vi.fn(),
+      updateSplThresholds: vi.fn(),
+      setTuningAdvancedOpen: vi.fn(),
+      subscribe: () => () => {},
+    };
+
+    const audio = {
+      engine: {
+        getLiveSlots: () => [slot],
+        getLiveSlot: () => slot,
+      } as unknown as AudioEngine,
+      calibrationMgr: { getAll: () => [] },
+      availableChannels: 2,
+      globalReferenceChannel: 1,
+      isHardwareDisconnected: false,
+      addLiveSlot: vi.fn(),
+      removeLiveSlot: vi.fn(),
+      toggleSourceVisibility: vi.fn(),
+      updateLiveSlotMeta: vi.fn(),
+      updateMeasurementConfig: vi.fn(),
+      findAndApplyDelay: vi.fn(),
+      resetAveraging: vi.fn(),
+      selectCalibration: vi.fn(),
+      deleteCalibration: vi.fn(),
+      uploadCalibrationFile: vi.fn(),
+      persistState: vi.fn(),
+      subscribe: () => () => {},
+    } as unknown as AudioSessionTarget;
+
+    const mixerWatch: MixerWatchTarget = {
+      modalOpen: false,
+      config: createDefaultMixerWatchSessionConfig(),
+      library: { version: 1, profiles: [], deviceAffinity: {} },
+      enabledChannelCount: 0,
+      draftPresetName: '',
+      openModal: vi.fn(),
+      closeModal: vi.fn(),
+      setDraftPresetName: vi.fn(),
+      saveNewPreset: vi.fn(),
+      updateActivePreset: vi.fn(),
+      deleteActivePreset: vi.fn(),
+      selectPreset: vi.fn(),
+      selectMixerDevice: vi.fn(),
+      updateConfig: vi.fn(),
+      updatePatch: vi.fn(),
+      subscribe: () => () => {},
+    };
+
+    let shouldFail = true;
+    const eqLoader = vi.fn(async () => {
+      if (shouldFail) throw new Error('chunk 404');
+      return {};
+    });
+
+    const sidebar = new WsmTuningSidebar();
+    sidebar.lazyLoaders = { 'wsm-eq-inspector': eqLoader };
+    sidebar.audio = audio;
+    sidebar.workspace = workspace;
+    sidebar.sources = sources;
+    sidebar.mixerWatch = mixerWatch;
+    document.body.appendChild(sidebar);
+    await sidebar.updateComplete;
+
+    (sidebar.shadowRoot!.querySelector('[data-testid="btn-add-eq"]') as HTMLButtonElement).click();
+    await sidebar.updateComplete;
+    await vi.advanceTimersByTimeAsync(2000);
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+    await sidebar.updateComplete;
+
+    expect(eqLoader).toHaveBeenCalledTimes(3);
+    const fallback = sidebar.shadowRoot!.querySelector(
+      '[data-testid="eq-inspector-load-fallback"]',
+    );
+    expect(fallback).not.toBeNull();
+    expect(fallback!.textContent).toContain(LAZY_LOAD_FALLBACK_MESSAGE);
+
+    // 25 Hz live ticks must not retry the failed loader
+    for (let i = 0; i < 20; i++) {
+      sources.setLiveFrames([createSkeletonLiveFrame(slot)]);
+      await sidebar.updateComplete;
+    }
+    expect(eqLoader).toHaveBeenCalledTimes(3);
+
+    shouldFail = false;
+    (fallback!.querySelector('[data-testid="lazy-retry-btn"]') as HTMLButtonElement).click();
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+    await sidebar.updateComplete;
+
+    expect(eqLoader).toHaveBeenCalledTimes(4);
+    expect(
+      sidebar.shadowRoot!.querySelector('[data-testid="eq-inspector-load-fallback"]'),
+    ).toBeNull();
+    expect(sidebar.shadowRoot!.querySelector('wsm-eq-inspector')).not.toBeNull();
   });
 });

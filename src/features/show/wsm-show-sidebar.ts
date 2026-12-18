@@ -25,7 +25,11 @@ import './wsm-show-limits-card.js';
 import { wsmShowSidebarCss } from './wsm-show-sidebar.css.js';
 
 @customElement('wsm-show-sidebar')
-/** Live Show sidebar web component rendering mic watch, feedback ring log, and SPL limits. */
+/**
+ * Live Show sidebar web component rendering mic watch, feedback ring log, and SPL limits.
+ *
+ * @fires prefetch-mixer-watch - Bubbled from `<wsm-live-mics-card>` on Mixer Watch hover.
+ */
 export class WsmShowSidebar extends LitElement {
   static styles = wsmShowSidebarCss;
 

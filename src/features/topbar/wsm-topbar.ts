@@ -72,6 +72,9 @@ export class WsmTopbar extends LitElement {
   @property({ attribute: false })
   public onOpenHelp?: () => void;
 
+  @property({ attribute: false })
+  public onPrefetchHelp?: () => void;
+
   private readonly audioSub = new StoreSubscriptionController(this, null);
   private readonly workspaceSub = new StoreSubscriptionController(this, null);
   private readonly sourcesSub = new StoreSubscriptionController(this, null);
@@ -385,6 +388,7 @@ export class WsmTopbar extends LitElement {
                   : 'Help, Keyboard Shortcuts, User Guide & Report Issue (?)'
               }
               @click=${() => this.onOpenHelp?.()}
+              @pointerenter=${() => this.onPrefetchHelp?.()}
             >
               ${renderHelpQuestionSvg()}
               ${

@@ -47,7 +47,11 @@ import { wsmMobileShowDeckCss } from './wsm-mobile-show-deck.css.js';
 import './wsm-show-limits-card.js';
 
 @customElement('wsm-mobile-show-deck')
-/** Handheld Show Mode web component presenting SPL scoreboard, tab panel, and ring alerts. */
+/**
+ * Handheld Show Mode web component presenting SPL scoreboard, tab panel, and ring alerts.
+ *
+ * @fires prefetch-mixer-watch - Bubbled from `<wsm-live-mics-card>` on Mixer Watch hover.
+ */
 export class WsmMobileShowDeck extends LitElement {
   static styles = wsmMobileShowDeckCss;
 

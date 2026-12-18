@@ -108,6 +108,7 @@ export class WsmLiveMicsCard extends LitElement {
                       data-testid="btn-open-mixer-watch"
                       title="Configure up to 32 watched mixer USB inputs & patch presets for culprit attribution"
                       @click=${() => this.emit('open-mixer-watch')}
+                      @pointerenter=${() => this.emit('prefetch-mixer-watch')}
                     >
                       ${
                         this.mixerWatchEnabled

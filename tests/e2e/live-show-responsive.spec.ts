@@ -11,11 +11,26 @@ test.describe('Live Show Responsive Deck, Tablet Grid & WCO Layout E2E', () => {
   }) => {
     const wsm = new WsmPageDriver(page);
 
-    // 1. Handheld Phone Portrait (390 x 844)
+    // 1. Handheld Phone Portrait (390 x 844) with delayed lazy chunk -> cold-load skeleton -> mobile Show deck
+    let releaseDeck!: () => void;
+    const deckGate = new Promise<void>((resolve) => {
+      releaseDeck = resolve;
+    });
+    await page.route('**/wsm-mobile-show-deck*', async (route) => {
+      await deckGate;
+      await route.continue();
+    });
+
     await page.setViewportSize({ width: 390, height: 844 });
     await wsm.goto('/?mode=show');
+    await expect(wsm.app.getByTestId('show-loading-skeleton')).toBeVisible();
+    await expect(wsm.app.getByTestId('mobile-show-shell')).toHaveCount(0);
+
+    releaseDeck();
+    await page.unroute('**/wsm-mobile-show-deck*');
     await wsm.waitForLiveSignal();
 
+    await expect(wsm.app.getByTestId('show-loading-skeleton')).toHaveCount(0);
     await expect(wsm.app.getByTestId('mobile-show-shell')).toBeVisible();
     await expect(wsm.app.getByTestId('show-sidebar')).toHaveCount(0);
     await expect(wsm.app.getByTestId('spl-status-badge')).toBeVisible();

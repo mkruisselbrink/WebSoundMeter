@@ -432,6 +432,7 @@ export class WsmLiveInspector extends LitElement {
               data-testid="btn-tuning-mixer-watch"
               title="Watch up to 32 mixer USB inputs to pinpoint which channel is feeding back"
               @click=${() => this.emit('open-mixer-watch')}
+              @pointerenter=${() => this.emit('prefetch-mixer-watch')}
             >
               <span class="wsm-btn-label-ellipsis">Mixer Input Watch</span>
               <span class="wsm-btn-badge-nowrap">
