@@ -40,7 +40,7 @@ apps/WebSoundMeter/
 
 ## 3. Keyboard Shortcuts (`src/app/keyboard-shortcuts.ts`)
 
-Routed via `stagebus/ui/shortcuts`'s Shadow-DOM-aware `isEditableShortcutTarget` guard so typing in `<input>`, `<textarea>`, or `<select>` elements never triggers global commands:
+Routed via `stagebus/ui/keyboard`'s Shadow-DOM-aware `isEditableShortcutTarget` guard so typing in `<input>`, `<textarea>`, or `<select>` elements never triggers global commands:
 
 | Key                                   | Action                                                                                       |
 | :------------------------------------ | :------------------------------------------------------------------------------------------- |

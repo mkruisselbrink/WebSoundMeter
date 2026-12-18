@@ -49,6 +49,14 @@ const NO_UI_PATTERNS = [
   },
 ];
 
+const BARREL_BANS = [
+  {
+    regex: '^stagebus/(?:ui|audio-ui)$',
+    message:
+      'Import specific stagebus/ui/* or stagebus/audio-ui/* subpaths instead of barrel entrypoints.',
+  },
+];
+
 const FEATURE_NAMES = ['topbar', 'tuning', 'show', 'mixer-watch'];
 
 function withGlobalBans(
@@ -59,6 +67,7 @@ function withGlobalBans(
     ...(options.allowWorker ? [] : WORKER_BANS),
     ...(options.allowAppShell ? [] : [APP_SHELL_BAN]),
     ...(options.allowFeatures ? [] : [FEATURES_OUTER_BAN]),
+    ...BARREL_BANS,
     ...patterns,
   ];
 }
@@ -166,6 +175,7 @@ export default createSbusEslintConfig({
           'error',
           {
             patterns: withGlobalBans([
+              ...NO_UI_PATTERNS,
               {
                 group: ['**/app/**', '**/shared-ui/**'],
                 message: 'Audio layer must not import UI or app modules.',

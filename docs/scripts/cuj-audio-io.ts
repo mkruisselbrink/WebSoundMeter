@@ -136,7 +136,16 @@ export async function runAudioIoJourneys(ctx: WsmCujRunContext): Promise<void> {
     await expect(page.locator('[data-doc-region="cal-popover"]')).toBeVisible();
     await wsm.app.getByRole('button', { name: '94 dB Cal' }).click();
     await wsm.waitForFrames(6);
-    await expect(wsm.byTestId('spl-main-value')).toContainText('94.', { timeout: 4000 });
+    await expect
+      .poll(
+        async () => {
+          const raw = (await wsm.byTestId('spl-main-value').textContent()) ?? '';
+          const spl = Number.parseFloat(raw);
+          return Number.isFinite(spl) && spl >= 93.4 && spl <= 94.6 ? true : raw.trim();
+        },
+        { timeout: 4000 },
+      )
+      .toBe(true);
     await wsm.byTestId('btn-calibrate-spl').click();
     await expect(page.locator('[data-doc-region="cal-popover"]')).toBeVisible();
     await wsm.waitForUiSettled();
