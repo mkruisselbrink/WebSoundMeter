@@ -5,12 +5,12 @@
  * Typed message protocol and slot configuration shared between `AudioEngine` and `dsp.worker.ts`.
  */
 
-import type { RingBufferStorage } from '../audio/ring-buffer.js';
+import type { RingBufferStorage } from './ring-buffer.js';
 import type { MixerWatchSessionConfig } from '../domain/mixer-watch/model.js';
 import type { InputSourceMode } from '../domain/workspace/types.js';
 import type { MeasurementPipelineConfig } from './analyzer-pipeline.js';
 import type { SignalGeneratorConfig } from './signal-generator.js';
-import type { SplHistoryCheckpoint, SplHistoryWindowSec } from './spl-history.js';
+import type { SplHistoryCheckpoint, SplHistoryWindowSec } from './spl-history-types.js';
 import type { SimulatorPresetId, SimulatorRigConfig } from './synthetic-rig.js';
 
 export type { InputSourceMode };

@@ -18,13 +18,13 @@ import {
 } from '../domain/mixer-watch/model.js';
 import type { AudioDeviceOption } from './hardware-audio-router.js';
 import { HardwareAudioRouter } from './hardware-audio-router.js';
-import type { RingBufferStorage } from './ring-buffer.js';
+import type { RingBufferStorage } from '../dsp/ring-buffer.js';
 import {
   MAX_CAPTURE_TAP_SLOTS,
   MIXER_CAPTURE_TAP_SLOTS,
   TOTAL_RING_BUFFER_SLOTS,
   createRingBufferStorage,
-} from './ring-buffer.js';
+} from '../dsp/ring-buffer.js';
 
 /** Fallback chunk callbacks invoked when SharedArrayBuffer ring buffers are unavailable. */
 export interface DualDeviceCaptureCallbacks {

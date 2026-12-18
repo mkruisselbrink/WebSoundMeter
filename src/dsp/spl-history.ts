@@ -6,22 +6,13 @@
  */
 
 import type {
-  SplAlertMetric,
-  SplAlertThresholds,
   SplHistoryCheckpoint,
   SplHistoryData,
-  SplHistoryTraceMode,
   SplHistoryWindowSec,
-} from './spl-compliance.js';
-import {
-  DEFAULT_SPL_ALERT_THRESHOLDS,
-  SPL_CHECKPOINT_MAX_AGE_MS,
-  SPL_TIER_A_CAPACITY,
-  SPL_TIER_B_CAPACITY,
-  energyToDb,
-} from './spl-compliance.js';
+} from './spl-history-types.js';
+import { SPL_CHECKPOINT_MAX_AGE_MS, SPL_TIER_B_CAPACITY, energyToDb } from './spl-history-types.js';
 import type { SplChronologicalRow } from './spl-csv-export.js';
-import { extractChronologicalRows, formatSplHistoryCsv } from './spl-csv-export.js';
+import { extractChronologicalRows } from './spl-csv-export.js';
 import {
   TierARingBuffers,
   TierBRingBuffers,
@@ -37,23 +28,6 @@ import type {
   EpochEnergySnapshot,
   RollingLeqSnapshot,
 } from './weighting-meters.js';
-
-export {
-  DEFAULT_SPL_ALERT_THRESHOLDS,
-  SPL_CHECKPOINT_MAX_AGE_MS,
-  SPL_TIER_A_CAPACITY,
-  SPL_TIER_B_CAPACITY,
-  formatSplHistoryCsv,
-};
-export type {
-  SplAlertMetric,
-  SplAlertThresholds,
-  SplChronologicalRow,
-  SplHistoryCheckpoint,
-  SplHistoryData,
-  SplHistoryTraceMode,
-  SplHistoryWindowSec,
-};
 
 /** Tracks 4-hour dual-resolution SPL history, rolling Leq windows, and checkpoints. */
 export class SplHistoryTracker {

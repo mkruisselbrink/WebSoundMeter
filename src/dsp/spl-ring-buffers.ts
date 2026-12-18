@@ -6,8 +6,8 @@
  * sliding-window linear energy accumulators for 4-hour SPL & Leq tracking.
  */
 
-import type { SplHistoryData, SplHistoryWindowSec } from './spl-compliance.js';
-import { SPL_TIER_A_CAPACITY, SPL_TIER_B_CAPACITY, energyToDb } from './spl-compliance.js';
+import type { SplHistoryData, SplHistoryWindowSec } from './spl-history-types.js';
+import { SPL_TIER_A_CAPACITY, SPL_TIER_B_CAPACITY, energyToDb } from './spl-history-types.js';
 import type { RollingLeqSnapshot, WeightingCurve } from './weighting-meters.js';
 
 /** O(1) sliding-window linear energy sums (1m, 5m, 15m, 60m) for one weighting curve. */

@@ -6,13 +6,13 @@
  */
 
 import { downloadTextFile } from 'stagebus/utils';
-import type { AudioDeviceOption, LiveMeasurementSlotConfig } from '../../audio/audio-engine.js';
 import { AudioEngine } from '../../audio/audio-engine.js';
+import type { AudioDeviceOption } from '../../audio/hardware-audio-router.js';
 import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
-import type { InputSourceMode } from '../../dsp/dsp-worker-protocol.js';
+import type { InputSourceMode, LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
 import type { SignalGeneratorConfig } from '../../dsp/signal-generator.js';
 import { DEFAULT_GENERATOR_CONFIG } from '../../dsp/signal-generator.js';
-import type { SplHistoryWindowSec } from '../../dsp/spl-history.js';
+import type { SplHistoryWindowSec } from '../../dsp/spl-history-types.js';
 import { CalibrationManager } from '../../persistence/calibration-manager.js';
 import {
   clearSplShowCheckpointsFromDb,

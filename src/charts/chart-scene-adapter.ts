@@ -24,7 +24,7 @@ import {
   DEFAULT_SPL_ALERT_THRESHOLDS,
   type SplAlertThresholds,
   type SplHistoryTraceMode,
-} from '../dsp/spl-history.js';
+} from '../dsp/spl-history-types.js';
 import type { SourceData } from '../domain/sources/source-data.js';
 import {
   PLOT_METADATA,

@@ -7,7 +7,7 @@ import {
   MultiChannelRingBuffer,
   TOTAL_RING_BUFFER_SLOTS,
   createRingBufferStorage,
-} from '../audio/ring-buffer.js';
+} from '../dsp/ring-buffer.js';
 import { DEFAULT_MEASUREMENT_CONFIG } from '../dsp/analyzer-pipeline.js';
 
 interface MockWorkletProcessorInstance {

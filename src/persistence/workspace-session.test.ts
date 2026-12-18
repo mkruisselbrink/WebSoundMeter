@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import { createDefaultLiveSlot } from '../audio/audio-engine.js';
+import { createDefaultLiveSlot } from '../domain/sources/live-slot.js';
 import { DEFAULT_MEASUREMENT_CONFIG } from '../dsp/analyzer-pipeline.js';
 import {
   WORKSPACE_SESSION_STORAGE_KEY,

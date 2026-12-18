@@ -1,0 +1,11 @@
+{
+  "extends": "stagebus/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["webworker", "es2022"],
+    "types": ["audioworklet"],
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": ["src/threads/**/*.ts", "src/dsp/**/*.ts"],
+  "exclude": ["**/*.test.ts"]
+}

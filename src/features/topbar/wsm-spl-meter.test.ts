@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { evaluateMonitoredMetricDb } from '../../domain/spl/spl-compliance.js';
 import type { SourceData } from '../../domain/sources/source-data.js';
-import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history-types.js';
 import type { BroadbandLevelsSnapshot } from '../../dsp/weighting-meters.js';
 import { WsmSplMeter } from './wsm-spl-meter.js';
 

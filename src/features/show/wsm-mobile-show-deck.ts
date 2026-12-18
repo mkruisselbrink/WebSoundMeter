@@ -20,7 +20,7 @@ import type { PlotType } from '../../domain/workspace/types.js';
 import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
 import type { LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
 import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
-import type { SplAlertThresholds, SplHistoryWindowSec } from '../../dsp/spl-history.js';
+import type { SplAlertThresholds, SplHistoryWindowSec } from '../../dsp/spl-history-types.js';
 import type { MeterIntegrationTime, WeightingCurve } from '../../dsp/weighting-meters.js';
 import type {
   AudioSessionTarget,
@@ -40,7 +40,7 @@ import {
   type MobileShowTab,
   nextMobileShowTabByKey,
   pickPrimaryActiveRing,
-} from './mobile-show-helpers.js';
+} from './mobile-show-tabs.js';
 import { ShowNotchController } from './show-notch-controller.js';
 import './wsm-live-mics-card.js';
 import { wsmMobileShowDeckCss } from './wsm-mobile-show-deck.css.js';

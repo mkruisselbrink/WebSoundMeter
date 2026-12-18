@@ -21,7 +21,7 @@ import {
   buildImportedFrdSource,
   createUnionSourceConfig,
   toggleAuthoredVisibility,
-} from './authored-source-helpers.js';
+} from './authored-source-factories.js';
 import {
   applyDspPatchToEqList,
   autoFlattenEqInList,

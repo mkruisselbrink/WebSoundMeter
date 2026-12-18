@@ -6,7 +6,7 @@
  */
 
 import { type StorageLike, readStorageJson, writeStorageJson } from 'stagebus/state';
-import { createDefaultLiveSlot } from '../audio/audio-engine.js';
+import { createDefaultLiveSlot } from '../domain/sources/live-slot.js';
 import {
   type MixerWatchSessionConfig,
   createDefaultMixerWatchSessionConfig,
@@ -25,7 +25,7 @@ import {
 } from '../dsp/analyzer-pipeline.js';
 import type { LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
 import { DEFAULT_GENERATOR_CONFIG, type SignalGeneratorConfig } from '../dsp/signal-generator.js';
-import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplAlertThresholds } from '../dsp/spl-history.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplAlertThresholds } from '../dsp/spl-history-types.js';
 import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
 import type { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
 

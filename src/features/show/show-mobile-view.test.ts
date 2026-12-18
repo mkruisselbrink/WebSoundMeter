@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
-import { nextMobileShowTabByKey, pickPrimaryActiveRing } from './mobile-show-helpers.js';
+import { nextMobileShowTabByKey, pickPrimaryActiveRing } from './mobile-show-tabs.js';
 
 describe('show-mobile-view helpers', () => {
   it('cycles mobile Show tabs via ArrowLeft, ArrowRight, Home, and End', () => {

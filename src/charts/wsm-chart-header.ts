@@ -9,7 +9,7 @@
 import type { CoherenceBlankingMode } from 'stagebus/charts';
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import type { SplHistoryTraceMode, SplHistoryWindowSec } from '../dsp/spl-history.js';
+import type { SplHistoryTraceMode, SplHistoryWindowSec } from '../dsp/spl-history-types.js';
 import type { RtaDisplayMode } from './chart-scene-adapter.js';
 import { PLOT_METADATA, type PlotType } from './plot-types.js';
 import { wsmChartHeaderCss } from './wsm-chart-panel.css.js';

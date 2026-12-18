@@ -3,7 +3,7 @@
 
 import { LAZY_LOAD_FALLBACK_MESSAGE, resetLazyLoadCacheForTests } from 'stagebus/ui/lazy-load';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createDefaultLiveSlot, createSkeletonLiveFrame } from '../audio/live-slot-manager.js';
+import { createDefaultLiveSlot, createSkeletonLiveFrame } from '../domain/sources/live-slot.js';
 import type { WebSoundMeterApp } from './web-sound-meter-app.js';
 import './web-sound-meter-app.js';
 

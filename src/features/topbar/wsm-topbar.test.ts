@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AudioEngine } from '../../audio/audio-engine.js';
 import { DEFAULT_GENERATOR_CONFIG } from '../../dsp/signal-generator.js';
-import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history-types.js';
 import type {
   AudioSessionTarget,
   WorkspaceLayoutTarget,

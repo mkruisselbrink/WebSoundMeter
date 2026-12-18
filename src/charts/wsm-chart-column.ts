@@ -10,7 +10,7 @@ import type { BiquadSpec } from 'stagebus/dsp';
 import { LitElement, html, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
-import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplAlertThresholds } from '../dsp/spl-history.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplAlertThresholds } from '../dsp/spl-history-types.js';
 import type { SourceData } from '../domain/sources/source-data.js';
 import type { PlotType } from './plot-types.js';
 import { wsmChartColumnCss } from './wsm-chart-panel.css.js';

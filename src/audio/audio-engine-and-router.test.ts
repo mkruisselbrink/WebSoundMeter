@@ -3,10 +3,10 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  AudioEngine,
   REFERENCE_CHANNEL_GLOBAL,
   resolveEffectiveReferenceChannel,
-} from './audio-engine.js';
+} from '../dsp/analyzer-pipeline.js';
+import { AudioEngine } from './audio-engine.js';
 import { HardwareAudioRouter } from './hardware-audio-router.js';
 import { DEFAULT_GENERATOR_CONFIG } from '../dsp/signal-generator.js';
 import { createDefaultMixerWatchSessionConfig } from '../domain/mixer-watch/model.js';

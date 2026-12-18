@@ -36,7 +36,7 @@ import {
   applyInputPreFilters,
   buildCalibrationArrays,
 } from './pipeline-snapshot-builder.js';
-import type { SplHistoryData, SplHistoryWindowSec } from './spl-history.js';
+import type { SplHistoryData, SplHistoryWindowSec } from './spl-history-types.js';
 import { SplHistoryTracker } from './spl-history.js';
 import { TransferFunctionAnalyzer } from './transfer-function.js';
 import { BroadbandMeterBank } from './weighting-meters.js';

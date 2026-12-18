@@ -7,89 +7,58 @@ import globals from 'globals';
 import { createSbusEslintConfig } from 'stagebus/eslint';
 import tseslint from 'typescript-eslint';
 
-const WORKER_BANS = [
+const NO_UI_PACKAGES = [
+  { pattern: 'lit', message: 'Non-UI modules must not import lit.' },
+  { pattern: 'lit/', message: 'Non-UI modules must not import lit.' },
   {
-    group: ['**/threads/dsp.worker', '**/threads/dsp.worker.js', '**/threads/dsp.worker.ts'],
-    message: 'Do not import dsp.worker directly; import types from dsp-worker-protocol.js instead.',
+    pattern: 'stagebus/ui',
+    message: 'Non-UI modules must not import UI, chart, or canvas subpaths.',
   },
   {
-    group: [
-      '**/threads/capture.worklet',
-      '**/threads/capture.worklet.js',
-      '**/threads/capture.worklet.ts',
-    ],
-    message:
-      'Do not import capture.worklet directly; only the Vite ?worker&url asset import in hardware-audio-router.ts is allowed.',
+    pattern: 'stagebus/ui/',
+    message: 'Non-UI modules must not import UI, chart, or canvas subpaths.',
   },
-];
-
-const APP_SHELL_BAN = {
-  group: ['**/web-sound-meter-app', '**/web-sound-meter-app.js', '**/web-sound-meter-app.ts'],
-  message: 'Only src/main.ts may import web-sound-meter-app.',
-};
-
-const FEATURES_OUTER_BAN = {
-  group: ['**/features/**'],
-  message: 'Only src/app/** may import feature modules.',
-};
-
-const NO_UI_PATTERNS = [
-  { group: ['lit', 'lit/*'], message: 'Non-UI modules must not import lit.' },
   {
-    group: [
-      'stagebus/ui',
-      'stagebus/ui/*',
-      'stagebus/audio-ui',
-      'stagebus/audio-ui/*',
-      'stagebus/charts',
-      'stagebus/canvas',
-      'stagebus/define/*',
-    ],
+    pattern: 'stagebus/audio-ui',
+    message: 'Non-UI modules must not import UI, chart, or canvas subpaths.',
+  },
+  {
+    pattern: 'stagebus/audio-ui/',
+    message: 'Non-UI modules must not import UI, chart, or canvas subpaths.',
+  },
+  {
+    pattern: 'stagebus/charts',
+    message: 'Non-UI modules must not import UI, chart, or canvas subpaths.',
+  },
+  {
+    pattern: 'stagebus/charts/',
+    message: 'Non-UI modules must not import UI, chart, or canvas subpaths.',
+  },
+  {
+    pattern: 'stagebus/canvas',
+    message: 'Non-UI modules must not import UI, chart, or canvas subpaths.',
+  },
+  {
+    pattern: 'stagebus/canvas/',
+    message: 'Non-UI modules must not import UI, chart, or canvas subpaths.',
+  },
+  {
+    pattern: 'stagebus/define/',
     message: 'Non-UI modules must not import UI, chart, or canvas subpaths.',
   },
 ];
 
-const BARREL_BANS = [
+const BARREL_PACKAGES = [
   {
-    regex: '^stagebus/(?:ui|audio-ui)$',
+    pattern: 'stagebus/ui',
+    message: 'Import specific stagebus/ui/* subpaths instead of the stagebus/ui barrel.',
+  },
+  {
+    pattern: 'stagebus/audio-ui',
     message:
-      'Import specific stagebus/ui/* or stagebus/audio-ui/* subpaths instead of barrel entrypoints.',
+      'Import specific stagebus/audio-ui/* subpaths instead of the stagebus/audio-ui barrel.',
   },
 ];
-
-const FEATURE_NAMES = ['topbar', 'tuning', 'show', 'mixer-watch'];
-
-function withGlobalBans(
-  patterns = [],
-  options = { allowWorker: false, allowAppShell: false, allowFeatures: false },
-) {
-  return [
-    ...(options.allowWorker ? [] : WORKER_BANS),
-    ...(options.allowAppShell ? [] : [APP_SHELL_BAN]),
-    ...(options.allowFeatures ? [] : [FEATURES_OUTER_BAN]),
-    ...BARREL_BANS,
-    ...patterns,
-  ];
-}
-
-function featureSiblingBans(selfFeature) {
-  const others = FEATURE_NAMES.filter((name) => name !== selfFeature);
-  return [
-    {
-      group: ['**/app/**'],
-      message: 'Feature modules must not import src/app/**; receive state via properties/events.',
-    },
-    {
-      group: others.flatMap((name) => [
-        `../${name}/**`,
-        `../../${name}/**`,
-        `../../../${name}/**`,
-        `**/${name}/**`,
-      ]),
-      message: `Feature '${selfFeature}' must not import sibling features directly; extract shared UI to src/shared-ui/.`,
-    },
-  ];
-}
 
 export default createSbusEslintConfig({
   js,
@@ -105,160 +74,274 @@ export default createSbusEslintConfig({
     '*.config.{ts,js}',
   ],
   docCommentFiles: ['src/**/*.ts'],
-  extraConfigs: [
+  disallowDynamicImports: {
+    files: ['src/**/*.ts'],
+    allowFiles: ['src/app/web-sound-meter-app.ts', 'src/features/tuning/wsm-tuning-sidebar.ts'],
+  },
+  noDomGlobals: {
+    files: ['src/domain/**/*.ts', 'src/dsp/**/*.ts', 'src/threads/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+  },
+  bannedFilenamePatterns: true,
+  boundaries: [
     {
-      files: ['src/main.ts'],
-      rules: {
-        'no-restricted-imports': [
-          'error',
-          { patterns: withGlobalBans([], { allowAppShell: true }) },
-        ],
+      from: ['src/', 'tests/'],
+      disallowPackages: BARREL_PACKAGES,
+    },
+    {
+      from: ['src/'],
+      exceptFrom: ['src/threads/', 'src/audio/audio-engine-worker-bridge.ts', '**/*.test.ts'],
+      disallowResolved: [
+        {
+          prefix: 'src/threads/dsp.worker',
+          message:
+            'Do not import dsp.worker directly; import types from dsp-worker-protocol.js instead.',
+        },
+      ],
+    },
+    {
+      from: ['src/'],
+      exceptFrom: ['src/threads/', 'src/audio/hardware-audio-router.ts', '**/*.test.ts'],
+      disallowResolved: [
+        {
+          prefix: 'src/threads/capture.worklet',
+          message:
+            'Do not import capture.worklet directly; only the Vite ?worker&url asset import in hardware-audio-router.ts is allowed.',
+        },
+      ],
+    },
+    {
+      from: ['src/'],
+      exceptFrom: ['src/main.ts', '**/*.test.ts'],
+      disallowResolved: [
+        {
+          prefix: 'src/app/web-sound-meter-app',
+          message: 'Only src/main.ts may import web-sound-meter-app.',
+        },
+      ],
+    },
+    {
+      from: ['src/'],
+      exceptFrom: ['src/app/', 'src/features/', '**/*.test.ts'],
+      disallowResolved: [
+        {
+          prefix: 'src/features/',
+          message: 'Only src/app/** may import feature modules.',
+        },
+      ],
+    },
+    {
+      from: ['src/features/'],
+      exceptFrom: ['**/*.test.ts'],
+      disallowResolved: [
+        {
+          prefix: 'src/app/',
+          message:
+            'Feature modules must not import src/app/**; receive state via properties/events.',
+        },
+      ],
+      isolateSiblings: {
+        root: 'src/features',
+        message:
+          'Feature folders under src/features/ must not import sibling features directly; extract shared UI to src/shared-ui/.',
       },
     },
     {
-      files: ['src/app/**/*.ts'],
-      ignores: ['**/*.test.ts'],
-      rules: {
-        'no-restricted-imports': [
-          'error',
-          { patterns: withGlobalBans([], { allowFeatures: true }) },
-        ],
-      },
-    },
-    ...FEATURE_NAMES.map((name) => ({
-      files: [`src/features/${name}/**/*.ts`],
-      ignores: ['**/*.test.ts'],
-      rules: {
-        'no-restricted-imports': [
-          'error',
-          { patterns: withGlobalBans(featureSiblingBans(name), { allowFeatures: true }) },
-        ],
-      },
-    })),
-    {
-      files: ['src/shared-ui/**/*.ts', 'src/charts/**/*.ts'],
-      ignores: ['**/*.test.ts'],
-      rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            patterns: withGlobalBans([
-              { group: ['**/app/**'], message: 'Shared UI and charts must not import src/app/**.' },
-            ]),
-          },
-        ],
-      },
+      from: ['src/shared-ui/', 'src/charts/'],
+      exceptFrom: ['**/*.test.ts'],
+      disallowResolved: [
+        {
+          prefix: 'src/app/',
+          message: 'Shared UI and charts must not import src/app/**.',
+        },
+      ],
     },
     {
-      files: ['src/state/**/*.ts', 'src/persistence/**/*.ts'],
-      ignores: ['**/*.test.ts'],
-      rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            patterns: withGlobalBans([
-              ...NO_UI_PATTERNS,
-              {
-                group: ['**/app/**', '**/shared-ui/**', '**/charts/**'],
-                message: 'State and persistence layers must not import UI or chart modules.',
-              },
-            ]),
-          },
-        ],
-      },
+      from: ['src/state/', 'src/persistence/'],
+      exceptFrom: ['**/*.test.ts'],
+      disallowPackages: NO_UI_PACKAGES,
+      disallowResolved: [
+        {
+          prefix: 'src/app/',
+          message: 'State and persistence layers must not import UI or chart modules.',
+        },
+        {
+          prefix: 'src/shared-ui/',
+          message: 'State and persistence layers must not import UI or chart modules.',
+        },
+        {
+          prefix: 'src/charts/',
+          message: 'State and persistence layers must not import UI or chart modules.',
+        },
+      ],
     },
     {
-      files: ['src/audio/**/*.ts'],
-      ignores: ['**/*.test.ts'],
-      rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            patterns: withGlobalBans([
-              ...NO_UI_PATTERNS,
-              {
-                group: ['**/app/**', '**/shared-ui/**'],
-                message: 'Audio layer must not import UI or app modules.',
-              },
-            ]),
-          },
-        ],
-      },
+      from: ['src/persistence/'],
+      exceptFrom: ['**/*.test.ts'],
+      disallowResolved: [
+        {
+          prefix: 'src/audio/',
+          message: 'Persistence layer must not import src/audio/**.',
+        },
+      ],
     },
     {
-      files: ['src/dsp/**/*.ts'],
-      ignores: ['**/*.test.ts'],
-      rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            patterns: withGlobalBans([
-              ...NO_UI_PATTERNS,
-              {
-                group: [
-                  '**/state/**',
-                  '**/persistence/**',
-                  '**/app/**',
-                  '**/shared-ui/**',
-                  '**/threads/**',
-                ],
-                message:
-                  'DSP layer must remain pure and isolated from state, persistence, threads, and UI.',
-              },
-            ]),
-          },
-        ],
-      },
+      from: ['src/audio/'],
+      exceptFrom: ['**/*.test.ts'],
+      disallowPackages: NO_UI_PACKAGES,
+      disallowResolved: [
+        {
+          prefix: 'src/app/',
+          message: 'Audio layer must not import UI, state, or persistence modules.',
+        },
+        {
+          prefix: 'src/shared-ui/',
+          message: 'Audio layer must not import UI, state, or persistence modules.',
+        },
+        {
+          prefix: 'src/charts/',
+          message: 'Audio layer must not import UI, state, or persistence modules.',
+        },
+        {
+          prefix: 'src/state/',
+          message: 'Audio layer must not import UI, state, or persistence modules.',
+        },
+        {
+          prefix: 'src/persistence/',
+          message: 'Audio layer must not import UI, state, or persistence modules.',
+        },
+      ],
     },
     {
-      files: ['src/threads/**/*.ts'],
-      ignores: ['**/*.test.ts'],
-      rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            patterns: withGlobalBans(
-              [
-                ...NO_UI_PATTERNS,
-                {
-                  group: ['**/state/**', '**/persistence/**', '**/app/**', '**/shared-ui/**'],
-                  message:
-                    'Thread entrypoints must not import state, persistence, app, or UI modules.',
-                },
-              ],
-              { allowWorker: true },
-            ),
-          },
-        ],
-      },
+      from: ['src/dsp/'],
+      exceptFrom: ['**/*.test.ts'],
+      disallowPackages: NO_UI_PACKAGES,
+      disallowResolved: [
+        {
+          prefix: 'src/state/',
+          message:
+            'DSP layer must remain pure and isolated from state, persistence, audio, threads, and UI.',
+        },
+        {
+          prefix: 'src/persistence/',
+          message:
+            'DSP layer must remain pure and isolated from state, persistence, audio, threads, and UI.',
+        },
+        {
+          prefix: 'src/audio/',
+          message:
+            'DSP layer must remain pure and isolated from state, persistence, audio, threads, and UI.',
+        },
+        {
+          prefix: 'src/app/',
+          message:
+            'DSP layer must remain pure and isolated from state, persistence, audio, threads, and UI.',
+        },
+        {
+          prefix: 'src/shared-ui/',
+          message:
+            'DSP layer must remain pure and isolated from state, persistence, audio, threads, and UI.',
+        },
+        {
+          prefix: 'src/charts/',
+          message:
+            'DSP layer must remain pure and isolated from state, persistence, audio, threads, and UI.',
+        },
+        {
+          prefix: 'src/threads/',
+          message:
+            'DSP layer must remain pure and isolated from state, persistence, audio, threads, and UI.',
+        },
+      ],
     },
     {
-      files: ['src/domain/**/*.ts'],
-      ignores: ['**/*.test.ts'],
-      rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            patterns: withGlobalBans([
-              ...NO_UI_PATTERNS,
-              {
-                group: [
-                  'stagebus/state',
-                  '**/state/**',
-                  '**/persistence/**',
-                  '**/audio/**',
-                  '**/app/**',
-                  '**/shared-ui/**',
-                  '**/charts/**',
-                  '**/threads/**',
-                ],
-                message:
-                  'Domain layer must remain pure and free of IO, state, audio, threads, charts, and UI.',
-              },
-            ]),
-          },
-        ],
-      },
+      from: ['src/threads/'],
+      exceptFrom: ['**/*.test.ts'],
+      disallowPackages: NO_UI_PACKAGES,
+      disallowResolved: [
+        {
+          prefix: 'src/state/',
+          message:
+            'Thread entrypoints must not import state, persistence, audio, app, or UI modules.',
+        },
+        {
+          prefix: 'src/persistence/',
+          message:
+            'Thread entrypoints must not import state, persistence, audio, app, or UI modules.',
+        },
+        {
+          prefix: 'src/audio/',
+          message:
+            'Thread entrypoints must not import state, persistence, audio, app, or UI modules.',
+        },
+        {
+          prefix: 'src/app/',
+          message:
+            'Thread entrypoints must not import state, persistence, audio, app, or UI modules.',
+        },
+        {
+          prefix: 'src/shared-ui/',
+          message:
+            'Thread entrypoints must not import state, persistence, audio, app, or UI modules.',
+        },
+        {
+          prefix: 'src/charts/',
+          message:
+            'Thread entrypoints must not import state, persistence, audio, app, or UI modules.',
+        },
+      ],
+    },
+    {
+      from: ['src/domain/'],
+      exceptFrom: ['**/*.test.ts'],
+      disallowPackages: [
+        ...NO_UI_PACKAGES,
+        {
+          pattern: 'stagebus/state',
+          message: 'Domain layer must remain pure and free of stagebus/state.',
+        },
+        {
+          pattern: 'stagebus/state/',
+          message: 'Domain layer must remain pure and free of stagebus/state.',
+        },
+      ],
+      disallowResolved: [
+        {
+          prefix: 'src/state/',
+          message:
+            'Domain layer must remain pure and free of IO, state, audio, threads, charts, and UI.',
+        },
+        {
+          prefix: 'src/persistence/',
+          message:
+            'Domain layer must remain pure and free of IO, state, audio, threads, charts, and UI.',
+        },
+        {
+          prefix: 'src/audio/',
+          message:
+            'Domain layer must remain pure and free of IO, state, audio, threads, charts, and UI.',
+        },
+        {
+          prefix: 'src/app/',
+          message:
+            'Domain layer must remain pure and free of IO, state, audio, threads, charts, and UI.',
+        },
+        {
+          prefix: 'src/shared-ui/',
+          message:
+            'Domain layer must remain pure and free of IO, state, audio, threads, charts, and UI.',
+        },
+        {
+          prefix: 'src/charts/',
+          message:
+            'Domain layer must remain pure and free of IO, state, audio, threads, charts, and UI.',
+        },
+        {
+          prefix: 'src/threads/',
+          message:
+            'Domain layer must remain pure and free of IO, state, audio, threads, charts, and UI.',
+        },
+      ],
     },
   ],
 });

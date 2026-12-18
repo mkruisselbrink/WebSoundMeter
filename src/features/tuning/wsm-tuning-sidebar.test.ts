@@ -4,9 +4,9 @@
 import { LAZY_LOAD_FALLBACK_MESSAGE, resetLazyLoadCacheForTests } from 'stagebus/ui/lazy-load';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AudioEngine } from '../../audio/audio-engine.js';
-import { createDefaultLiveSlot, createSkeletonLiveFrame } from '../../audio/live-slot-manager.js';
 import { createDefaultMixerWatchSessionConfig } from '../../domain/mixer-watch/model.js';
-import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history.js';
+import { createDefaultLiveSlot, createSkeletonLiveFrame } from '../../domain/sources/live-slot.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history-types.js';
 import type {
   AudioSessionTarget,
   MixerWatchTarget,

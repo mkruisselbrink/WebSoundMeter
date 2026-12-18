@@ -6,7 +6,7 @@ import {
   MultiChannelRingBuffer,
   TOTAL_RING_BUFFER_SLOTS,
   createRingBufferStorage,
-} from '../../src/audio/ring-buffer.js';
+} from '../../src/dsp/ring-buffer.js';
 
 describe('MultiChannelRingBuffer', () => {
   it('validates power-of-2 capacity and positive channelCount', () => {

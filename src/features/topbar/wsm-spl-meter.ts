@@ -15,7 +15,10 @@ import {
 } from '../../domain/spl/spl-compliance.js';
 import type { SourceData } from '../../domain/sources/source-data.js';
 import type { WorkspaceMode } from '../../domain/workspace/types.js';
-import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplAlertThresholds } from '../../dsp/spl-history.js';
+import {
+  DEFAULT_SPL_ALERT_THRESHOLDS,
+  type SplAlertThresholds,
+} from '../../dsp/spl-history-types.js';
 import type {
   BroadbandLevelsSnapshot,
   MeterIntegrationTime,

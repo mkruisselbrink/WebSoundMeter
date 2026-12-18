@@ -15,8 +15,8 @@
  */
 
 import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';
-import type { RingBufferStorage } from './ring-buffer.js';
-import { MAX_CAPTURE_TAP_SLOTS } from './ring-buffer.js';
+import type { RingBufferStorage } from '../dsp/ring-buffer.js';
+import { MAX_CAPTURE_TAP_SLOTS } from '../dsp/ring-buffer.js';
 import CaptureWorkletUrl from '../threads/capture.worklet.ts?worker&url';
 
 /** Enumerated hardware audio input device descriptor. */

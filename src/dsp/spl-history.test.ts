@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
+import { formatSplHistoryCsv } from './spl-csv-export.js';
 import {
-  formatSplHistoryCsv,
   SPL_CHECKPOINT_MAX_AGE_MS,
   SPL_TIER_A_CAPACITY,
   SPL_TIER_B_CAPACITY,
-  SplHistoryTracker,
-} from './spl-history.js';
+} from './spl-history-types.js';
+import { SplHistoryTracker } from './spl-history.js';
 import type { EpochEnergySnapshot } from './weighting-meters.js';
 import { BroadbandMeterBank } from './weighting-meters.js';
 

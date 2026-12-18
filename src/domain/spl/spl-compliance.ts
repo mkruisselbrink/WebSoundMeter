@@ -6,7 +6,10 @@
  */
 
 import type { WorkspaceMode } from '../workspace/types.js';
-import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplAlertThresholds } from '../../dsp/spl-history.js';
+import {
+  DEFAULT_SPL_ALERT_THRESHOLDS,
+  type SplAlertThresholds,
+} from '../../dsp/spl-history-types.js';
 import type {
   BroadbandLevelsSnapshot,
   MeterIntegrationTime,

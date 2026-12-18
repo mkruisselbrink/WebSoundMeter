@@ -22,7 +22,7 @@ import {
   type SplAlertThresholds,
   type SplHistoryTraceMode,
   type SplHistoryWindowSec,
-} from '../dsp/spl-history.js';
+} from '../dsp/spl-history-types.js';
 import type { SourceData } from '../domain/sources/source-data.js';
 import { PLOT_METADATA, type PlotType } from './plot-types.js';
 import {

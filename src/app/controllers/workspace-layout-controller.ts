@@ -16,7 +16,10 @@ import {
 } from '../../domain/workspace/types.js';
 import type { LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
 import type { SignalGeneratorConfig } from '../../dsp/signal-generator.js';
-import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplAlertThresholds } from '../../dsp/spl-history.js';
+import {
+  DEFAULT_SPL_ALERT_THRESHOLDS,
+  type SplAlertThresholds,
+} from '../../dsp/spl-history-types.js';
 import type { SimulatorPresetId } from '../../dsp/synthetic-rig.js';
 import type { MeterIntegrationTime, WeightingCurve } from '../../dsp/weighting-meters.js';
 import {

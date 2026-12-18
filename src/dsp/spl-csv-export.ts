@@ -5,7 +5,7 @@
  * Chronological row extraction and UTF-8 CSV formatting for 1-second SPL & Leq logs.
  */
 
-import { SPL_TIER_B_CAPACITY, energyToDb } from './spl-compliance.js';
+import { SPL_TIER_B_CAPACITY, energyToDb } from './spl-history-types.js';
 import type { TierBRingBuffers } from './spl-ring-buffers.js';
 
 /** Single 1-second chronological SPL and Leq row for CSV export. */

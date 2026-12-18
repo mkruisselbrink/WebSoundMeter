@@ -12,7 +12,7 @@ import {
   DEFAULT_SPL_ALERT_THRESHOLDS,
   type SplAlertMetric,
   type SplAlertThresholds,
-} from '../../dsp/spl-history.js';
+} from '../../dsp/spl-history-types.js';
 import { wsmShowCardHostCss } from './wsm-show-sidebar.css.js';
 
 @customElement('wsm-show-limits-card')

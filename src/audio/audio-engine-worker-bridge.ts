@@ -9,7 +9,7 @@
 import type { MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';
 import type { WorkerInboundMessage } from '../dsp/dsp-worker-protocol.js';
 import type { DetectedFeedbackTrack } from '../dsp/feedback-detector.js';
-import type { SplHistoryCheckpoint } from '../dsp/spl-history.js';
+import type { SplHistoryCheckpoint } from '../dsp/spl-history-types.js';
 import type { SourceData } from '../domain/sources/source-data.js';
 
 /** Latest per-channel mixer input levels and mixer-only feedback detections. */

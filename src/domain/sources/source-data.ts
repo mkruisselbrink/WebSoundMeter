@@ -16,7 +16,7 @@ import {
 } from 'stagebus/acoustics';
 import type { DelayEstimate } from '../../dsp/deconvolution.js';
 import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
-import type { SplHistoryData } from '../../dsp/spl-history.js';
+import type { SplHistoryData } from '../../dsp/spl-history-types.js';
 import type { BroadbandLevelsSnapshot } from '../../dsp/weighting-meters.js';
 
 /** Discriminator identifying the origin or synthesis type of a `SourceData` trace. */

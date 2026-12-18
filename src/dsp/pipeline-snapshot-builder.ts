@@ -19,7 +19,7 @@ import type { SourceData } from '../domain/sources/source-data.js';
 import type { DelayEstimate, DeconvolutionAnalyzer } from './deconvolution.js';
 import type { DetectedFeedbackTrack } from './feedback-detector.js';
 import type { MeasurementPipelineConfig } from './measurement-config.js';
-import type { SplHistoryData } from './spl-history.js';
+import type { SplHistoryData } from './spl-history-types.js';
 import type { TransferFunctionAnalyzer } from './transfer-function.js';
 import type { BroadbandLevelsSnapshot } from './weighting-meters.js';
 

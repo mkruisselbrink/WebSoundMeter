@@ -2,11 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import {
-  LiveSlotManager,
-  createDefaultLiveSlot,
-  createSkeletonLiveFrame,
-} from './live-slot-manager.js';
+import { createDefaultLiveSlot, createSkeletonLiveFrame } from '../domain/sources/live-slot.js';
+import { LiveSlotManager } from './live-slot-manager.js';
 
 describe('LiveSlotManager', () => {
   it('propagates shared transform config across all slots while isolating per-slot parameters', () => {

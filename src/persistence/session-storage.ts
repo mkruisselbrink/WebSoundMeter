@@ -10,7 +10,7 @@ import type { EqualizerSourceConfig } from '../domain/sources/eq-source.js';
 import type { SerializedSourceData, SourceData } from '../domain/sources/source-data.js';
 import { deserializeSourceData, serializeSourceData } from '../domain/sources/source-data.js';
 import type { UnionSourceConfig } from '../domain/sources/union-source.js';
-import type { SplHistoryCheckpoint } from '../dsp/spl-history.js';
+import type { SplHistoryCheckpoint } from '../dsp/spl-history-types.js';
 
 /** Persisted microphone calibration curve record stored in IndexedDB. */
 export interface StoredCalibrationFile {

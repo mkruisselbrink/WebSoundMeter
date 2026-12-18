@@ -9,12 +9,12 @@
 
 import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';
 import { SignalGenerator } from '../dsp/signal-generator.js';
-import type { RingBufferStorage } from '../audio/ring-buffer.js';
+import type { RingBufferStorage } from '../dsp/ring-buffer.js';
 import {
   MAX_CAPTURE_TAP_SLOTS,
   MultiChannelRingBuffer,
   TOTAL_RING_BUFFER_SLOTS,
-} from '../audio/ring-buffer.js';
+} from '../dsp/ring-buffer.js';
 
 declare const sampleRate: number;
 

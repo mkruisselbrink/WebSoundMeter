@@ -20,7 +20,7 @@ import type {
   UrlViewState,
   WorkspaceMode,
 } from '../domain/workspace/types.js';
-import type { SplHistoryWindowSec } from '../dsp/spl-history.js';
+import type { SplHistoryWindowSec } from '../dsp/spl-history-types.js';
 import { resolveEqDspConfig } from '../domain/sources/eq-source.js';
 import { SourceStore } from '../state/source-store.js';
 import { loadWorkspaceSession } from '../persistence/workspace-session.js';

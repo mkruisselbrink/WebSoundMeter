@@ -7,7 +7,8 @@
  */
 
 import type { SubscribableSource } from 'stagebus/ui/controllers';
-import type { AudioDeviceOption, AudioEngine } from '../audio/audio-engine.js';
+import type { AudioEngine } from '../audio/audio-engine.js';
+import type { AudioDeviceOption } from '../audio/hardware-audio-router.js';
 import type {
   MixerDeviceMode,
   MixerPatchData,
@@ -18,7 +19,7 @@ import type { InputSourceMode, LayoutPreset, WorkspaceMode } from '../domain/wor
 import type { MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';
 import type { LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
 import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';
-import type { SplAlertThresholds, SplHistoryWindowSec } from '../dsp/spl-history.js';
+import type { SplAlertThresholds, SplHistoryWindowSec } from '../dsp/spl-history-types.js';
 import type { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-meters.js';
 import type { CalibrationManager } from '../persistence/calibration-manager.js';
 

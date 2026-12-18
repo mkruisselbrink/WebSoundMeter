@@ -11,7 +11,7 @@ import { customElement, property } from 'lit/decorators.js';
 import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
 import type { LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
 import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
-import type { SplAlertThresholds } from '../../dsp/spl-history.js';
+import type { SplAlertThresholds } from '../../dsp/spl-history-types.js';
 import type {
   AudioSessionTarget,
   MixerWatchTarget,

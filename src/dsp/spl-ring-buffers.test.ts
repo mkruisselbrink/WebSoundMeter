@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import { SPL_TIER_A_CAPACITY, SPL_TIER_B_CAPACITY } from './spl-compliance.js';
+import { SPL_TIER_A_CAPACITY, SPL_TIER_B_CAPACITY } from './spl-history-types.js';
 import {
   TierARingBuffers,
   TierBRingBuffers,

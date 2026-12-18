@@ -9,12 +9,6 @@
  */
 
 import type { MeasurementPipelineConfig } from '../dsp/analyzer-pipeline.js';
-import {
-  REFERENCE_CHANNEL_GLOBAL,
-  SHARED_MEASUREMENT_CONFIG_KEYS,
-  resolveEffectiveReferenceChannel,
-  splitMeasurementConfigPartial,
-} from '../dsp/analyzer-pipeline.js';
 import type {
   InputSourceMode,
   LiveMeasurementSlotConfig,
@@ -22,13 +16,14 @@ import type {
 } from '../dsp/dsp-worker-protocol.js';
 import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';
 import { DEFAULT_GENERATOR_CONFIG } from '../dsp/signal-generator.js';
-import type { SplHistoryCheckpoint, SplHistoryWindowSec } from '../dsp/spl-history.js';
+import type { SplHistoryCheckpoint, SplHistoryWindowSec } from '../dsp/spl-history-types.js';
 import type { SimulatorPresetId } from '../dsp/synthetic-rig.js';
 import {
   type MixerWatchSessionConfig,
   collectEnabledMixerPhysicalChannels,
   createDefaultMixerWatchSessionConfig,
 } from '../domain/mixer-watch/model.js';
+import { createSkeletonLiveFrame } from '../domain/sources/live-slot.js';
 import type { SourceData } from '../domain/sources/source-data.js';
 import { recoverHardwareStreams, updateSecondaryMixerStream } from './audio-engine-hardware.js';
 import {
@@ -41,29 +36,7 @@ import {
 } from './audio-engine-worker-bridge.js';
 import { DualDeviceCaptureCoordinator } from './dual-device-capture.js';
 import type { AudioDeviceOption } from './hardware-audio-router.js';
-import {
-  LiveSlotManager,
-  createDefaultLiveSlot,
-  createSkeletonLiveFrame,
-} from './live-slot-manager.js';
-
-export {
-  REFERENCE_CHANNEL_GLOBAL,
-  SHARED_MEASUREMENT_CONFIG_KEYS,
-  createDefaultLiveSlot,
-  createSkeletonLiveFrame,
-  resolveEffectiveReferenceChannel,
-  splitMeasurementConfigPartial,
-};
-export type {
-  AudioDeviceOption,
-  LiveFramesCallback,
-  LiveMeasurementSlotConfig,
-  MixerWatchTelemetry,
-  SlotConfigUpdateCallback,
-  SplCheckpointsCallback,
-  SplCsvExportCallback,
-};
+import { LiveSlotManager } from './live-slot-manager.js';
 
 /** Coordinates the background DSP worker, live measurement slots, and dual-device audio capture. */
 export class AudioEngine {

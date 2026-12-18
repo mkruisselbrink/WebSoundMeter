@@ -17,7 +17,10 @@ import {
 } from '../../dsp/analyzer-pipeline.js';
 import type { InputSourceMode, LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
 import type { FeedbackSensitivityMode } from '../../dsp/feedback-detector.js';
-import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplAlertThresholds } from '../../dsp/spl-history.js';
+import {
+  DEFAULT_SPL_ALERT_THRESHOLDS,
+  type SplAlertThresholds,
+} from '../../dsp/spl-history-types.js';
 import { SIMULATOR_PRESETS, type SimulatorPresetId } from '../../dsp/synthetic-rig.js';
 import type { WeightingCurve } from '../../dsp/weighting-meters.js';
 import type { WsmSplCalibratorPopover } from '../../shared-ui/wsm-spl-calibrator-popover.js';
