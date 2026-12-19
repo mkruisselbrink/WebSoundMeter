@@ -54,9 +54,19 @@ const BARREL_PACKAGES = [
     message: 'Import specific stagebus/ui/* subpaths instead of the stagebus/ui barrel.',
   },
   {
+    pattern: 'stagebus/ui/all',
+    message:
+      'Import specific stagebus/ui/* or stagebus/define/* subpaths instead of stagebus/ui/all.',
+  },
+  {
     pattern: 'stagebus/audio-ui',
     message:
       'Import specific stagebus/audio-ui/* subpaths instead of the stagebus/audio-ui barrel.',
+  },
+  {
+    pattern: 'stagebus/audio-ui/all',
+    message:
+      'Import specific stagebus/audio-ui/* or stagebus/define/* subpaths instead of stagebus/audio-ui/all.',
   },
 ];
 
@@ -65,6 +75,7 @@ export default createSbusEslintConfig({
   tseslint,
   globals,
   prettierConfig,
+  rootDir: import.meta.dirname,
   consistentTypeImports: 'error',
   maxLines: { level: 'error', max: 500, skipBlankLines: true, skipComments: true },
   spdxFiles: [
@@ -77,9 +88,11 @@ export default createSbusEslintConfig({
   disallowDynamicImports: {
     files: ['src/**/*.ts'],
     allowFiles: ['src/app/web-sound-meter-app.ts', 'src/features/tuning/wsm-tuning-sidebar.ts'],
+    allowMetaUrlFiles: ['src/audio/audio-engine-worker-bridge.ts'],
   },
   noDomGlobals: {
-    files: ['src/domain/**/*.ts', 'src/dsp/**/*.ts', 'src/threads/**/*.ts'],
+    files: ['src/domain/**/*.ts', 'src/dsp/**/*.ts'],
+    workerFiles: ['src/threads/**/*.ts'],
     ignores: ['**/*.test.ts'],
   },
   bannedFilenamePatterns: true,
@@ -145,6 +158,27 @@ export default createSbusEslintConfig({
         message:
           'Feature folders under src/features/ must not import sibling features directly; extract shared UI to src/shared-ui/.',
       },
+    },
+    {
+      from: ['src/shared-ui/', 'src/features/'],
+      exceptFrom: ['**/*.test.ts'],
+      disallowResolved: [
+        {
+          prefix: 'src/audio/',
+          message:
+            'Shared UI and feature modules must not import src/audio/**; use controller-contracts.',
+        },
+        {
+          prefix: 'src/persistence/',
+          message:
+            'Shared UI and feature modules must not import src/persistence/**; use domain models or controller-contracts.',
+        },
+        {
+          prefix: 'src/state/',
+          message:
+            'Shared UI and feature modules must not import src/state/**; use controller-contracts.',
+        },
+      ],
     },
     {
       from: ['src/shared-ui/', 'src/charts/'],
@@ -306,6 +340,11 @@ export default createSbusEslintConfig({
         },
       ],
       disallowResolved: [
+        {
+          prefix: 'src/dsp/',
+          message:
+            'Domain layer must remain pure and free of IO, state, audio, dsp, threads, charts, and UI.',
+        },
         {
           prefix: 'src/state/',
           message:

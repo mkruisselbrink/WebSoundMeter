@@ -145,5 +145,95 @@ describe('ESLint resolved-path boundaries, DOM globals, and filename probes', ()
       `import { SbusModal } from 'stagebus/ui';\nexport const M = SbusModal;`,
     );
     expect(barrelMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+    const uiAllMsgs = await lintProbe(
+      'src/features/show/probe.ts',
+      `import 'stagebus/ui/all';\nexport const ok = true;`,
+    );
+    expect(uiAllMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+    const audioUiAllMsgs = await lintProbe(
+      'src/app/probe.ts',
+      `import 'stagebus/audio-ui/all';\nexport const ok = true;`,
+    );
+    expect(audioUiAllMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+  });
+
+  it('blocks domain -> dsp and shared-ui/features -> state/audio/persistence imports', async () => {
+    const domainDspMsgs = await lintProbe(
+      'src/domain/sources/probe.ts',
+      `import { DEFAULT_MEASUREMENT_CONFIG } from '../../dsp/measurement-config.js';\nexport const cfg = DEFAULT_MEASUREMENT_CONFIG;`,
+    );
+    expect(domainDspMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+    const sharedStateMsgs = await lintProbe(
+      'src/shared-ui/probe.ts',
+      `import { SourceStore } from '../state/source-store.js';\nexport const S = SourceStore;`,
+    );
+    expect(sharedStateMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+    const sharedAudioMsgs = await lintProbe(
+      'src/shared-ui/probe.ts',
+      `import { AudioEngine } from '../audio/audio-engine.js';\nexport const A = AudioEngine;`,
+    );
+    expect(sharedAudioMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+    const sharedPersistMsgs = await lintProbe(
+      'src/shared-ui/probe.ts',
+      `import { loadWorkspaceSession } from '../persistence/workspace-session.js';\nexport const l = loadWorkspaceSession;`,
+    );
+    expect(sharedPersistMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+    const featureStateMsgs = await lintProbe(
+      'src/features/tuning/probe.ts',
+      `import { SourceStore } from '../../state/source-store.js';\nexport const S = SourceStore;`,
+    );
+    expect(featureStateMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+    const featureAudioMsgs = await lintProbe(
+      'src/features/show/probe.ts',
+      `import { AudioEngine } from '../../audio/audio-engine.js';\nexport const A = AudioEngine;`,
+    );
+    expect(featureAudioMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+
+    const featurePersistMsgs = await lintProbe(
+      'src/features/mixer-watch/probe.ts',
+      `import { loadWorkspaceSession } from '../../persistence/workspace-session.js';\nexport const l = loadWorkspaceSession;`,
+    );
+    expect(featurePersistMsgs.some((m) => m.ruleId === 'sbus/import-boundaries')).toBe(true);
+  });
+
+  it('blocks new URL(..., import.meta.url) outside audio-engine-worker-bridge.ts and enforces workerFiles DOM rules', async () => {
+    const metaUrlDisallowed = await lintProbe(
+      'src/features/show/probe.ts',
+      `export const workerUrl = new URL('../../threads/dsp.worker.ts', import.meta.url);`,
+    );
+    expect(metaUrlDisallowed.some((m) => m.ruleId === 'sbus/no-meta-url-imports')).toBe(true);
+
+    const metaUrlAllowed = await lintProbe(
+      'src/audio/audio-engine-worker-bridge.ts',
+      `/** Probe export. */\nexport const workerUrl = new URL('../threads/dsp.worker.ts', import.meta.url);`,
+    );
+    expect(metaUrlAllowed.filter((m) => m.severity === 2)).toEqual([]);
+
+    // noDomGlobals forbids navigator/location in domain/ and dsp/, plus globalThis.document everywhere in zero-DOM & workerFiles
+    const domainNavMsgs = await lintProbe(
+      'src/domain/sources/probe.ts',
+      `export const ua = navigator.userAgent;`,
+    );
+    expect(domainNavMsgs.some((m) => m.ruleId === 'no-restricted-globals')).toBe(true);
+
+    const threadGlobalDocMsgs = await lintProbe(
+      'src/threads/probe.ts',
+      `export const doc = globalThis.document;`,
+    );
+    expect(threadGlobalDocMsgs.some((m) => m.ruleId === 'no-restricted-properties')).toBe(true);
+
+    // workerFiles preserves Event / CustomEvent / navigator / location in src/threads/**
+    const threadAllowedMsgs = await lintProbe(
+      'src/threads/probe.ts',
+      `/** Probe export. */\nexport function makeEvent(): Event {\n  return new CustomEvent('tick', { detail: navigator.hardwareConcurrency });\n}`,
+    );
+    expect(threadAllowedMsgs.filter((m) => m.severity === 2)).toEqual([]);
   });
 });
