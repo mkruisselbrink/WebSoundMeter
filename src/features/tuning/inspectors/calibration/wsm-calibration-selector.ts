@@ -8,7 +8,7 @@
 
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import type { StoredCalibrationFile } from '../../../../persistence/session-storage.js';
+import type { StoredCalibrationFile } from '../../../../domain/sources/live-slot.js';
 import { wsmInspectorCss } from '../wsm-inspector.css.js';
 
 @customElement('wsm-calibration-selector')

@@ -17,26 +17,24 @@ import type {
 import { downloadTextFile, slugifyFilename } from 'stagebus/utils';
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import type { DetectedFeedbackTrack } from '../../domain/feedback/types.js';
+import type { MeasurementPipelineConfig } from '../../domain/measurement/measurement-config.js';
+import { type LiveMeasurementSlotConfig, isLiveSourceId } from '../../domain/sources/live-slot.js';
 import { exportSourceDataToFrd, type SourceData } from '../../domain/sources/source-data.js';
 import type { UnionSourceConfig } from '../../domain/sources/union-source.js';
-import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
-import type { LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
-import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
-import type {
-  CalibrationTarget,
-  MixerWatchTarget,
-  SlotSessionTarget,
-  WorkspaceLayoutTarget,
+import {
+  type CalibrationTarget,
+  type MixerWatchTarget,
+  type SlotSessionTarget,
+  type SourceChangeKind,
+  type TuningSidebarSourcesTarget,
+  type WorkspaceLayoutTarget,
+  buildLiveSlotsSnapshotKey,
 } from '../../shared-ui/controller-contracts.js';
 
 /** Narrow audio contract required by `<wsm-tuning-sidebar>`. */
 export type TuningSidebarAudioTarget = SlotSessionTarget & CalibrationTarget;
 import '../../shared-ui/wsm-ring-log-card.js';
-import {
-  isLiveSourceId,
-  type SourceChangeKind,
-  type SourceStore,
-} from '../../state/source-store.js';
 import type { EqInspectorHandlers } from './inspectors/eq/wsm-eq-inspector.js';
 import './inspectors/live/wsm-live-inspector.js';
 import './inspectors/stored/wsm-stored-inspector.js';
@@ -44,11 +42,6 @@ import './inspectors/union/wsm-union-inspector.js';
 import { wsmTuningSidebarCss } from './wsm-tuning-sidebar.css.js';
 
 type WsmTuningLazyKey = 'wsm-eq-inspector' | 'wsm-advanced-settings';
-
-const DEFAULT_TUNING_LAZY_LOADERS: Record<WsmTuningLazyKey, () => Promise<unknown>> = {
-  'wsm-eq-inspector': () => import('./inspectors/eq/wsm-eq-inspector.js'),
-  'wsm-advanced-settings': () => import('./inspectors/calibration/wsm-advanced-settings.js'),
-};
 
 @customElement('wsm-tuning-sidebar')
 /**
@@ -66,25 +59,25 @@ export class WsmTuningSidebar extends LitElement {
   public workspace: WorkspaceLayoutTarget | null = null;
 
   @property({ attribute: false })
-  public sources: SourceStore | null = null;
+  public sources: TuningSidebarSourcesTarget | null = null;
 
   @property({ attribute: false })
   public mixerWatch: MixerWatchTarget | null = null;
 
   @property({ attribute: false })
-  public lazyLoaders?: Partial<Record<WsmTuningLazyKey, () => Promise<unknown>>>;
+  public onReload?: () => void;
+
+  private hasCompletedFirstUpdate = false;
+  private eqPrefetchScheduled = false;
 
   private readonly lazy = new LazyElementController<WsmTuningLazyKey>(this, {
     loaders: {
-      'wsm-eq-inspector': () =>
-        (
-          this.lazyLoaders?.['wsm-eq-inspector'] ?? DEFAULT_TUNING_LAZY_LOADERS['wsm-eq-inspector']
-        )(),
-      'wsm-advanced-settings': () =>
-        (
-          this.lazyLoaders?.['wsm-advanced-settings'] ??
-          DEFAULT_TUNING_LAZY_LOADERS['wsm-advanced-settings']
-        )(),
+      'wsm-eq-inspector': () => import('./inspectors/eq/wsm-eq-inspector.js'),
+      'wsm-advanced-settings': () => import('./inspectors/calibration/wsm-advanced-settings.js'),
+    },
+    tags: {
+      'wsm-eq-inspector': 'wsm-eq-inspector',
+      'wsm-advanced-settings': 'wsm-advanced-settings',
     },
   });
 
@@ -103,7 +96,7 @@ export class WsmTuningSidebar extends LitElement {
             availableChannels: this.audio.availableChannels,
             globalReferenceChannel: this.audio.globalReferenceChannel,
             isHardwareDisconnected: this.audio.isHardwareDisconnected,
-            slots: this.audio.getLiveSlots(),
+            slotsKey: buildLiveSlotsSnapshotKey(this.audio.getLiveSlots()),
             calibrations: this.audio.getSavedCalibrations(),
           }
         : null,
@@ -172,6 +165,15 @@ export class WsmTuningSidebar extends LitElement {
     this.showFrdExportNotice(filename);
   }
 
+  protected firstUpdated(): void {
+    this.hasCompletedFirstUpdate = true;
+    if (typeof window === 'undefined' || !this.isConnected) return;
+    if ((this.sources?.authored.eq.length ?? 0) > 0) {
+      this.eqPrefetchScheduled = true;
+      this.lazy.prefetchIdle('wsm-eq-inspector', undefined, 2000);
+    }
+  }
+
   protected willUpdate(): void {
     this.audioSub.setSource(this.audio);
     this.workspaceSub.setSource(this.workspace);
@@ -181,6 +183,13 @@ export class WsmTuningSidebar extends LitElement {
     const selectedId = this.sources?.selection.selectedId;
     if (selectedId && this.sources?.authored.eq.some((e) => e.id === selectedId)) {
       void this.lazy.ensure('wsm-eq-inspector');
+    } else if (
+      this.hasCompletedFirstUpdate &&
+      !this.eqPrefetchScheduled &&
+      (this.sources?.authored.eq.length ?? 0) > 0
+    ) {
+      this.eqPrefetchScheduled = true;
+      this.lazy.prefetchIdle('wsm-eq-inspector', undefined, 2000);
     }
     if (this.workspace?.tuningAdvancedOpen) {
       void this.lazy.ensure('wsm-advanced-settings');
@@ -229,6 +238,7 @@ export class WsmTuningSidebar extends LitElement {
         if (this.lazy.hasError('wsm-eq-inspector')) {
           return this.lazy.renderFallback('wsm-eq-inspector', {
             testId: 'eq-inspector-load-fallback',
+            onReload: this.onReload,
           });
         }
         const eqHandlers: EqInspectorHandlers = {
@@ -332,6 +342,7 @@ export class WsmTuningSidebar extends LitElement {
         advancedHasError
           ? this.lazy.renderFallback('wsm-advanced-settings', {
               testId: 'advanced-settings-load-fallback',
+              onReload: this.onReload,
             })
           : nothing
       }

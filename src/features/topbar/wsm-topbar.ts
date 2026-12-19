@@ -16,20 +16,19 @@ import {
 import { closePopoverById, syncAnchoredPopoverToggle } from 'stagebus/ui/popover';
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import type { LayoutPreset, WorkspaceMode } from '../../domain/workspace/types.js';
-import type { InputSourceMode } from '../../dsp/dsp-worker-protocol.js';
+import type { MeterIntegrationTime, WeightingCurve } from '../../domain/spl/metering-types.js';
+import type { InputSourceMode, LayoutPreset, WorkspaceMode } from '../../domain/workspace/types.js';
 import type { GeneratorSignalType } from '../../dsp/signal-generator.js';
-import type { MeterIntegrationTime, WeightingCurve } from '../../dsp/weighting-meters.js';
 import type {
   GeneratorTarget,
   HardwareRoutingTarget,
   SplSessionTarget,
+  TopbarSourcesTarget,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
 
 /** Narrow audio contract required by `<wsm-topbar>`. */
 export type TopbarAudioTarget = HardwareRoutingTarget & GeneratorTarget & SplSessionTarget;
-import type { SourceStore } from '../../state/source-store.js';
 import './wsm-generator.js';
 import { renderMeterWaveIconSvg, renderWsmAppMarkSvg } from './wsm-icons.js';
 import './wsm-input-routing.js';
@@ -54,7 +53,7 @@ export class WsmTopbar extends LitElement {
   public workspace: WorkspaceLayoutTarget | null = null;
 
   @property({ attribute: false })
-  public sources: SourceStore | null = null;
+  public sources: TopbarSourcesTarget | null = null;
 
   @property({ type: Boolean })
   public isMobileShow = false;

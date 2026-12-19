@@ -10,22 +10,25 @@
 import { renderChevronDownSvg } from 'stagebus/ui/icons';
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import {
-  DEFAULT_MEASUREMENT_CONFIG,
-  type MeasurementPipelineConfig,
-} from '../../../../dsp/analyzer-pipeline.js';
-import type { DelayEstimate } from '../../../../dsp/deconvolution.js';
-import type {
-  InputSourceMode,
-  LiveMeasurementSlotConfig,
-} from '../../../../dsp/dsp-worker-protocol.js';
 import type {
   FeedbackReferenceMode,
   FeedbackSensitivityMode,
-} from '../../../../dsp/feedback-detector.js';
-import { SIMULATOR_PRESETS, type SimulatorPresetId } from '../../../../dsp/synthetic-rig.js';
-import type { BroadbandLevelsSnapshot, WeightingCurve } from '../../../../dsp/weighting-meters.js';
-import type { StoredCalibrationFile } from '../../../../persistence/session-storage.js';
+} from '../../../../domain/feedback/types.js';
+import {
+  DEFAULT_MEASUREMENT_CONFIG,
+  type MeasurementPipelineConfig,
+} from '../../../../domain/measurement/measurement-config.js';
+import type {
+  LiveMeasurementSlotConfig,
+  StoredCalibrationFile,
+} from '../../../../domain/sources/live-slot.js';
+import type { DelayEstimate } from '../../../../domain/sources/source-data.js';
+import type {
+  BroadbandLevelsSnapshot,
+  WeightingCurve,
+} from '../../../../domain/spl/metering-types.js';
+import type { InputSourceMode, SimulatorPresetId } from '../../../../domain/workspace/types.js';
+import { SIMULATOR_PRESETS } from '../../../../dsp/synthetic-rig.js';
 import type { WsmSplCalibratorPopover } from '../../../../shared-ui/wsm-spl-calibrator-popover.js';
 import '../../../../shared-ui/wsm-spl-calibrator-popover.js';
 import '../calibration/wsm-calibration-selector.js';

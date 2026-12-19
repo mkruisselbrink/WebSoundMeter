@@ -1,8 +1,28 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
+import fs from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import { execSync } from 'node:child_process';
 import { expect, test } from 'stagebus/doc-tools/e2e-coverage-fixture';
+import { startVitePreviewServer } from 'stagebus/doc-tools';
 import { WsmPageDriver } from './wsm-page-driver.ts';
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
+
+async function allocateEphemeralPort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      srv.close((err) => (err ? reject(err) : resolve(port)));
+    });
+  });
+}
 
 test.describe('Hardware Audio Stream Standby & Standalone PWA Recovery E2E', () => {
   test('recovers cleanly on standalone PWA relaunch when Hardware mode was saved in localStorage', async ({
@@ -74,5 +94,70 @@ test.describe('Hardware Audio Stream Standby & Standalone PWA Recovery E2E', () 
     const helpBox = await wsm.app.getByTestId('btn-help').boundingBox();
     expect(helpBox).not.toBeNull();
     expect(helpBox!.x + helpBox!.width).toBeLessThanOrEqual(744);
+  });
+
+  test('renders fallback UI and recovers via Reload/Retry when a lazy JS chunk is aborted on production vite preview', async ({
+    browser,
+  }) => {
+    if (!fs.existsSync(path.join(REPO_ROOT, 'dist/index.html'))) {
+      execSync('npm run build', { cwd: REPO_ROOT, stdio: 'inherit' });
+    }
+
+    const port = await allocateEphemeralPort();
+    const preview = await startVitePreviewServer({
+      cwd: REPO_ROOT,
+      port,
+      label: 'WebSoundMeter Production E2E',
+    });
+
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    const page = await context.newPage();
+    try {
+      let abortShowChunk = true;
+      await page.route('**/assets/wsm-show-sidebar-*.js', (route) => {
+        if (abortShowChunk) {
+          return route.abort();
+        }
+        return route.continue();
+      });
+
+      const wsm = new WsmPageDriver(page);
+      await wsm.goto(preview.url);
+      await wsm.waitForLiveSignal();
+
+      // Switch to Show mode while wsm-show-sidebar chunk is aborted -> fallback appears after retries
+      await wsm.setMode('show');
+      const fallback = wsm.app.getByTestId('show-load-fallback');
+      await expect(fallback).toBeVisible({ timeout: 10000 });
+
+      const retryBtn = fallback.getByTestId('lazy-retry-btn');
+      const reloadBtn = fallback.getByTestId('lazy-reload-btn');
+      await expect(retryBtn).toBeVisible();
+      await expect(reloadBtn).toBeVisible();
+
+      // Unblock chunk and verify Retry button attempts recovery (or Reload recovers cleanly)
+      abortShowChunk = false;
+      await retryBtn.click();
+
+      // Wait briefly to see whether browser ESM recovers on Retry; if browser caches failed ESM URL,
+      // Reload button recovers the production view cleanly.
+      const showSidebar = wsm.app.getByTestId('show-sidebar');
+      const recoveredViaRetry = await showSidebar
+        .waitFor({ state: 'visible', timeout: 2000 })
+        .then(() => true)
+        .catch(() => false);
+
+      if (!recoveredViaRetry) {
+        await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), reloadBtn.click()]);
+        await expect(wsm.app).toBeVisible();
+        await wsm.setMode('show');
+      }
+
+      await expect(showSidebar).toBeVisible({ timeout: 10000 });
+      await expect(fallback).toHaveCount(0);
+    } finally {
+      await context.close();
+      preview.stop();
+    }
   });
 });

@@ -8,18 +8,20 @@
 import { StoreSubscriptionController } from 'stagebus/ui/controllers';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
-import type { LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
-import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
-import type { SplAlertThresholds } from '../../dsp/spl-history-types.js';
-import type {
-  MixerWatchTarget,
-  SlotSessionTarget,
-  SplSessionTarget,
-  WorkspaceLayoutTarget,
+import type { DetectedFeedbackTrack } from '../../domain/feedback/types.js';
+import type { MeasurementPipelineConfig } from '../../domain/measurement/measurement-config.js';
+import type { LiveMeasurementSlotConfig } from '../../domain/sources/live-slot.js';
+import type { SplAlertThresholds } from '../../domain/spl/spl-history-types.js';
+import {
+  type MixerWatchTarget,
+  type ShowSidebarSourcesTarget,
+  type SlotSessionTarget,
+  type SourceChangeKind,
+  type SplSessionTarget,
+  type WorkspaceLayoutTarget,
+  buildLiveSlotsSnapshotKey,
 } from '../../shared-ui/controller-contracts.js';
 import '../../shared-ui/wsm-ring-log-card.js';
-import type { SourceChangeKind, SourceStore } from '../../state/source-store.js';
 
 /** Narrow audio contract required by `<wsm-show-sidebar>`. */
 export type ShowSidebarAudioTarget = SlotSessionTarget & SplSessionTarget;
@@ -44,7 +46,7 @@ export class WsmShowSidebar extends LitElement {
   public workspace: WorkspaceLayoutTarget | null = null;
 
   @property({ attribute: false })
-  public sources: SourceStore | null = null;
+  public sources: ShowSidebarSourcesTarget | null = null;
 
   @property({ attribute: false })
   public mixerWatch: MixerWatchTarget | null = null;
@@ -60,7 +62,7 @@ export class WsmShowSidebar extends LitElement {
         ? {
             availableChannels: this.audio.availableChannels,
             globalReferenceChannel: this.audio.globalReferenceChannel,
-            slots: this.audio.getLiveSlots(),
+            slotsKey: buildLiveSlotsSnapshotKey(this.audio.getLiveSlots()),
           }
         : null,
   });
@@ -86,9 +88,6 @@ export class WsmShowSidebar extends LitElement {
   private readonly sourcesSub = new StoreSubscriptionController<unknown, [SourceChangeKind]>(
     this,
     null,
-    {
-      shouldProcess: (kind) => kind !== 'authored',
-    },
   );
 
   protected willUpdate(): void {

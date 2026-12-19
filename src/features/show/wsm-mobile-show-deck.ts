@@ -11,22 +11,27 @@ import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import '../../charts/wsm-chart-column.js';
+import type { DetectedFeedbackTrack } from '../../domain/feedback/types.js';
+import type { MeasurementPipelineConfig } from '../../domain/measurement/measurement-config.js';
 import { resolveEqDspConfig } from '../../domain/sources/eq-source.js';
+import type { LiveMeasurementSlotConfig } from '../../domain/sources/live-slot.js';
 import {
   evaluateShowComplianceSummary,
   isSilenceFloorDb,
 } from '../../domain/spl/spl-compliance.js';
-import type { PlotType } from '../../domain/workspace/types.js';
-import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
-import type { LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
-import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
-import type { SplAlertThresholds, SplHistoryWindowSec } from '../../dsp/spl-history-types.js';
-import type { MeterIntegrationTime, WeightingCurve } from '../../dsp/weighting-meters.js';
+import type { MeterIntegrationTime, WeightingCurve } from '../../domain/spl/metering-types.js';
 import type {
-  MixerWatchTarget,
-  SlotSessionTarget,
-  SplSessionTarget,
-  WorkspaceLayoutTarget,
+  SplAlertThresholds,
+  SplHistoryWindowSec,
+} from '../../domain/spl/spl-history-types.js';
+import type { PlotType } from '../../domain/workspace/types.js';
+import {
+  type MixerWatchTarget,
+  type MobileShowDeckSourcesTarget,
+  type SlotSessionTarget,
+  type SplSessionTarget,
+  type WorkspaceLayoutTarget,
+  buildLiveSlotsSnapshotKey,
 } from '../../shared-ui/controller-contracts.js';
 
 /** Narrow audio contract required by `<wsm-mobile-show-deck>`. */
@@ -39,7 +44,6 @@ import {
 import '../../shared-ui/wsm-ring-log-card.js';
 import type { WsmSplConfigPopover } from '../../shared-ui/wsm-spl-config-popover.js';
 import '../../shared-ui/wsm-spl-config-popover.js';
-import type { SourceStore } from '../../state/source-store.js';
 import {
   type MobileShowTab,
   nextMobileShowTabByKey,
@@ -66,7 +70,7 @@ export class WsmMobileShowDeck extends LitElement {
   public workspace: WorkspaceLayoutTarget | null = null;
 
   @property({ attribute: false })
-  public sources: SourceStore | null = null;
+  public sources: MobileShowDeckSourcesTarget | null = null;
 
   @property({ attribute: false })
   public mixerWatch: MixerWatchTarget | null = null;
@@ -87,7 +91,7 @@ export class WsmMobileShowDeck extends LitElement {
             globalReferenceChannel: this.audio.globalReferenceChannel,
             isHardwareDisconnected: this.audio.isHardwareDisconnected,
             wakeLockActive: this.audio.wakeLockActive,
-            slots: this.audio.getLiveSlots(),
+            slotsKey: buildLiveSlotsSnapshotKey(this.audio.getLiveSlots()),
           }
         : null,
   });

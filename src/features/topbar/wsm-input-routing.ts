@@ -16,9 +16,11 @@ import {
 import { closePopoverById, syncAnchoredPopoverToggle } from 'stagebus/ui/popover';
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import type { AudioDeviceOption } from '../../audio/hardware-audio-router.js';
-import type { InputSourceMode } from '../../dsp/dsp-worker-protocol.js';
-import { DEFAULT_AUTO_RELEASE_MINUTES } from '../../persistence/workspace-session.js';
+import {
+  type AudioDeviceOption,
+  DEFAULT_AUTO_RELEASE_MINUTES,
+  type InputSourceMode,
+} from '../../domain/workspace/types.js';
 import { wsmTopbarGroupCss } from './wsm-topbar.css.js';
 
 @customElement('wsm-input-routing')

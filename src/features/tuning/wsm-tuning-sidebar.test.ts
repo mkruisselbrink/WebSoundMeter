@@ -1,7 +1,13 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
-import { LAZY_LOAD_FALLBACK_MESSAGE, resetLazyLoadCacheForTests } from 'stagebus/ui/lazy-load';
+import type { ReactiveControllerHost } from 'lit';
+import type * as LazyLoadModule from 'stagebus/ui/lazy-load';
+import {
+  clearLazyLoadEntry,
+  LAZY_LOAD_FALLBACK_MESSAGE,
+  type LazyElementControllerOptions,
+} from 'stagebus/ui/lazy-load';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultMixerWatchSessionConfig } from '../../domain/mixer-watch/model.js';
 import { createDefaultLiveSlot, createSkeletonLiveFrame } from '../../domain/sources/live-slot.js';
@@ -11,17 +17,55 @@ import type {
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
 import { SourceStore } from '../../state/source-store.js';
-import './inspectors/eq/wsm-eq-inspector.js';
-import { WsmTuningSidebar, type TuningSidebarAudioTarget } from './wsm-tuning-sidebar.js';
+import type { TuningSidebarAudioTarget } from './wsm-tuning-sidebar.js';
+
+const mockLazyLoaders = new Map<string, () => Promise<unknown>>();
+
+vi.mock('stagebus/ui/lazy-load', async (importOriginal) => {
+  const actual = await importOriginal<typeof LazyLoadModule>();
+  class TestLazyElementController<
+    K extends string = string,
+  > extends actual.LazyElementController<K> {
+    constructor(host: ReactiveControllerHost, options: LazyElementControllerOptions<K> = {}) {
+      const wrappedLoaders: Partial<Record<K, () => Promise<unknown>>> = {};
+      if (options.loaders) {
+        for (const [key, origLoader] of Object.entries(options.loaders) as Array<
+          [K, (() => Promise<unknown>) | undefined]
+        >) {
+          if (!origLoader) continue;
+          wrappedLoaders[key] = () => {
+            const override = mockLazyLoaders.get(key);
+            return override ? override() : origLoader();
+          };
+        }
+      }
+      super(host, { ...options, loaders: wrappedLoaders });
+    }
+  }
+  return {
+    ...actual,
+    LazyElementController: TestLazyElementController,
+  };
+});
+
+await import('./inspectors/eq/wsm-eq-inspector.js');
+const { WsmTuningSidebar } = await import('./wsm-tuning-sidebar.js');
+
+function clearSidebarLazyEntries(): void {
+  clearLazyLoadEntry('wsm-eq-inspector');
+  clearLazyLoadEntry('wsm-advanced-settings');
+}
 
 describe('WsmTuningSidebar & Inspector Elements', () => {
   beforeEach(() => {
-    resetLazyLoadCacheForTests();
+    mockLazyLoaders.clear();
+    clearSidebarLazyEntries();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    resetLazyLoadCacheForTests();
+    mockLazyLoaders.clear();
+    clearSidebarLazyEntries();
     vi.restoreAllMocks();
     document.body.innerHTML = '';
   });
@@ -322,11 +366,11 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
     let shouldFail = true;
     const eqLoader = vi.fn(async () => {
       if (shouldFail) throw new Error('chunk 404');
-      return {};
+      return import('./inspectors/eq/wsm-eq-inspector.js');
     });
+    mockLazyLoaders.set('wsm-eq-inspector', eqLoader);
 
     const sidebar = new WsmTuningSidebar();
-    sidebar.lazyLoaders = { 'wsm-eq-inspector': eqLoader };
     sidebar.audio = audio;
     sidebar.workspace = workspace;
     sidebar.sources = sources;
@@ -435,11 +479,11 @@ describe('WsmTuningSidebar & Inspector Elements', () => {
     let shouldFailAdv = true;
     const advLoader = vi.fn(async () => {
       if (shouldFailAdv) throw new Error('advanced settings chunk 404');
-      return {};
+      return import('./inspectors/calibration/wsm-advanced-settings.js');
     });
+    mockLazyLoaders.set('wsm-advanced-settings', advLoader);
 
     const sidebar = new WsmTuningSidebar();
-    sidebar.lazyLoaders = { 'wsm-advanced-settings': advLoader };
     sidebar.audio = audio;
     sidebar.workspace = workspace;
     sidebar.sources = sources;

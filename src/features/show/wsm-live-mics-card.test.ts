@@ -1,8 +1,9 @@
 // Copyright (C) 2026 WebSoundMeter Contributors
 // SPDX-License-Identifier: MIT
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultLiveSlot, createSkeletonLiveFrame } from '../../domain/sources/live-slot.js';
+import { REFERENCE_CHANNEL_GLOBAL } from '../../dsp/analyzer-pipeline.js';
 import { DEFAULT_SPL_ALERT_THRESHOLDS } from '../../dsp/spl-history-types.js';
 import { WsmLiveMicsCard } from './wsm-live-mics-card.js';
 
@@ -163,5 +164,152 @@ describe('WsmLiveMicsCard', () => {
       type: 'update-slot-meta',
       detail: { slotId: 'slot-1', partial: { measurementChannel: 3 } },
     });
+  });
+
+  it('handles single-slot delete hiding, silent/disabled SPL badges, header toggles, and hardware Ref routing', async () => {
+    const slot = {
+      ...createDefaultLiveSlot(),
+      id: 'slot-main',
+      name: 'FOH Mic',
+      referenceChannel: REFERENCE_CHANNEL_GLOBAL,
+    };
+    const silentFrame = createSkeletonLiveFrame(slot);
+    // Silence floor levels (-120 dB)
+    silentFrame.levels = {
+      levelsDb: {
+        A: { Fast: -120, Slow: -120, Impulse: -120, Leq: -120 },
+        C: { Fast: -120, Slow: -120, Impulse: -120, Leq: -120 },
+        Z: { Fast: -120, Slow: -120, Impulse: -120, Leq: -120 },
+      },
+      peaksDb: { A: -120, C: -120, Z: -120 },
+      referenceRmsDb: -120,
+      referencePeakDb: -120,
+      splOffsetDb: 100,
+    };
+
+    const card = new WsmLiveMicsCard();
+    card.audioInputMode = 'hardware';
+    card.availableChannels = 4;
+    card.globalReferenceChannel = -1; // Internal Gen
+    card.liveSlots = [slot];
+    card.liveSources = [silentFrame];
+    card.mixerWatchEnabled = false;
+    card.showMixerWatchButton = false;
+    card.showAddMicButton = false;
+    card.splAlertThresholds = { ...DEFAULT_SPL_ALERT_THRESHOLDS, enabled: false };
+
+    const events: Array<{ type: string; detail: unknown }> = [];
+    for (const type of ['select-slot', 'update-slot-meta', 'update-slot-config']) {
+      card.addEventListener(type, (e: Event) => {
+        events.push({ type, detail: (e as CustomEvent).detail });
+      });
+    }
+
+    document.body.appendChild(card);
+    await card.updateComplete;
+
+    // Optional header action buttons hidden when configured false
+    expect(card.shadowRoot!.querySelector('[data-testid="btn-open-mixer-watch"]')).toBeNull();
+    expect(card.shadowRoot!.querySelector('[data-testid="btn-show-add-meas"]')).toBeNull();
+    // Single slot cannot be deleted
+    expect(card.shadowRoot!.querySelector('button[title^="Remove "]')).toBeNull();
+
+    const row = card.shadowRoot!.querySelector('[data-testid="show-mic-slot-main"]')!;
+    const badge = row.querySelector('.show-mic-spl-badge')!;
+    expect(badge.classList.contains('silent')).toBe(true);
+    expect(badge.classList.contains('warn')).toBe(false);
+    expect(badge.classList.contains('limit')).toBe(false);
+    expect(badge.textContent).toContain('—');
+
+    // Global ref label shows Internal Gen when globalReferenceChannel < 0
+    const refSel = row.querySelector(
+      '[data-testid="select-show-ref-ch-slot-main"]',
+    ) as HTMLSelectElement;
+    expect(refSel.options[0].textContent?.trim()).toBe('R: Global (Internal Gen)');
+    refSel.value = '-1';
+    refSel.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(events.at(-1)).toEqual({
+      type: 'update-slot-meta',
+      detail: { slotId: 'slot-main', partial: { referenceChannel: -1 } },
+    });
+
+    // SPL offset valid vs non-finite input
+    const splOffsetInp = row.querySelector(
+      '[data-testid="input-show-spl-offset-slot-main"]',
+    ) as HTMLInputElement;
+    const countBefore = events.length;
+    splOffsetInp.value = 'not-a-number';
+    splOffsetInp.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(events).toHaveLength(countBefore);
+
+    splOffsetInp.value = '106.5';
+    splOffsetInp.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(events.at(-1)).toEqual({
+      type: 'update-slot-config',
+      detail: { slotId: 'slot-main', partial: { splOffsetDb: 106.5 } },
+    });
+
+    // Clicking Calibrate button toggles child popover without emitting select-slot
+    const calBtn = row.querySelector('[data-testid="btn-show-cal-slot-main"]') as HTMLButtonElement;
+    const pop = row.querySelector('wsm-spl-calibrator-popover')!;
+    const toggleSpy = vi.spyOn(pop, 'toggle');
+    calBtn.click();
+    expect(toggleSpy).toHaveBeenCalledWith(calBtn);
+    expect(events.some((e) => e.type === 'select-slot')).toBe(false);
+
+    // Child popover update-measurement-config translates into update-slot-config with slotId
+    pop.dispatchEvent(
+      new CustomEvent('update-measurement-config', {
+        detail: { partial: { splOffsetDb: 108.2 } },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    expect(events.at(-1)).toEqual({
+      type: 'update-slot-config',
+      detail: { slotId: 'slot-main', partial: { splOffsetDb: 108.2 } },
+    });
+
+    // Re-enabling mixerWatchButton with mixerWatchEnabled=false shows 'Mixer Watch'
+    card.showMixerWatchButton = true;
+    card.showAddMicButton = true;
+    await card.updateComplete;
+    expect(
+      card.shadowRoot!.querySelector('[data-testid="btn-open-mixer-watch"]')?.textContent?.trim(),
+    ).toBe('Mixer Watch');
+  });
+
+  it('suppresses warn/limit badge styling when alerts are disabled even at high SPL', async () => {
+    const slot = { ...createDefaultLiveSlot(), id: 'slot-loud', name: 'Loud Rig' };
+    const loudFrame = {
+      ...createSkeletonLiveFrame(slot),
+      levels: {
+        levelsDb: {
+          A: { Fast: 112, Slow: 110, Impulse: 115, Leq: 109 },
+          C: { Fast: 116, Slow: 114, Impulse: 119, Leq: 113 },
+          Z: { Fast: 117, Slow: 115, Impulse: 120, Leq: 114 },
+        },
+        peaksDb: { A: 118, C: 120, Z: 121 },
+        referenceRmsDb: -12,
+        referencePeakDb: -3,
+        splOffsetDb: 100,
+      },
+    };
+    const card = new WsmLiveMicsCard();
+    card.liveSlots = [slot];
+    card.liveSources = [loudFrame];
+    card.splAlertThresholds = {
+      ...DEFAULT_SPL_ALERT_THRESHOLDS,
+      enabled: false,
+      warningDb: 95,
+      limitDb: 102,
+    };
+    document.body.appendChild(card);
+    await card.updateComplete;
+
+    const badge = card.shadowRoot!.querySelector('.show-mic-spl-badge')!;
+    expect(badge.classList.contains('warn')).toBe(false);
+    expect(badge.classList.contains('limit')).toBe(false);
+    expect(badge.textContent).toContain('109.0');
   });
 });

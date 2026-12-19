@@ -14,14 +14,15 @@ import {
   type MixerTapMode,
   type MixerWatchChannelConfig,
   type MixerWatchSensitivityMode,
+  findAffinityProfileForDevice,
 } from '../../domain/mixer-watch/model.js';
-import { findAffinityProfileForDevice } from '../../persistence/mixer-patch-storage.js';
 import type {
   MixerWatchAudioTarget,
+  MixerWatchSourcesTarget,
   MixerWatchTarget,
+  SourceChangeKind,
   WorkspaceLayoutTarget,
 } from '../../shared-ui/controller-contracts.js';
-import type { SourceChangeKind, SourceStore } from '../../state/source-store.js';
 import './wsm-mixer-channel-grid.js';
 import { wsmMixerWatchModalCss } from './wsm-mixer-watch-modal.css.js';
 import './wsm-patch-presets.js';
@@ -38,7 +39,7 @@ export class WsmMixerWatchModal extends LitElement {
   public workspace: WorkspaceLayoutTarget | null = null;
 
   @property({ attribute: false })
-  public sources: SourceStore | null = null;
+  public sources: MixerWatchSourcesTarget | null = null;
 
   @property({ attribute: false })
   public mixerWatch: MixerWatchTarget | null = null;

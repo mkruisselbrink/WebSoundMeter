@@ -8,7 +8,11 @@
  */
 
 import { observeServiceWorkerUpdate, observeWindowControlsOverlay } from 'stagebus/pwa/client';
-import { ShellWindowController, StoreSubscriptionController } from 'stagebus/ui/controllers';
+import {
+  PRELOAD_OFFLINE_MESSAGE,
+  ShellWindowController,
+  StoreSubscriptionController,
+} from 'stagebus/ui/controllers';
 import { LazyElementController } from 'stagebus/ui/lazy-load';
 import { hasOpenPopover } from 'stagebus/ui/popover';
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
@@ -44,18 +48,20 @@ import '../features/tuning/wsm-tuning-sidebar.js';
 
 /** Lazy chunk keys managed by `<web-sound-meter-app>`. */
 export type WsmAppLazyKey =
-  | 'wsm-show-sidebar'
-  | 'wsm-mobile-show-deck'
-  | 'wsm-mixer-watch-modal'
-  | 'sbus-help-modal'
-  | 'wsm-eq-inspector';
+  'wsm-show-sidebar' | 'wsm-mobile-show-deck' | 'wsm-mixer-watch-modal' | 'sbus-help-modal';
 
 const DEFAULT_APP_LAZY_LOADERS: Readonly<Record<WsmAppLazyKey, () => Promise<unknown>>> = {
   'wsm-show-sidebar': () => import('../features/show/wsm-show-sidebar.js'),
   'wsm-mobile-show-deck': () => import('../features/show/wsm-mobile-show-deck.js'),
   'wsm-mixer-watch-modal': () => import('../features/mixer-watch/wsm-mixer-watch-modal.js'),
   'sbus-help-modal': () => import('stagebus/define/sbus-help-modal'),
-  'wsm-eq-inspector': () => import('../features/tuning/inspectors/eq/wsm-eq-inspector.js'),
+};
+
+const APP_LAZY_TAGS: Readonly<Record<WsmAppLazyKey, string>> = {
+  'wsm-show-sidebar': 'wsm-show-sidebar',
+  'wsm-mobile-show-deck': 'wsm-mobile-show-deck',
+  'wsm-mixer-watch-modal': 'wsm-mixer-watch-modal',
+  'sbus-help-modal': 'sbus-help-modal',
 };
 
 @customElement('web-sound-meter-app')
@@ -79,20 +85,9 @@ export class WebSoundMeterApp extends LitElement {
   @state()
   private helpModalOpen = false;
 
-  /** Optional loader overrides (for deterministic unit testing of lazy chunk failures/retries). */
-  public lazyLoaders: Partial<Readonly<Record<WsmAppLazyKey, () => Promise<unknown>>>> = {};
-
-  private hasCompletedFirstUpdate = false;
-  private eqPrefetchScheduled = false;
-
   private readonly lazy = new LazyElementController<WsmAppLazyKey>(this, {
-    loaders: {
-      'wsm-show-sidebar': () => this.runLazyLoader('wsm-show-sidebar'),
-      'wsm-mobile-show-deck': () => this.runLazyLoader('wsm-mobile-show-deck'),
-      'wsm-mixer-watch-modal': () => this.runLazyLoader('wsm-mixer-watch-modal'),
-      'sbus-help-modal': () => this.runLazyLoader('sbus-help-modal'),
-      'wsm-eq-inspector': () => this.runLazyLoader('wsm-eq-inspector'),
-    },
+    loaders: DEFAULT_APP_LAZY_LOADERS,
+    tags: APP_LAZY_TAGS,
   });
 
   private readonly shellWindow = new ShellWindowController(this, {
@@ -151,25 +146,12 @@ export class WebSoundMeterApp extends LitElement {
     syncBrowserUrlState(this.getUrlViewState(), 'replace');
   }
 
-  private runLazyLoader(key: WsmAppLazyKey): Promise<unknown> {
-    const loader = this.lazyLoaders[key] ?? DEFAULT_APP_LAZY_LOADERS[key];
-    return loader();
-  }
-
   protected firstUpdated(): void {
-    this.hasCompletedFirstUpdate = true;
     if (typeof window === 'undefined' || !this.isConnected) return;
     const showKey: WsmAppLazyKey = this.shellWindow.mediaMatches
       ? 'wsm-mobile-show-deck'
       : 'wsm-show-sidebar';
     this.lazy.prefetchIdle(showKey, undefined, 2000);
-    if (
-      this.sourceStore.authored.eq.length > 0 ||
-      this.sourceStore.selection.getActiveEq() !== null
-    ) {
-      this.eqPrefetchScheduled = true;
-      this.lazy.prefetchIdle('wsm-eq-inspector', undefined, 2000);
-    }
   }
 
   protected willUpdate(): void {
@@ -178,13 +160,6 @@ export class WebSoundMeterApp extends LitElement {
         ? 'wsm-mobile-show-deck'
         : 'wsm-show-sidebar';
       void this.lazy.ensure(showKey);
-    } else if (
-      this.hasCompletedFirstUpdate &&
-      !this.eqPrefetchScheduled &&
-      (this.sourceStore.authored.eq.length > 0 || this.sourceStore.selection.getActiveEq() !== null)
-    ) {
-      this.eqPrefetchScheduled = true;
-      this.lazy.prefetchIdle('wsm-eq-inspector', undefined, 2000);
     }
     if (this.mixerWatch.modalOpen) {
       void this.lazy.ensure('wsm-mixer-watch-modal');
@@ -304,6 +279,16 @@ export class WebSoundMeterApp extends LitElement {
     });
   }
 
+  private resolveFallbackMessage(key: WsmAppLazyKey): string | undefined {
+    if (key === 'sbus-help-modal' && this.shellWindow.swUpdateReady) {
+      return "New version available — couldn't open Help. Apply update & reload.";
+    }
+    if (this.shellWindow.preloadErrorOffline) {
+      return PRELOAD_OFFLINE_MESSAGE;
+    }
+    return undefined;
+  }
+
   private renderLazyModalFallback(
     title: string,
     key: WsmAppLazyKey,
@@ -316,7 +301,11 @@ export class WebSoundMeterApp extends LitElement {
           <span>${title}</span>
           <button type="button" class="sbus-btn sbus-btn-xs" @click=${onClose}>Close</button>
         </div>
-        ${this.lazy.renderFallback(key, { testId })}
+        ${this.lazy.renderFallback(key, {
+          testId,
+          message: this.resolveFallbackMessage(key),
+          onReload: () => this.shellWindow.applyServiceWorkerUpdate(),
+        })}
       </div>
     `;
   }
@@ -349,7 +338,11 @@ export class WebSoundMeterApp extends LitElement {
     if (this.lazy.hasError('wsm-show-sidebar')) {
       return html`
         <aside class="show-sidebar-fallback">
-          ${this.lazy.renderFallback('wsm-show-sidebar', { testId: 'show-load-fallback' })}
+          ${this.lazy.renderFallback('wsm-show-sidebar', {
+            testId: 'show-load-fallback',
+            message: this.resolveFallbackMessage('wsm-show-sidebar'),
+            onReload: () => this.shellWindow.applyServiceWorkerUpdate(),
+          })}
         </aside>
       `;
     }
@@ -421,7 +414,11 @@ export class WebSoundMeterApp extends LitElement {
           ? this.lazy.hasError('wsm-mobile-show-deck')
             ? html`
                 <div class="show-mobile-fallback">
-                  ${this.lazy.renderFallback('wsm-mobile-show-deck', { testId: 'show-load-fallback' })}
+                  ${this.lazy.renderFallback('wsm-mobile-show-deck', {
+                    testId: 'show-load-fallback',
+                    message: this.resolveFallbackMessage('wsm-mobile-show-deck'),
+                    onReload: () => this.shellWindow.applyServiceWorkerUpdate(),
+                  })}
                 </div>
               `
             : !this.lazy.isReady('wsm-mobile-show-deck')
@@ -479,6 +476,7 @@ export class WebSoundMeterApp extends LitElement {
                           .workspace=${this.workspace}
                           .sources=${this.sourceStore}
                           .mixerWatch=${this.mixerWatch}
+                          .onReload=${() => this.shellWindow.applyServiceWorkerUpdate()}
                           @prefetch-mixer-watch=${prefetchMixerWatch}
                         ></wsm-tuning-sidebar>
                       `
