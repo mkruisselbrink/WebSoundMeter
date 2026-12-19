@@ -14,16 +14,13 @@
  *  - iOS / iPadOS standalone PWA lifecycle resilience
  */
 
+import type { AudioDeviceOption } from '../domain/workspace/types.js';
 import type { SignalGeneratorConfig } from '../dsp/signal-generator.js';
 import type { RingBufferStorage } from '../dsp/ring-buffer.js';
 import { MAX_CAPTURE_TAP_SLOTS } from '../dsp/ring-buffer.js';
 import CaptureWorkletUrl from '../threads/capture.worklet.ts?worker&url';
 
-/** Enumerated hardware audio input device descriptor. */
-export interface AudioDeviceOption {
-  readonly deviceId: string;
-  readonly label: string;
-}
+export type { AudioDeviceOption };
 
 /** Configuration options for starting a hardware audio capture and generator stream. */
 export interface HardwareStreamStartOptions {

@@ -15,9 +15,24 @@ import {
 } from '../dsp/analyzer-pipeline.js';
 import type { LiveMeasurementSlotConfig } from '../dsp/dsp-worker-protocol.js';
 
+function freezeSlotsSnapshot(
+  slots: readonly LiveMeasurementSlotConfig[],
+): readonly LiveMeasurementSlotConfig[] {
+  return Object.freeze(
+    slots.map((slot) =>
+      Object.freeze({
+        ...slot,
+        config: Object.freeze({ ...slot.config }),
+      }),
+    ),
+  );
+}
+
 /** Manages the ordered list of live measurement slots, global reference channel, and calibration labels. */
 export class LiveSlotManager {
-  private liveSlots: LiveMeasurementSlotConfig[] = [createDefaultLiveSlot()];
+  private liveSlots: readonly LiveMeasurementSlotConfig[] = freezeSlotsSnapshot([
+    createDefaultLiveSlot(),
+  ]);
   private globalReferenceChannel = 1;
   private readonly calibrationNames = new Map<string, string>();
 
@@ -40,7 +55,7 @@ export class LiveSlotManager {
   }
 
   setSlots(slots: readonly LiveMeasurementSlotConfig[]): void {
-    this.liveSlots = slots.length > 0 ? [...slots] : [createDefaultLiveSlot()];
+    this.liveSlots = freezeSlotsSnapshot(slots.length > 0 ? slots : [createDefaultLiveSlot()]);
   }
 
   addSlot(partial?: Partial<LiveMeasurementSlotConfig>): LiveMeasurementSlotConfig {
@@ -57,26 +72,34 @@ export class LiveSlotManager {
         ...(partial?.config ?? {}),
       },
     };
-    this.liveSlots = [...this.liveSlots, created];
-    return created;
+    this.liveSlots = freezeSlotsSnapshot([...this.liveSlots, created]);
+    return this.liveSlots[this.liveSlots.length - 1] ?? created;
   }
 
   removeSlot(slotId: string): boolean {
     if (this.liveSlots.length <= 1) return false;
-    this.liveSlots = this.liveSlots.filter((s) => s.id !== slotId);
+    const next = this.liveSlots.filter((s) => s.id !== slotId);
     this.calibrationNames.delete(slotId);
+    if (next.length !== this.liveSlots.length) {
+      this.liveSlots = Object.freeze(next);
+    }
     return true;
   }
 
   updateSlot(slotId: string, partial: Partial<LiveMeasurementSlotConfig>): void {
-    this.liveSlots = this.liveSlots.map((slot) => {
+    let changed = false;
+    const next = this.liveSlots.map((slot) => {
       if (slot.id !== slotId) return slot;
+      changed = true;
       return {
         ...slot,
         ...partial,
         config: partial.config ? { ...slot.config, ...partial.config } : slot.config,
       };
     });
+    if (changed) {
+      this.liveSlots = freezeSlotsSnapshot(next);
+    }
   }
 
   applyMeasurementConfigPartial(
@@ -85,7 +108,8 @@ export class LiveSlotManager {
   ): void {
     const { sharedPartial, perSlotPartial } = splitMeasurementConfigPartial(partial);
     const hasShared = Object.keys(sharedPartial).length > 0;
-    this.liveSlots = this.liveSlots.map((s) => {
+    let changed = false;
+    const next = this.liveSlots.map((s) => {
       let nextCfg = s.config;
       if (hasShared) {
         nextCfg = { ...nextCfg, ...sharedPartial };
@@ -93,12 +117,27 @@ export class LiveSlotManager {
       if (s.id === targetSlotId && Object.keys(perSlotPartial).length > 0) {
         nextCfg = { ...nextCfg, ...perSlotPartial };
       }
-      return nextCfg !== s.config ? { ...s, config: nextCfg } : s;
+      if (nextCfg !== s.config) {
+        changed = true;
+        return { ...s, config: nextCfg };
+      }
+      return s;
     });
+    if (changed) {
+      this.liveSlots = freezeSlotsSnapshot(next);
+    }
   }
 
   replaceSlotConfig(slotId: string, config: MeasurementPipelineConfig): void {
-    this.liveSlots = this.liveSlots.map((s) => (s.id === slotId ? { ...s, config } : s));
+    let changed = false;
+    const next = this.liveSlots.map((s) => {
+      if (s.id !== slotId) return s;
+      changed = true;
+      return { ...s, config: { ...config } };
+    });
+    if (changed) {
+      this.liveSlots = freezeSlotsSnapshot(next);
+    }
   }
 
   setCalibrationLabel(slotId: string, label: string): void {

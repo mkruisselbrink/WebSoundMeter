@@ -13,15 +13,9 @@
 
 import type { BiquadSpec } from 'stagebus/dsp';
 import { BiquadCascade, computeBiquadCoefficients } from 'stagebus/dsp';
+import type { SimulatorPresetId } from '../domain/workspace/types.js';
 
-/** Identifier of a built-in synthetic acoustic rig preset. */
-export type SimulatorPresetId =
-  | 'flat-delayed'
-  | 'pa-room-modes'
-  | 'sub-top-misaligned'
-  | 'comb-filtering'
-  | 'noisy-crowd'
-  | 'feedback-ring-demo';
+export type { SimulatorPresetId };
 
 /** Early reflection tap parameterizing delay, attenuation, and polarity relative to direct sound. */
 export interface ReflectionTap {

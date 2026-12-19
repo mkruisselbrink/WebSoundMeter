@@ -7,19 +7,13 @@
 
 import { IdbRepository } from 'stagebus/state';
 import type { EqualizerSourceConfig } from '../domain/sources/eq-source.js';
+import type { StoredCalibrationFile } from '../domain/sources/live-slot.js';
 import type { SerializedSourceData, SourceData } from '../domain/sources/source-data.js';
 import { deserializeSourceData, serializeSourceData } from '../domain/sources/source-data.js';
 import type { UnionSourceConfig } from '../domain/sources/union-source.js';
 import type { SplHistoryCheckpoint } from '../dsp/spl-history-types.js';
 
-/** Persisted microphone calibration curve record stored in IndexedDB. */
-export interface StoredCalibrationFile {
-  readonly id: string;
-  readonly name: string;
-  readonly text: string;
-  readonly pointCount: number;
-  readonly createdAt: string;
-}
+export type { StoredCalibrationFile };
 
 /** IndexedDB database name for WebSoundMeter session and library persistence. */
 export const DB_NAME = 'web-sound-meter-db';

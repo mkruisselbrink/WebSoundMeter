@@ -13,8 +13,7 @@ import {
   computeBiquadCoefficients,
   evaluateBiquadComplexResponse,
 } from 'stagebus/dsp';
-import type { DetectedFeedbackTrack } from '../../dsp/feedback-detector.js';
-import { MAX_RING_LOG_ENTRIES } from '../../dsp/feedback-detector.js';
+import { type DetectedFeedbackTrack, MAX_RING_LOG_ENTRIES } from '../feedback/types.js';
 import type { EqualizerSourceConfig } from './eq-source.js';
 import {
   createDefaultEqBands,

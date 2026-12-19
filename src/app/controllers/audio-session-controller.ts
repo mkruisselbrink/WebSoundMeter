@@ -2,99 +2,207 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Audio session, hardware routing, standby auto-release, calibration, and persistence controller.
+ * Audio session coordinator composing role-scoped controllers for live slots,
+ * calibration, signal generator, SPL compliance, hardware routing, and Mixer Watch.
  */
 
-import { downloadTextFile } from 'stagebus/utils';
 import { AudioEngine } from '../../audio/audio-engine.js';
-import type { AudioDeviceOption } from '../../audio/hardware-audio-router.js';
-import type { MeasurementPipelineConfig } from '../../dsp/analyzer-pipeline.js';
-import type { InputSourceMode, LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
+import type { MeasurementPipelineConfig } from '../../domain/measurement/measurement-config.js';
+import type {
+  LiveMeasurementSlotConfig,
+  StoredCalibrationFile,
+} from '../../domain/sources/live-slot.js';
+import type { SplHistoryWindowSec } from '../../domain/spl/spl-history-types.js';
+import type { AudioDeviceOption, InputSourceMode } from '../../domain/workspace/types.js';
 import type { SignalGeneratorConfig } from '../../dsp/signal-generator.js';
-import { DEFAULT_GENERATOR_CONFIG } from '../../dsp/signal-generator.js';
-import type { SplHistoryWindowSec } from '../../dsp/spl-history-types.js';
-import { CalibrationManager } from '../../persistence/calibration-manager.js';
 import {
-  clearSplShowCheckpointsFromDb,
   loadAllSplShowCheckpointsFromDb,
   saveSplShowCheckpointsToDb,
 } from '../../persistence/session-storage.js';
 import type { WorkspaceSessionSnapshot } from '../../persistence/workspace-session.js';
-import { DEFAULT_AUTO_RELEASE_MINUTES } from '../../persistence/workspace-session.js';
+import type {
+  CalibrationTarget,
+  GeneratorTarget,
+  HardwareRoutingTarget,
+  MixerWatchAudioTarget,
+  SlotSessionTarget,
+  SplSessionTarget,
+} from '../../shared-ui/controller-contracts.js';
 import type { SourceStore } from '../../state/source-store.js';
-import { isLiveSourceId } from '../../state/source-selection-service.js';
-import { ScreenWakeLockController } from '../wake-lock.js';
-import { HardwareRecoveryController } from './hardware-recovery-controller.js';
+import { CalibrationSessionController } from './calibration-session-controller.js';
+import { GeneratorSessionController } from './generator-session-controller.js';
+import { HardwareRoutingController } from './hardware-routing-controller.js';
+import { MixerWatchAudioController } from './mixer-watch-audio-controller.js';
 import type { MixerDeviceIdentity, MixerWatchController } from './mixer-watch-controller.js';
+import { SlotSessionController } from './slot-session-controller.js';
+import { SplSessionController } from './spl-session-controller.js';
 import type { WorkspaceLayoutController } from './workspace-layout-controller.js';
 
 /**
- * Stateful audio, hardware routing, warm-pause / disconnect standby, calibration,
- * wake-lock, and session-persistence controller for `<web-sound-meter-app>`.
+ * Top-level audio session coordinator composing cohesive role-scoped controllers
+ * and explicitly implementing all six role target contracts.
  */
-export class AudioSessionController {
+export class AudioSessionController
+  implements
+    SlotSessionTarget,
+    CalibrationTarget,
+    GeneratorTarget,
+    SplSessionTarget,
+    HardwareRoutingTarget,
+    MixerWatchAudioTarget
+{
   public engine: AudioEngine | null = null;
-  public readonly calibrationMgr = new CalibrationManager();
-
-  public audioDevices: AudioDeviceOption[] = [];
-  public selectedDeviceId = '';
-  public selectedDeviceLabel = '';
-  public availableChannels = 2;
-  public availableOutputChannels = 2;
-  public globalReferenceChannel = 1;
-  public generatorOutputChannel = -1;
-  public autoReleaseMinutes = DEFAULT_AUTO_RELEASE_MINUTES;
-  public genConfig: SignalGeneratorConfig = { ...DEFAULT_GENERATOR_CONFIG };
-  public isPaused = false;
-  public hardwareStreamDeferred = false;
-  public hardwareDisconnectReason: 'launch' | 'manual' | 'auto-idle' = 'launch';
-  public audioStatusError = '';
-  public wakeLockActive = false;
-  public mixerChannelLevelsDbFs: Readonly<Record<number, number>> = {};
   public revision = 0;
 
   private readonly listeners = new Set<() => void>();
 
-  private readonly wakeLock = new ScreenWakeLockController({
-    onChange: (active) => {
-      if (this.wakeLockActive !== active) {
-        this.wakeLockActive = active;
-        this.notify();
-      }
-    },
-  });
-
-  private readonly hardwareRecovery = new HardwareRecoveryController({
-    getAudioInputMode: () => this.workspace.audioInputMode,
-    getIsPaused: () => this.isPaused,
-    getHardwareStreamDeferred: () => this.hardwareStreamDeferred,
-    getAutoReleaseMinutes: () => this.autoReleaseMinutes,
-    hasEngine: () => this.engine !== null,
-    isHardwareStreamHealthy: () => this.engine?.capture.isHardwareStreamHealthy() ?? false,
-    recoverHardwareStreamIfInterrupted: () =>
-      this.engine
-        ? this.engine.capture.recoverHardwareStreamIfInterrupted()
-        : Promise.resolve(false),
-    onAutoIdleDisconnect: () => this.disconnectHardware('auto-idle'),
-    onRecoverySucceeded: () => {
-      this.audioStatusError = '';
-      this.notify();
-    },
-    onRecoveryFailed: () => {
-      this.isPaused = true;
-      this.hardwareStreamDeferred = true;
-      this.hardwareDisconnectReason = 'launch';
-      this.engine?.capture.setPaused(true);
-      this.syncWakeLock();
-      this.notify();
-    },
-  });
+  public readonly routing: HardwareRoutingController;
+  public readonly slots: SlotSessionController;
+  public readonly calibration: CalibrationSessionController;
+  public readonly generator: GeneratorSessionController;
+  public readonly spl: SplSessionController;
+  public readonly mixerAudio: MixerWatchAudioController;
 
   constructor(
     public readonly workspace: WorkspaceLayoutController,
     public readonly sourceStore: SourceStore,
     public readonly mixerWatch: MixerWatchController,
-  ) {}
+  ) {
+    const subscribe = (listener: () => void) => this.subscribe(listener);
+    const notify = () => this.notify();
+    const getEngine = () => this.engine;
+    const persistState = (urlMode: 'push' | 'replace' | 'none') => this.persistState(urlMode);
+
+    this.generator = new GeneratorSessionController({
+      subscribe,
+      notify,
+      getEngine,
+      getAvailableOutputChannels: () => this.routing.availableOutputChannels,
+      persistState,
+    });
+
+    this.routing = new HardwareRoutingController({
+      subscribe,
+      notify,
+      getEngine,
+      getWorkspace: () => this.workspace,
+      getMixerWatch: () => this.mixerWatch,
+      persistState,
+      syncWakeLock: () => this.syncWakeLock(),
+      isGeneratorEnabled: () => this.generator.genConfig.enabled,
+      disableGenerator: () => this.generator.updateGenerator({ enabled: false }),
+    });
+
+    this.slots = new SlotSessionController({
+      subscribe,
+      notify,
+      getEngine,
+      getSourceStore: () => this.sourceStore,
+      getWorkspace: () => this.workspace,
+      getAvailableChannels: () => this.routing.availableChannels,
+      getGlobalReferenceChannel: () => this.routing.globalReferenceChannel,
+      isHardwareDisconnected: () => this.routing.isHardwareDisconnected,
+      persistState,
+    });
+
+    this.calibration = new CalibrationSessionController({
+      subscribe,
+      notify,
+      getSlotsService: () => this.engine?.slots ?? null,
+      persistState,
+    });
+
+    this.spl = new SplSessionController({
+      subscribe,
+      notify,
+      getEngine,
+      isHardwareDisconnected: () => this.routing.isHardwareDisconnected,
+      persistState,
+    });
+
+    this.mixerAudio = new MixerWatchAudioController({
+      subscribe,
+      notify,
+      getEngine,
+      getWorkspace: () => this.workspace,
+      getMixerWatch: () => this.mixerWatch,
+      getAudioDevices: () => this.routing.audioDevices,
+      getSelectedDeviceId: () => this.routing.selectedDeviceId,
+      getSelectedDeviceLabel: () => this.routing.selectedDeviceLabel,
+      getGlobalReferenceChannel: () => this.routing.globalReferenceChannel,
+      persistState,
+    });
+  }
+
+  public get calibrationMgr() {
+    return this.calibration.calibrationMgr;
+  }
+  public get audioDevices(): readonly AudioDeviceOption[] {
+    return this.routing.audioDevices;
+  }
+  public get selectedDeviceId(): string {
+    return this.routing.selectedDeviceId;
+  }
+  public set selectedDeviceId(value: string) {
+    this.routing.selectedDeviceId = value;
+  }
+  public get selectedDeviceLabel(): string {
+    return this.routing.selectedDeviceLabel;
+  }
+  public set selectedDeviceLabel(value: string) {
+    this.routing.selectedDeviceLabel = value;
+  }
+  public get availableChannels(): number {
+    return this.routing.availableChannels;
+  }
+  public get availableOutputChannels(): number {
+    return this.routing.availableOutputChannels;
+  }
+  public get globalReferenceChannel(): number {
+    return this.routing.globalReferenceChannel;
+  }
+  public get generatorOutputChannel(): number {
+    return this.generator.generatorOutputChannel;
+  }
+  public get autoReleaseMinutes(): number {
+    return this.routing.autoReleaseMinutes;
+  }
+  public get genConfig(): SignalGeneratorConfig {
+    return this.generator.genConfig;
+  }
+  public set genConfig(value: SignalGeneratorConfig) {
+    this.generator.genConfig = value;
+  }
+  public get isPaused(): boolean {
+    return this.routing.isPaused;
+  }
+  public get hardwareStreamDeferred(): boolean {
+    return this.routing.hardwareStreamDeferred;
+  }
+  public get hardwareDisconnectReason(): 'launch' | 'manual' | 'auto-idle' {
+    return this.routing.hardwareDisconnectReason;
+  }
+  public get audioStatusError(): string {
+    return this.routing.audioStatusError;
+  }
+  public get wakeLockActive(): boolean {
+    return this.spl.wakeLockActive;
+  }
+  public get mixerChannelLevelsDbFs(): Readonly<Record<number, number>> {
+    return this.mixerAudio.mixerChannelLevelsDbFs;
+  }
+  public get isHardwareDisconnected(): boolean {
+    return this.routing.isHardwareDisconnected;
+  }
+  public get mixerWatchAvailableChannels(): number {
+    return this.mixerAudio.mixerWatchAvailableChannels;
+  }
+  public get mixerWatchSampleRate(): number {
+    return this.mixerAudio.mixerWatchSampleRate;
+  }
+  public get mixerWatchStatusNotice(): string {
+    return this.mixerAudio.mixerWatchStatusNotice;
+  }
 
   public subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -108,48 +216,23 @@ export class AudioSessionController {
     }
   }
 
-  public get isHardwareDisconnected(): boolean {
-    return (
-      this.workspace.audioInputMode === 'hardware' &&
-      (this.hardwareStreamDeferred || !(this.engine?.capture.hasActiveHardwareCapture() ?? false))
-    );
-  }
-
-  public get mixerWatchAvailableChannels(): number {
-    return this.engine?.capture.getMixerWatchAvailableChannels() ?? 16;
-  }
-
-  public get mixerWatchSampleRate(): number {
-    return this.engine?.capture.getMixerWatchSampleRate() ?? 48000;
-  }
-
-  public get mixerWatchStatusNotice(): string {
-    return this.engine?.capture.getMixerWatchStatusNotice() ?? '';
-  }
-
   public getLiveSlots(): readonly LiveMeasurementSlotConfig[] {
-    return this.engine?.slots.getLiveSlots() ?? [];
+    return this.slots.getLiveSlots();
   }
 
   public getLiveSlot(slotId?: string): LiveMeasurementSlotConfig | null {
-    return this.engine ? this.engine.slots.getLiveSlot(slotId) : null;
+    return this.slots.getLiveSlot(slotId);
   }
 
-  public getSavedCalibrations() {
-    return this.calibrationMgr.getAll();
+  public getSavedCalibrations(): readonly StoredCalibrationFile[] {
+    return this.calibration.getSavedCalibrations();
   }
 
   public connect(
     session: WorkspaceSessionSnapshot,
     initialSimulatorPreset: LiveMeasurementSlotConfig['simulatorPreset'],
   ): void {
-    this.selectedDeviceId = session.hardwareRouting.selectedDeviceId;
-    this.selectedDeviceLabel = session.hardwareRouting.selectedDeviceLabel;
-    this.globalReferenceChannel = session.hardwareRouting.globalReferenceChannel;
-    this.generatorOutputChannel = session.hardwareRouting.generatorOutputChannel;
-    this.autoReleaseMinutes =
-      session.hardwareRouting.autoReleaseMinutes ?? DEFAULT_AUTO_RELEASE_MINUTES;
-
+    this.routing.initFromSession(session);
     const hydratedSlots = session.liveSlots.map((slot, idx) =>
       idx === 0 && this.workspace.audioInputMode === 'simulator'
         ? { ...slot, simulatorPreset: initialSimulatorPreset }
@@ -157,61 +240,46 @@ export class AudioSessionController {
     );
 
     this.engine = new AudioEngine();
-    this.engine.slots.setGlobalReferenceChannel(this.globalReferenceChannel);
+    this.engine.slots.setGlobalReferenceChannel(this.routing.globalReferenceChannel);
     this.engine.slots.setLiveSlots(hydratedSlots);
     void this.engine.capture.setMixerWatchConfig(this.mixerWatch.config);
 
-    const safeGenConfig =
-      this.workspace.workspaceMode === 'show' && this.workspace.audioInputMode === 'hardware'
-        ? { ...session.genConfig, enabled: false }
-        : session.genConfig;
-    this.engine.capture.updateGeneratorConfig(safeGenConfig);
-    this.engine.capture.setGeneratorOutputChannel(this.generatorOutputChannel);
-    this.genConfig = { ...this.engine.capture.getGeneratorConfig() };
-
+    this.generator.initFromSession(
+      session,
+      this.engine,
+      this.workspace.workspaceMode,
+      this.workspace.audioInputMode,
+    );
     if (this.workspace.audioInputMode === 'hardware') {
-      this.isPaused = true;
-      this.hardwareStreamDeferred = true;
-      this.hardwareDisconnectReason = 'launch';
-      this.engine.capture.setPaused(true);
+      this.routing.markLaunchHardwareDeferred();
     }
-
-    void this.engine.capture.listInputDevices().then((devices) => {
-      if (devices.length > 0) {
-        this.audioDevices = devices;
-        this.notify();
-      }
-    });
+    this.routing.refreshInputDeviceList();
 
     this.engine.worker.onLiveFrames((frames, mixerTelemetry) => {
-      this.mixerChannelLevelsDbFs = mixerTelemetry?.channelLevelsDbFs ?? {};
+      this.mixerAudio.mixerChannelLevelsDbFs = mixerTelemetry?.channelLevelsDbFs ?? {};
       this.sourceStore.live.setFrames(frames, mixerTelemetry?.mixerOnlyFeedbackTracks, {
         trustFrameVisibility: true,
       });
     });
-
     this.engine.worker.onMeasurementConfigChange(() => {
       this.persistState('none');
       this.notify();
     });
-
     this.engine.worker.onSplHistoryCheckpoints((checkpoints) => {
       void saveSplShowCheckpointsToDb(checkpoints);
     });
-
     this.engine.worker.onSplCsvExported((csvText: string) => {
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      downloadTextFile(csvText, `websoundmeter-spl-log-${stamp}.csv`, 'text/csv;charset=utf-8');
+      this.spl.handleCsvExported(csvText);
     });
 
     void this.hydratePersistentStores();
     this.syncWakeLock();
-    this.hardwareRecovery.attach();
+    this.routing.attachRecovery();
   }
 
   public disconnect(): void {
-    this.hardwareRecovery.detach();
-    this.wakeLock.dispose();
+    this.routing.detachRecovery();
+    this.spl.dispose();
     this.engine?.dispose();
     this.engine = null;
   }
@@ -219,7 +287,7 @@ export class AudioSessionController {
   private async hydratePersistentStores(): Promise<void> {
     const [, , splCheckpoints] = await Promise.all([
       this.sourceStore.loadFromPersistence(),
-      this.calibrationMgr.hydrateAndSyncEngine(this.engine?.slots ?? null),
+      this.calibration.hydrateAndSyncEngine(this.engine?.slots ?? null),
       loadAllSplShowCheckpointsFromDb(),
     ]);
     if (this.engine && splCheckpoints.length > 0) {
@@ -238,14 +306,10 @@ export class AudioSessionController {
       simulatorPreset: activeSlot?.simulatorPreset ?? 'pa-room-modes',
       selectedSourceId: this.sourceStore.selection.selectedId,
       liveSlots: currentSlots,
-      genConfig: this.genConfig,
-      hardwareRouting: {
-        selectedDeviceId: this.selectedDeviceId,
-        selectedDeviceLabel: this.selectedDeviceLabel,
-        globalReferenceChannel: this.globalReferenceChannel,
-        generatorOutputChannel: this.generatorOutputChannel,
-        autoReleaseMinutes: this.autoReleaseMinutes,
-      },
+      genConfig: this.generator.genConfig,
+      hardwareRouting: this.routing.toHardwareRoutingSnapshot(
+        this.generator.generatorOutputChannel,
+      ),
       mixerWatch: this.mixerWatch.config,
     });
   }
@@ -256,209 +320,60 @@ export class AudioSessionController {
   }
 
   public syncWakeLock(): void {
-    void this.wakeLock.setDesired(this.workspace.workspaceMode === 'show' && !this.isPaused);
+    this.spl.syncWakeLock(this.workspace.workspaceMode, this.routing.isPaused);
   }
 
   public enforceShowHardwareGeneratorInterlock(): void {
-    if (
-      this.workspace.workspaceMode === 'show' &&
-      this.workspace.audioInputMode === 'hardware' &&
-      this.genConfig.enabled
-    ) {
-      this.updateGenerator({ enabled: false });
-    }
+    this.generator.enforceShowHardwareGeneratorInterlock(
+      this.workspace.workspaceMode,
+      this.workspace.audioInputMode,
+    );
   }
 
   public getEffectiveMixerDeviceIdentity(): MixerDeviceIdentity {
-    if (this.workspace.audioInputMode !== 'hardware') {
-      return { deviceId: '', deviceLabel: '' };
-    }
-    if (
-      this.mixerWatch.config.deviceMode === 'separate-device' &&
-      this.mixerWatch.config.separateDeviceId
-    ) {
-      return {
-        deviceId: this.mixerWatch.config.separateDeviceId,
-        deviceLabel: this.mixerWatch.config.separateDeviceLabel,
-      };
-    }
-    return {
-      deviceId: this.selectedDeviceId,
-      deviceLabel: this.selectedDeviceLabel,
-    };
+    return this.mixerAudio.getEffectiveMixerDeviceIdentity();
   }
 
   public syncMixerWatchToEngine(nextConfig = this.mixerWatch.config): void {
-    if (!this.engine) {
-      this.persistState('none');
-      return;
-    }
-    void this.engine.capture.setMixerWatchConfig(nextConfig).then(() => {
-      if (this.engine) {
-        this.mixerWatch.syncFromEngine(this.engine.capture.getMixerWatchConfig());
-      }
-      this.persistState('none');
-      this.notify();
-    });
+    this.mixerAudio.syncMixerWatchToEngine(nextConfig);
   }
 
-  public readonly selectInputSource = async (
-    mode: InputSourceMode,
-    deviceId: string,
-  ): Promise<void> => {
-    if (!this.engine) return;
-    const modeChanged = this.workspace.audioInputMode !== mode;
-    this.workspace.audioInputMode = mode;
-    this.audioStatusError = '';
-    if (mode === 'hardware') {
-      if ((modeChanged || this.workspace.workspaceMode === 'show') && this.genConfig.enabled) {
-        this.updateGenerator({ enabled: false });
-      }
-      this.selectedDeviceId = deviceId;
-      const dev = this.audioDevices.find((d) => d.deviceId === deviceId);
-      this.selectedDeviceLabel = dev ? dev.label : '';
-    }
-    this.hardwareRecovery.clearPauseAutoReleaseTimer();
-    this.hardwareStreamDeferred = false;
-    if (this.isPaused) {
-      this.isPaused = false;
-      this.engine.capture.setPaused(false);
-      this.syncWakeLock();
-    }
-    try {
-      await this.engine.capture.setInputMode(mode, this.selectedDeviceId);
-      if (mode === 'hardware') {
-        this.audioDevices = await this.engine.capture.listInputDevices();
-        this.availableChannels = this.engine.capture.getAvailableChannels();
-        this.availableOutputChannels = this.engine.capture.getAvailableOutputChannels();
-        const activeDev = this.audioDevices.find((d) => d.deviceId === this.selectedDeviceId);
-        if (activeDev) {
-          this.selectedDeviceLabel = activeDev.label;
-        }
-        if (this.mixerWatch.config.deviceMode === 'follow-main') {
-          this.mixerWatch.maybeRecallProfileForDevice(
-            this.selectedDeviceId,
-            this.selectedDeviceLabel,
-          );
-        }
-      }
-    } catch (err) {
-      this.workspace.audioInputMode = this.engine.capture.getInputMode();
-      const reason =
-        err instanceof Error && err.message
-          ? err.message
-          : 'Microphone permission denied or unavailable.';
-      this.audioStatusError = `Could not open audio input (${reason})`;
-    }
-    this.persistState(modeChanged ? 'push' : 'none');
-    this.workspace.notify();
-    this.notify();
-  };
+  public readonly selectInputSource = (mode: InputSourceMode, deviceId: string): Promise<void> =>
+    this.routing.selectInputSource(mode, deviceId);
 
-  public readonly disconnectHardware = (reason: 'manual' | 'auto-idle' = 'manual'): void => {
-    if (this.workspace.audioInputMode !== 'hardware' || !this.engine) return;
-    this.hardwareRecovery.clearPauseAutoReleaseTimer();
-    this.engine.capture.disconnectHardwareStreams();
-    this.isPaused = true;
-    this.hardwareStreamDeferred = true;
-    this.hardwareDisconnectReason = reason;
-    this.audioStatusError = '';
-    this.syncWakeLock();
-    this.notify();
-  };
+  public readonly disconnectHardware = (reason: 'manual' | 'auto-idle' = 'manual'): void =>
+    this.routing.disconnectHardware(reason);
 
-  public readonly togglePause = async (): Promise<void> => {
-    const nextPaused = !this.isPaused;
-    this.isPaused = nextPaused;
-    this.engine?.capture.setPaused(this.isPaused);
-    this.syncWakeLock();
-
-    if (nextPaused) {
-      this.hardwareRecovery.schedulePauseAutoReleaseTimer();
-      this.notify();
-      return;
-    }
-
-    this.hardwareRecovery.clearPauseAutoReleaseTimer();
-    if (this.workspace.audioInputMode === 'hardware' && this.engine) {
-      this.audioStatusError = '';
-      if (this.hardwareStreamDeferred || !this.engine.capture.isHardwareStreamHealthy()) {
-        try {
-          await this.engine.capture.setInputMode('hardware', this.selectedDeviceId);
-          this.hardwareStreamDeferred = false;
-          this.audioDevices = await this.engine.capture.listInputDevices();
-          this.availableChannels = this.engine.capture.getAvailableChannels();
-          this.availableOutputChannels = this.engine.capture.getAvailableOutputChannels();
-        } catch (err) {
-          this.workspace.audioInputMode = this.engine.capture.getInputMode();
-          const reason =
-            err instanceof Error && err.message
-              ? err.message
-              : 'Microphone permission denied or unavailable.';
-          this.audioStatusError = `Could not open microphone (${reason})`;
-          this.persistState('replace');
-          this.workspace.notify();
-        }
-      }
-    }
-    this.notify();
-  };
+  public readonly togglePause = (): Promise<void> => this.routing.togglePause();
 
   public setAutoReleaseMinutes(minutes: number): void {
-    this.autoReleaseMinutes = minutes;
-    this.hardwareRecovery.schedulePauseAutoReleaseTimer();
-    this.persistState('none');
-    this.notify();
+    this.routing.setAutoReleaseMinutes(minutes);
   }
 
   public setGlobalReferenceChannel(refCh: number): void {
-    this.globalReferenceChannel = refCh;
-    this.engine?.slots.setGlobalReferenceChannel(refCh);
-    this.persistState('none');
-    this.notify();
+    this.routing.setGlobalReferenceChannel(refCh);
   }
 
   public setGeneratorOutputChannel(outCh: number): void {
-    this.generatorOutputChannel = outCh;
-    this.engine?.capture.setGeneratorOutputChannel(outCh);
-    this.persistState('none');
-    this.notify();
+    this.generator.setGeneratorOutputChannel(outCh);
   }
 
   public updateGenerator(partial: Partial<SignalGeneratorConfig>): void {
-    if (!this.engine) return;
-    this.engine.capture.updateGeneratorConfig(partial);
-    this.genConfig = { ...this.engine.capture.getGeneratorConfig() };
-    this.persistState('none');
-    this.notify();
+    this.generator.updateGenerator(partial);
   }
 
   public dismissAudioError(): void {
-    this.audioStatusError = '';
-    this.notify();
+    this.routing.dismissAudioError();
   }
 
-  public readonly addLiveSlot = (): void => {
-    if (!this.engine) return;
-    const created = this.engine.slots.addLiveSlot();
-    this.sourceStore.selection.select(created.id);
-    this.persistState('replace');
-    this.notify();
-  };
-
-  public readonly removeLiveSlot = (slotId: string): void => {
-    if (!this.engine || this.engine.slots.getLiveSlots().length <= 1) return;
-    this.engine.slots.removeLiveSlot(slotId);
-    this.sourceStore.removeLiveSource(slotId);
-    this.persistState('replace');
-    this.notify();
-  };
+  public readonly addLiveSlot = (): void => this.slots.addLiveSlot();
+  public readonly removeLiveSlot = (slotId: string): void => this.slots.removeLiveSlot(slotId);
 
   public setSimulatorPreset(
     presetId: LiveMeasurementSlotConfig['simulatorPreset'],
     slotId?: string,
   ): void {
-    this.engine?.slots.setSimulatorPreset(presetId, slotId);
+    this.slots.setSimulatorPreset(presetId, slotId);
   }
 
   public updateLiveSlotMeta(
@@ -470,75 +385,49 @@ export class AudioSessionController {
       >
     >,
   ): void {
-    this.engine?.slots.updateLiveSlot(slotId, partial);
-    this.persistState(partial.simulatorPreset !== undefined ? 'push' : 'none');
-    this.notify();
+    this.slots.updateLiveSlotMeta(slotId, partial);
   }
 
   public toggleSourceVisibility(id: string, visible: boolean): void {
-    if (isLiveSourceId(id)) {
-      this.engine?.slots.updateLiveSlot(id, { visible });
-      this.persistState('none');
-      this.notify();
-      return;
-    }
-    this.sourceStore.toggleVisibility(id, visible);
-    this.persistState('none');
+    this.slots.toggleSourceVisibility(id, visible);
   }
 
   public updateMeasurementConfig(
     partial: Partial<MeasurementPipelineConfig>,
     slotId: string,
   ): void {
-    this.engine?.slots.updateMeasurementConfig(partial, slotId);
-    this.persistState('none');
-    this.notify();
+    this.slots.updateMeasurementConfig(partial, slotId);
   }
 
   public findAndApplyDelay(slotId?: string): void {
-    const targetId = slotId ?? this.sourceStore.selection.activeLiveId;
-    this.engine?.slots.findAndApplyDelay(targetId);
+    this.slots.findAndApplyDelay(slotId);
   }
 
   public resetAveraging(slotId?: string, includeSplInTuning = false): void {
-    const targetId = slotId ?? this.sourceStore.selection.activeLiveId;
-    this.engine?.slots.resetAveraging(targetId);
-    if (includeSplInTuning && this.workspace.workspaceMode !== 'show') {
-      this.engine?.worker.resetSplHistory(targetId);
-    }
+    this.slots.resetAveraging(slotId, includeSplInTuning);
   }
 
   public resetShowLog(): void {
-    this.engine?.worker.resetSplHistory();
-    void clearSplShowCheckpointsFromDb();
+    this.spl.resetShowLog();
   }
 
   public exportSplCsv(): void {
-    this.engine?.worker.exportSplCsv();
+    this.spl.exportSplCsv();
   }
 
   public setSplHistoryWindow(windowSec: SplHistoryWindowSec): void {
-    this.engine?.worker.setSplHistoryWindow(windowSec);
+    this.spl.setSplHistoryWindow(windowSec);
   }
 
   public selectCalibration(slotId: string, calId: string | null): void {
-    this.calibrationMgr.selectForSlot(slotId, calId, this.engine?.slots ?? null);
-    this.persistState('none');
-    this.notify();
+    this.calibration.selectCalibration(slotId, calId);
   }
 
   public deleteCalibration(slotId: string, calId: string): void {
-    this.calibrationMgr.deleteCalibration(calId, this.engine?.slots ?? null);
-    this.persistState('none');
-    this.notify();
+    this.calibration.deleteCalibration(slotId, calId);
   }
 
   public uploadCalibrationFile(slotId: string, file: File): void {
-    void this.calibrationMgr
-      .uploadFileForSlot(slotId, file, this.engine?.slots ?? null)
-      .then(() => {
-        this.persistState('none');
-        this.notify();
-      });
+    this.calibration.uploadCalibrationFile(slotId, file);
   }
 }

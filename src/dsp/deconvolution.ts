@@ -8,20 +8,9 @@
 
 import type { WindowFunctionType } from 'stagebus/dsp';
 import { Radix2FFT } from 'stagebus/dsp';
+import type { DelayEstimate } from '../domain/sources/source-data.js';
 
-/** Estimated propagation delay, peak amplitude, and polarity from impulse deconvolution. */
-export interface DelayEstimate {
-  /** Signed integer delay in samples (positive = Measurement arrives after Reference) */
-  readonly delaySamples: number;
-  /** Sub-sample interpolated delay in samples */
-  readonly subsampleDelaySamples: number;
-  /** Delay in milliseconds */
-  readonly delayMs: number;
-  /** Peak impulse magnitude (0..1+) */
-  readonly peakAmplitude: number;
-  /** Detected polarity (+1 for normal, -1 for inverted polarity) */
-  readonly polarity: 1 | -1;
-}
+export type { DelayEstimate };
 
 /** Computes regularized frequency-domain impulse/step responses and auto delay estimates. */
 export class DeconvolutionAnalyzer {

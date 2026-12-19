@@ -7,16 +7,47 @@
 
 import {
   DEFAULT_MEASUREMENT_CONFIG,
+  type MeasurementPipelineConfig,
   REFERENCE_CHANNEL_GLOBAL,
-} from '../../dsp/analyzer-pipeline.js';
-import type { LiveMeasurementSlotConfig } from '../../dsp/dsp-worker-protocol.js';
-import type { SimulatorPresetId } from '../../dsp/synthetic-rig.js';
+} from '../measurement/measurement-config.js';
+import type { SimulatorPresetId } from '../workspace/types.js';
 import {
   DEFAULT_SOURCE_PALETTE,
   type SourceData,
   createEmptyFrequencyDomainData,
   createEmptyTimeDomainData,
 } from './source-data.js';
+
+/** Per-slot routing, simulator preset, and pipeline configuration synced to the DSP worker. */
+export interface LiveMeasurementSlotConfig {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string;
+  readonly visible: boolean;
+  readonly simulatorPreset: SimulatorPresetId;
+  readonly measurementChannel: number;
+  /** -2 = Follow Global Ref, -1 = Internal Generator Loopback, >=0 = Physical In Ch */
+  readonly referenceChannel: number;
+  readonly config: MeasurementPipelineConfig;
+  readonly activeCalibrationId: string | null;
+}
+
+/** Persisted microphone calibration curve record stored in IndexedDB. */
+export interface StoredCalibrationFile {
+  readonly id: string;
+  readonly name: string;
+  readonly text: string;
+  readonly pointCount: number;
+  readonly createdAt: string;
+}
+
+/** Category of change emitted by `SourceStore` to subscribers. */
+export type SourceChangeKind = 'live' | 'authored' | 'selection';
+
+/** Returns `true` when `id` identifies a live measurement slot source. */
+export function isLiveSourceId(id: string): boolean {
+  return id.startsWith('live-');
+}
 
 const SIMULATOR_PRESET_CYCLE: readonly SimulatorPresetId[] = [
   'pa-room-modes',

@@ -162,5 +162,10 @@ export function dispatchWorkerInboundMessage(
     case 'pause':
       target.setPaused(msg.paused);
       break;
+
+    default: {
+      const exhaustive: never = msg;
+      throw new Error(`Unhandled worker inbound message: ${JSON.stringify(exhaustive)}`);
+    }
   }
 }

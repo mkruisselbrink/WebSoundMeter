@@ -11,10 +11,12 @@
  *  - Magnitude-Squared Coherence: gamma^2(f) = |<G_rm(f)>|^2 / (<G_rr(f)> * <G_mm(f)>)
  */
 
-/** Spectral averaging strategy (`'off'`, `'fifo'`, or exponential `'lpf'`). */
-export type AveragingType = 'off' | 'fifo' | 'lpf';
-/** Dual-channel transfer function estimator formula (`'h1'` cross-spectral or `'ratio'`). */
-export type TransferEstimatorType = 'h1' | 'ratio';
+import type {
+  AveragingType,
+  TransferEstimatorType,
+} from '../domain/measurement/measurement-config.js';
+
+export type { AveragingType, TransferEstimatorType };
 
 /** Configuration parameters for `TransferFunctionAnalyzer`. */
 export interface TransferFunctionConfig {

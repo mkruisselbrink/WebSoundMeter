@@ -5,8 +5,25 @@
  * Pure domain types and defaults for workspace layout, modes, plot types, and URL state.
  */
 
-import type { SimulatorPresetId } from '../../dsp/synthetic-rig.js';
-import type { MeterIntegrationTime, WeightingCurve } from '../../dsp/weighting-meters.js';
+import type { MeterIntegrationTime, WeightingCurve } from '../spl/metering-types.js';
+
+/** Identifier of a built-in synthetic acoustic rig preset. */
+export type SimulatorPresetId =
+  | 'flat-delayed'
+  | 'pa-room-modes'
+  | 'sub-top-misaligned'
+  | 'comb-filtering'
+  | 'noisy-crowd'
+  | 'feedback-ring-demo';
+
+/** Enumerated hardware audio input device descriptor. */
+export interface AudioDeviceOption {
+  readonly deviceId: string;
+  readonly label: string;
+}
+
+/** Default idle duration in minutes before releasing paused OS microphone capture. */
+export const DEFAULT_AUTO_RELEASE_MINUTES = 5;
 
 /** Named stacked-chart layout preset identifiers across Tuning and Show modes. */
 export type LayoutPreset =

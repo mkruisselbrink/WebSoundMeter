@@ -364,4 +364,59 @@ describe('SourceStore', () => {
     expect(savedEq.get(eq.id)?.bands[1].frequency).toBe(originalFreq);
     expect(savedEq.get(eq.id)?.bands[1].gainDb).toBe(originalGainDb);
   });
+
+  it('exposes focused StoredTraceStore, VirtualEqStore, and UnionSourceStore slices and emits typed change kinds', () => {
+    const { adapter } = createMemoryPersistence();
+    const store = new SourceStore(adapter);
+    const kinds: string[] = [];
+    store.subscribe((kind) => kinds.push(kind));
+
+    store.live.setFrame(createMockLiveFrame());
+    expect(kinds).toEqual(['live']);
+
+    kinds.length = 0;
+    const frd = '100 0.0 0.0\n1000 3.0 0.0\n10000 -2.0 0.0\n';
+    const imported = store.authored.storedTraces.importFrd(frd, 'prediction.frd');
+    expect(imported.name).toBe('prediction');
+    expect(store.authored.storedTraces.all).toHaveLength(1);
+    expect(store.selection.selectedId).toBe(imported.id);
+    expect(kinds).toEqual(['authored']);
+
+    store.authored.storedTraces.update(imported.id, { gainOffsetDb: 1.5 });
+    expect(store.authored.storedTraces.all[0].gainOffsetDb).toBe(1.5);
+
+    const eq = store.authored.virtualEqs.add();
+    expect(store.authored.virtualEqs.all).toHaveLength(1);
+    store.authored.virtualEqs.rename(eq.id, 'Main PA EQ');
+    store.authored.virtualEqs.setTarget(eq.id, imported.id);
+    store.authored.virtualEqs.updateDsp(eq.id, { muted: true });
+    store.authored.virtualEqs.updateBand(eq.id, 0, { frequency: 120, gainDb: -3 });
+    expect(store.authored.virtualEqs.all[0].name).toBe('Main PA EQ');
+    expect(store.authored.virtualEqs.all[0].targetSourceId).toBe(imported.id);
+    expect(store.authored.virtualEqs.all[0].bands[0].frequency).toBe(120);
+
+    const union = store.authored.unions.add();
+    expect(store.authored.unions.all).toHaveLength(1);
+    store.authored.unions.update(union.id, { name: 'Diff Check', operation: 'diff-db' });
+    expect(store.authored.unions.all[0].operation).toBe('diff-db');
+
+    kinds.length = 0;
+    store.selection.select('live-measurement');
+    expect(kinds).toEqual(['selection']);
+
+    // Deleting slices falls back selection cleanly
+    store.selection.select(union.id);
+    store.authored.unions.delete(union.id);
+    expect(store.authored.unions.all).toHaveLength(0);
+    expect(store.selection.selectedId).toBe('live-measurement');
+
+    store.selection.select(eq.id);
+    store.authored.virtualEqs.delete(eq.id);
+    expect(store.authored.virtualEqs.all).toHaveLength(0);
+
+    store.selection.select(imported.id);
+    store.authored.storedTraces.delete(imported.id);
+    expect(store.authored.storedTraces.all).toHaveLength(0);
+    expect(store.selection.selectedId).toBe('live-measurement');
+  });
 });

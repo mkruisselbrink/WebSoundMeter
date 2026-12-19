@@ -6,13 +6,11 @@
  */
 
 import type { EqualizerSourceConfig } from '../domain/sources/eq-source.js';
+import { isLiveSourceId } from '../domain/sources/live-slot.js';
 import type { SourceData } from '../domain/sources/source-data.js';
 import type { UnionSourceConfig } from '../domain/sources/union-source.js';
 
-/** Returns `true` when `id` identifies a live measurement slot source. */
-export function isLiveSourceId(id: string): boolean {
-  return id.startsWith('live-');
-}
+export { isLiveSourceId };
 
 /** Dependencies required by `SourceSelectionService`. */
 export interface SourceSelectionDeps {

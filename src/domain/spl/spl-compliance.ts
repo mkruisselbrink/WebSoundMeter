@@ -6,15 +6,12 @@
  */
 
 import type { WorkspaceMode } from '../workspace/types.js';
-import {
-  DEFAULT_SPL_ALERT_THRESHOLDS,
-  type SplAlertThresholds,
-} from '../../dsp/spl-history-types.js';
 import type {
   BroadbandLevelsSnapshot,
   MeterIntegrationTime,
   WeightingCurve,
-} from '../../dsp/weighting-meters.js';
+} from './metering-types.js';
+import { DEFAULT_SPL_ALERT_THRESHOLDS, type SplAlertThresholds } from './spl-history-types.js';
 
 /** Minimal live source shape needed for Show Mode worst-case SPL compliance evaluation. */
 export interface LiveSplCandidate {

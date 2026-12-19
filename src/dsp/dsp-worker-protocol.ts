@@ -7,6 +7,7 @@
 
 import type { RingBufferStorage } from './ring-buffer.js';
 import type { MixerWatchSessionConfig } from '../domain/mixer-watch/model.js';
+import type { LiveMeasurementSlotConfig } from '../domain/sources/live-slot.js';
 import type { SourceData } from '../domain/sources/source-data.js';
 import type { InputSourceMode } from '../domain/workspace/types.js';
 import type { MeasurementPipelineConfig } from './analyzer-pipeline.js';
@@ -16,21 +17,7 @@ import type { SignalGeneratorConfig } from './signal-generator.js';
 import type { SplHistoryCheckpoint, SplHistoryWindowSec } from './spl-history-types.js';
 import type { SimulatorPresetId, SimulatorRigConfig } from './synthetic-rig.js';
 
-export type { InputSourceMode };
-
-/** Per-slot routing, simulator preset, and pipeline configuration synced to the DSP worker. */
-export interface LiveMeasurementSlotConfig {
-  readonly id: string;
-  readonly name: string;
-  readonly color: string;
-  readonly visible: boolean;
-  readonly simulatorPreset: SimulatorPresetId;
-  readonly measurementChannel: number;
-  /** -2 = Follow Global Ref, -1 = Internal Generator Loopback, >=0 = Physical In Ch */
-  readonly referenceChannel: number;
-  readonly config: MeasurementPipelineConfig;
-  readonly activeCalibrationId: string | null;
-}
+export type { InputSourceMode, LiveMeasurementSlotConfig };
 
 /** Discriminated union of control and audio messages accepted by the DSP worker. */
 export type WorkerInboundMessage =

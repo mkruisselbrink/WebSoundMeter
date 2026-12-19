@@ -7,6 +7,7 @@
  */
 
 import { DerivedSourceEvaluator } from '../domain/sources/derived-source-evaluator.js';
+import type { SourceChangeKind } from '../domain/sources/live-slot.js';
 import type { SourceData } from '../domain/sources/source-data.js';
 import { buildCapturedStoredSource } from './authored-source-factories.js';
 import { AuthoredSourceStore } from './authored-source-store.js';
@@ -18,10 +19,8 @@ import {
 } from './source-store-persistence.js';
 
 export type { SourcePersistenceAdapter } from './source-store-persistence.js';
-export { isLiveSourceId };
+export { isLiveSourceId, type SourceChangeKind };
 
-/** Category of change emitted by `SourceStore` to subscribers. */
-export type SourceChangeKind = 'live' | 'authored' | 'selection';
 /** Callback invoked when `SourceStore` state or selection changes. */
 export type SourceStoreListener = (kind: SourceChangeKind) => void;
 

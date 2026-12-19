@@ -219,3 +219,36 @@ export function collectEnabledMixerPhysicalChannels(
   }
   return chs;
 }
+
+/** Normalizes a hardware audio device label for stable affinity matching across USB IDs. */
+export function normalizeDeviceAffinityLabel(label: string): string {
+  return label
+    .trim()
+    .toLowerCase()
+    .replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, '')
+    .replace(/\s+/g, ' ');
+}
+
+/** Looks up a saved mixer patch profile matching a hardware `deviceId` or normalized label. */
+export function findAffinityProfileForDevice(
+  library: MixerPatchLibraryState,
+  deviceId: string,
+  deviceLabel: string,
+): MixerPatchProfile | null {
+  if (deviceId) {
+    const byId = library.deviceAffinity[`id:${deviceId}`];
+    if (byId) {
+      const found = library.profiles.find((p) => p.id === byId);
+      if (found) return found;
+    }
+  }
+  const normLabel = normalizeDeviceAffinityLabel(deviceLabel);
+  if (normLabel) {
+    const byLabel = library.deviceAffinity[`label:${normLabel}`];
+    if (byLabel) {
+      const found = library.profiles.find((p) => p.id === byLabel);
+      if (found) return found;
+    }
+  }
+  return null;
+}

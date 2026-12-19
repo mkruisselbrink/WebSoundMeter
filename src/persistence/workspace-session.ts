@@ -13,6 +13,7 @@ import {
   hydrateMixerWatchSessionConfig,
 } from '../domain/mixer-watch/model.js';
 import {
+  DEFAULT_AUTO_RELEASE_MINUTES,
   DEFAULT_URL_VIEW_STATE,
   type InputSourceMode,
   type LayoutPreset,
@@ -32,8 +33,7 @@ import type { MeterIntegrationTime, WeightingCurve } from '../dsp/weighting-mete
 /** `localStorage` key for persisting the active workspace configuration snapshot. */
 export const WORKSPACE_SESSION_STORAGE_KEY = 'web-sound-meter:workspace:v1';
 
-/** Default idle duration in minutes before releasing paused OS microphone capture. */
-export const DEFAULT_AUTO_RELEASE_MINUTES = 5;
+export { DEFAULT_AUTO_RELEASE_MINUTES };
 
 /** Persisted audio hardware device selection, reference channel, and auto-release settings. */
 export interface HardwareDeviceRoutingSnapshot {
