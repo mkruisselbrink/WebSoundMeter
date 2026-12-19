@@ -14,22 +14,22 @@
 
 ---
 
-## 2. Application Directory Structure (`apps/WebSoundMeter/`)
+## 2. Application Directory Structure (`WebSoundMeter/`)
 
 ```text
-apps/WebSoundMeter/
+WebSoundMeter/
 ├── index.html
 ├── src/                                       # Domain, state, persistence, audio, DSP, threads, charts, shared-ui, features & app shell
 │   ├── main.ts                                # Application bootstrap (`<web-sound-meter-app>` dynamic entry)
-│   ├── app/                                   # Root `<web-sound-meter-app>`, controllers, URL state, shortcuts & help
+│   ├── app/                                   # Root `<web-sound-meter-app>`, role-scoped audio/layout/mixer controllers, URL state, shortcuts & help
 │   ├── features/                              # Isolated vertical features (`topbar/`, `tuning/`, `show/`, `mixer-watch/`)
-│   ├── shared-ui/                             # Cross-feature UI primitives, `lazyElement()`, contracts & formatters
+│   ├── shared-ui/                             # Cross-feature UI primitives, controller contracts & formatters
 │   ├── charts/                                # `stagebus/charts` adapters + `<wsm-chart-panel>`, `<wsm-chart-header>`, `<wsm-chart-column>`
-│   ├── domain/                                # Pure domain models (`workspace/`, `mixer-watch/`, `spl/`, `sources/`)
-│   ├── state/                                 # `SourceStore`, `LiveTelemetryFeed` & authored mutation helpers
+│   ├── domain/                                # Pure domain models (`workspace/`, `mixer-watch/`, `spl/`, `sources/`, `feedback/`, `measurement/`)
+│   ├── state/                                 # `SourceStore`, `AuthoredSourceStore` (`StoredTraceStore`, `VirtualEqStore`, `UnionSourceStore`), `LiveTelemetryFeed`
 │   ├── persistence/                           # `workspace-session.ts`, `session-storage.ts`, `mixer-patch-storage.ts`, `calibration-manager.ts`
-│   ├── audio/                                 # `AudioEngine`, dual-device capture, `HardwareAudioRouter` & `MultiChannelRingBuffer`
-│   ├── dsp/                                   # Pure TypeScript DSP pipelines, SPL history & Feedback Watch detectors
+│   ├── audio/                                 # `AudioEngine`, dual-device capture & `HardwareAudioRouter`
+│   ├── dsp/                                   # Pure TypeScript DSP pipelines, `MultiChannelRingBuffer`, SPL history & Feedback Watch detectors
 │   └── threads/                               # Worker & AudioWorklet entries (`dsp.worker.ts`, `capture.worklet.ts`)
 └── tests/
     ├── integration/                           # analyzer-pipeline, demo-simulator-workflow & ring-buffer suites

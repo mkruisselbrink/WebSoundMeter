@@ -1,6 +1,6 @@
 # 05. Live Show Mode & SPL / Rolling Leq History Design
 
-> **Related Modules**: `src/dsp/weighting-meters.ts`, `src/dsp/spl-history.ts`, `src/dsp/spl-ring-buffers.ts`, `src/dsp/spl-compliance.ts`, `src/dsp/spl-csv-export.ts`, `src/dsp/analyzer-pipeline.ts`, `src/charts/chart-scene-adapter.ts`, `src/features/show/wsm-show-sidebar.ts`
+> **Related Modules**: `src/domain/spl/metering-types.ts`, `src/domain/spl/spl-history-types.ts`, `src/domain/spl/spl-compliance.ts`, `src/dsp/weighting-meters.ts`, `src/dsp/spl-history.ts`, `src/dsp/spl-ring-buffers.ts`, `src/dsp/spl-csv-export.ts`, `src/dsp/analyzer-pipeline.ts`, `src/charts/chart-scene-adapter.ts`, `src/features/show/wsm-show-sidebar.ts`
 
 ---
 
@@ -95,7 +95,7 @@ To provide both **high-resolution short-term strip charts** (`1 min` / `5 min` v
 
 ---
 
-## 3. Data Structures & Pipeline Lifecycle (`src/dsp/spl-history.ts` & `src/domain/sources/source-data.ts`)
+## 3. Data Structures & Pipeline Lifecycle (`src/domain/spl/` & `src/domain/sources/source-data.ts`)
 
 ```ts
 export type SplHistoryWindowSec = 60 | 300 | 900 | 3600 | 14400;
@@ -153,13 +153,13 @@ export interface SplHistoryData {
    - `SingleCurveMeter` exposes `consumeEpochEnergy(): { sumSq: number; sampleCount: number; maxPeakSq: number }` so `SplHistoryTracker` harvests exact linear squared energy every `250 ms` (`4 Hz`) without duplicating IEC 61672-1 biquad filtering.
    - `BroadbandLevelsSnapshot` includes `readonly rollingLeq?: RollingLeqSnapshot`.
 2. **Pipeline Execution Order (`src/dsp/analyzer-pipeline.ts`)**:
-   - Each `AnalyzerPipeline` instance owns one `BroadbandMeterBank`, one `SplHistoryTracker`, and one `FeedbackDetector` (see [`06-feedback-detection-design.md`](./06-feedback-detection-design.md)).
+   - Each `MeasurementPipeline` instance owns one `BroadbandMeterBank`, one `SplHistoryTracker`, and one `FeedbackDetector` (see [`06-feedback-detection-design.md`](./06-feedback-detection-design.md)).
    - On `pushSamples(samplesM, samplesR)` (sample-rate clock): `BroadbandMeterBank` filters samples and `SplHistoryTracker.advanceSamples(count)` commits a `250 ms` Tier A bucket every $0.25 F_s$ samples and a `1,000 ms` Tier B bucket every $1.0 F_s$ samples.
    - On `computeFrame()` (25 Hz worker tick): `TransferFunctionAnalyzer` updates FFT magnitudes, `FeedbackDetector.processFrame(...)` updates active feedback tracks, and `SplHistoryTracker` attaches `rollingLeq` to `broadbandLevels`.
-3. **Decoupled 4 Hz Worker → UI Transport (`src/threads/dsp.worker.ts`)**:
+3. **Decoupled 4 Hz Worker → UI Transport (`src/threads/dsp.worker.ts` & `src/dsp/dsp-worker-runtime.ts`)**:
    - While FFT `measurement-frames` are posted to the main thread at **25 Hz** (`40 ms`), `SplHistoryTracker` only produces new history points at **4 Hz** (`250 ms`).
    - To avoid structured-cloning `SplHistoryData` (`~48 KB` per slot) on every `40 ms` tick, the worker sets `data.splHistory` **only on frames where `epochSeq` advanced** (every `250 ms`, cutting structured-clone bandwidth by **$6.25\times$** to `~192 KB/s` per slot).
-   - On intermediate `40 ms` frames where `frame.data.splHistory === undefined`, `SourceStore.updateLiveMeasurementSlot()` retains the slot's current `SplHistoryData` reference in-place.
+   - On intermediate `40 ms` frames where `frame.splHistory === undefined`, `LiveTelemetryFeed.setLiveFrames()` retains the slot's current `SplHistoryData` reference in-place.
 
 ---
 

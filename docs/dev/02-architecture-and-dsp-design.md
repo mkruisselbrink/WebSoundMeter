@@ -22,7 +22,7 @@ Web Audio's `AudioWorkletProcessor.process()` runs on a real-time audio thread i
 │                                                                            │
 │  • Ingests hardware [M, R] blocks OR synthesizes blocks via                │
 │    `SyntheticAcousticRig` when running in Built-in Demo Simulator mode     │
-│  • Runs `AnalyzerPipeline` (`src/dsp/analyzer-pipeline.ts`):               │
+│  • Runs `MeasurementPipeline` (`src/dsp/analyzer-pipeline.ts`):            │
 │      - Input Filtering (A/C/Z weighting or 1 kHz Notch) & SPL/Leq Meters   │
 │      - Sample-accurate Delay Compensation (`delayMs`) & Polarity/Gain      │
 │      - Radix-2 FFT (1024..32768) with selectable Window Functions          │
@@ -40,8 +40,8 @@ Web Audio's `AudioWorkletProcessor.process()` runs on a real-time audio thread i
 │ 3. UI & RENDERING THREAD (Main Thread - Lit 3 + WebGL2 / 2D Canvas)        │
 │                                                                            │
 │  • `<web-sound-meter-app>` orchestrates Top Bar, Charts & Sidebars          │
-│  • `SourceStore` evaluates Virtual EQ (`EqualizerSource`) and Math Union   │
-│    (`UnionSource`) graphs whenever live or stored sources update           │
+│  • `SourceStore` evaluates Virtual EQ (`eq-source.ts`) and Math Union       │
+│    (`union-source.ts`) via `DerivedSourceEvaluator` whenever sources update│
 │  • `<wsm-chart-panel>` renders traces via WebGL2 (`GlTraceRenderer`) and   │
 │    crisp logarithmic/linear grids, cursors, and interactive EQ handles     │
 │    via 2D Canvas (`CanvasChartPainter`)                                    │
@@ -82,13 +82,13 @@ const stream = await navigator.mediaDevices.getUserMedia({
   - Alignment and channel conditioning parameters (`delayMs`, `gainDb`, `invertPolarity`, `inputFilter`, `activeCalibrationId`) are **independent per Live Measurement slot**.
 - **Pause Behavior**: Pausing measurement (`Space` or **Pause** button) halts both sample capture and hardware Signal Generator output so the room falls silent immediately while inspecting traces.
 
-### 2.2 Lock-Free Multi-Channel SPSC Ring Buffer (`src/audio/ring-buffer.ts`)
+### 2.2 Lock-Free Multi-Channel SPSC Ring Buffer (`src/dsp/ring-buffer.ts`)
 
 When `SharedArrayBuffer` is available (via `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers configured in `vite.config.ts` and preserved offline by the Service Worker), `CaptureTapProcessor` writes 9 sample-synchronous planar channels (`0..7` hardware taps + slot `8` internal generator loopback) into `MultiChannelRingBuffer` synchronized with a single atomic `[writeIndex, readIndex]` header. When `SharedArrayBuffer` is unavailable, `CaptureTapProcessor` automatically falls back to posting batched multi-channel `Float32Array[]` chunks over its `MessagePort`.
 
 ### 2.3 Built-in Virtual Acoustic Rig (`src/dsp/synthetic-rig.ts`)
 
-In **Built-in Demo Simulator** mode, `dsp.worker.ts` generates sample-accurate `[M, R]` streams using `SyntheticAcousticRig`. It models:
+In **Built-in Demo Simulator** mode, `DspWorkerRuntime` (`src/dsp/dsp-worker-runtime.ts`, hosted in `src/threads/dsp.worker.ts`) generates sample-accurate `[M, R]` streams using `SyntheticAcousticRig`. It models:
 
 1. **Fractional Propagation Delay Line**: Air flight time (e.g., `11.5 ms` / `3.95 m`) using linear/all-pass interpolation.
 2. **2-Way Loudspeaker Crossover**: Linkwitz-Riley 4th-order (`LR24`) crossover with independent Sub gain, Sub delay, and Sub polarity inversion.
@@ -100,7 +100,7 @@ In **Built-in Demo Simulator** mode, `dsp.worker.ts` generates sample-accurate `
 
 ## 3. DSP Pipeline Specification (`src/dsp/`)
 
-### 3.1 Radix-2 FFT & Window Functions (`src/dsp/fft.ts`, `src/dsp/window-functions.ts`)
+### 3.1 Radix-2 FFT & Window Functions (`stagebus/dsp`)
 
 - Precomputes bit-reversal permutation tables and complex twiddle factors for any power-of-two size from `1024` to `32768`.
 - Removes DC offset prior to windowing and supports `hann`, `hamming`, `blackman`, `flattop`, and `rectangular` windows with exact coherent-gain normalization.
@@ -143,7 +143,7 @@ For each frequency bin $k$ at frame $t$, given complex spectra $M_t(k)$ and $R_t
 
 ## 4. Hybrid WebGL2 + 2D Canvas Chart Engine (`src/charts/` & `stagebus/charts`)
 
-Each `<wsm-chart-panel>` (`src/charts/wsm-chart-panel.ts`) maps `SourceData[]` onto `stagebus/charts`'s `<sbus-chart-panel>`:
+Each `<wsm-chart-panel>` (`src/charts/wsm-chart-panel.ts`) subclasses `stagebus/charts`'s `SbusChartPanelBase`:
 
 1. **`plot-types.ts` & `chart-scene-adapter.ts`**: Plot type metadata, `SourceData`-to-NDC trace builders, Group Delay ($-\frac{d\phi}{d\omega}$) and Crest Factor ($\text{Peak}/\text{RMS}$) extractors, SPL history timelines, and RTA peak-hold state.
 2. **`wsm-chart-header.ts`**: Plot-mode selector, fractional-octave smoothing dropdown, Y-span controls, RTA scale/peak-hold toggles, and SPL compliance span/trace selectors.
