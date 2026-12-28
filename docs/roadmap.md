@@ -19,10 +19,10 @@ Currently, `TransferFunctionAnalyzer` operates on a single user-selected FFT siz
 
 ## 2. Spectrograph / Waterfall Time-Frequency View
 
-Add a scrolling time-frequency **Spectrograph** (and optional 3D/stacked **Waterfall**) plot mode to `<chart-panel>` for visualizing how spectral energy evolves over time during soundcheck and live shows:
+Add a scrolling time-frequency **Spectrograph** (and optional 3D/stacked **Waterfall**) plot mode to `<wsm-chart-panel>` for visualizing how spectral energy evolves over time during soundcheck and live shows:
 
 - **WebGL2 Ring-Buffer Texture Renderer:**
-  - Stream RTA / Measurement spectrum slices into a GPU-resident ring-buffer texture (`R32F` / `RGBA8` LUT-mapped) inside `@foh/charts` so 25–60 FPS scrolling spectrographs allocate zero per-frame JS objects and stay smooth on tablets.
+  - Stream RTA / Measurement spectrum slices into a GPU-resident ring-buffer texture (`R32F` / `RGBA8` LUT-mapped) inside `stagebus/charts` so 25–60 FPS scrolling spectrographs allocate zero per-frame JS objects and stay smooth on tablets.
 - **Show & Tuning Ergonomics:**
   - Support configurable time span (`10 s`, `30 s`, `60 s`, `5 min`), dynamic range floor/ceiling (`dBFS` / `dB SPL`), colormap selection, and synchronized frequency-axis alignment with stacked Magnitude/RTA panels.
   - Overlay **Feedback Watch** pitch-locked tracks directly onto the spectrograph timeline so engineers can visually distinguish persistent room rings from brief musical transients.

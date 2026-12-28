@@ -19,7 +19,7 @@ Live venues rarely have reliable Wi-Fi at Front of House. Both **WebSoundMeter**
 
 ### Cross-Origin Isolation (`SharedArrayBuffer` vs. `MessagePort` Fallback)
 
-- When served with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers (configured automatically in `vite.config.ts` and preserved offline by `@foh/pwa`'s Service Worker), **WebSoundMeter** streams audio from the `AudioWorklet` thread to the DSP Worker over a zero-copy lock-free `SharedArrayBuffer` ring buffer.
+- When served with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers (configured automatically in `vite.config.ts` and preserved offline by `stagebus/pwa`'s Service Worker), **WebSoundMeter** streams audio from the `AudioWorklet` thread to the DSP Worker over a zero-copy lock-free `SharedArrayBuffer` ring buffer.
 - If hosted on a static file server that omits `COOP`/`COEP` headers, **WebSoundMeter** automatically falls back to batched `1024`-sample `MessagePort` transfers—every chart, transfer function, and SPL meter continues to work without error.
 
 ### Staged Offline App Updates & Keyboard Shortcuts (`?`)

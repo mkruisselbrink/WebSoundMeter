@@ -54,7 +54,7 @@ Main Thread (Lit 3 UI + Charts) ◄────┘
   ├── IndexedDB & URL Session Persistence (src/persistence/)
   ├── WebSoundMeterApp & Session Controllers (src/app/web-sound-meter-app.ts, src/app/controllers/)
   ├── Feature Views & Lazy Modules (src/features/*, src/shared-ui/*)
-  └── ChartPanel (src/charts/* — @foh/charts WebGL2 + HiDPI Canvas2D)
+  └── ChartPanel (src/charts/* — stagebus/charts WebGL2 + HiDPI Canvas2D)
 ```
 
 ## Documentation
