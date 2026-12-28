@@ -35,6 +35,17 @@ export const appShellStyles = [
       box-sizing: border-box;
     }
 
+    .wsm-banner-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .wsm-banner-btn {
+      font-size: 11px;
+      padding: 3px 8px;
+    }
+
     .workspace {
       display: flex;
       flex: 1;

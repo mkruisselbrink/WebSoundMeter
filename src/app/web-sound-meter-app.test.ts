@@ -348,6 +348,23 @@ describe('WebSoundMeterApp lifecycle & resilient lazy loading', () => {
     await (topbar as unknown as { updateComplete: Promise<boolean> }).updateComplete;
     expect(helpBtn.getAttribute('data-update-ready')).toBe('true');
 
+    // Dismissible SW update banner renders alongside the topbar dot and keeps help dot active after dismissal
+    const swBanner = app.shadowRoot!.querySelector('[data-testid="wsm-sw-update-banner"]');
+    expect(swBanner).not.toBeNull();
+    const dismissBtn = app.shadowRoot!.querySelector(
+      '[data-testid="wsm-sw-dismiss-btn"]',
+    ) as HTMLButtonElement;
+    expect(dismissBtn).not.toBeNull();
+    dismissBtn.click();
+    await app.updateComplete;
+    expect(app.shadowRoot!.querySelector('[data-testid="wsm-sw-update-banner"]')).toBeNull();
+    expect(helpBtn.getAttribute('data-update-ready')).toBe('true');
+
+    // A subsequent online preload error re-surfaces the update banner and Update now triggers reload
+    window.dispatchEvent(new CustomEvent('vite:preloadError', { cancelable: true }));
+    await app.updateComplete;
+    expect(app.shadowRoot!.querySelector('[data-testid="wsm-sw-update-banner"]')).not.toBeNull();
+
     // Opening Help when loader fails & swUpdateReady is true renders "Apply update & reload" fallback
     (helpBtn as HTMLButtonElement).click();
     await app.updateComplete;
@@ -374,6 +391,13 @@ describe('WebSoundMeterApp lifecycle & resilient lazy loading', () => {
     (helpFallback.querySelector('[data-testid="lazy-reload-btn"]') as HTMLButtonElement).click();
     expect(flushSpy).toHaveBeenCalledTimes(1);
     expect(reloadSpy).toHaveBeenCalledTimes(1);
+
+    // Clicking Update now in the SW update banner also invokes shellWindow.applyServiceWorkerUpdate()
+    (
+      app.shadowRoot!.querySelector('[data-testid="wsm-sw-update-btn"]') as HTMLButtonElement
+    ).click();
+    expect(flushSpy).toHaveBeenCalledTimes(2);
+    expect(reloadSpy).toHaveBeenCalledTimes(2);
   });
 
   it('sets preloadErrorOffline and renders PRELOAD_OFFLINE_MESSAGE when vite:preloadError fires offline', async () => {
@@ -409,6 +433,21 @@ describe('WebSoundMeterApp lifecycle & resilient lazy loading', () => {
     );
     expect(offlineFallback).not.toBeNull();
     expect(offlineFallback!.textContent).toContain(PRELOAD_OFFLINE_MESSAGE);
+
+    const offlineBanner = offlineApp.shadowRoot!.querySelector(
+      '[data-testid="wsm-preload-offline-banner"]',
+    ) as (HTMLElement & { message?: string }) | null;
+    expect(offlineBanner).not.toBeNull();
+    expect(offlineBanner!.message).toContain('offline');
+    expect(offlineApp.shadowRoot!.querySelector('[data-testid="wsm-sw-update-banner"]')).toBeNull();
+
+    // Reconnecting online clears the preload-offline banner
+    vi.stubGlobal('navigator', { onLine: true });
+    window.dispatchEvent(new Event('online'));
+    await offlineApp.updateComplete;
+    expect(
+      offlineApp.shadowRoot!.querySelector('[data-testid="wsm-preload-offline-banner"]'),
+    ).toBeNull();
   });
 
   it('loads and opens <wsm-mixer-watch-modal> on mixerWatch.openModal() without hover in mobile Show mode and handles fallback + Retry', async () => {

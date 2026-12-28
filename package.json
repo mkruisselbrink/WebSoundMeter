@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "lit": "^3.3.3",
-    "stagebus": "github:mkruisselbrink/stagebus#bdb27a66e17b38548521c948b7116249af6581d0"
+    "stagebus": "github:mkruisselbrink/stagebus#e17c1baaccfe11866940d78cc86bd69b58f29e15"
   },
   "devDependencies": {
     "@eslint/js": "^9.25.0",

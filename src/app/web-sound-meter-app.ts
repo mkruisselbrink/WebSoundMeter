@@ -44,6 +44,7 @@ import { dispatchAppKeydown } from './keyboard-shortcuts.js';
 import '../features/topbar/wsm-topbar.js';
 import { parseUrlViewState, syncBrowserUrlState } from './url-state.js';
 import './wsm-audio-status-banner.js';
+import { renderSwStatusBanner } from './wsm-sw-status-banner.js';
 import '../features/tuning/wsm-tuning-sidebar.js';
 
 /** Lazy chunk keys managed by `<web-sound-meter-app>`. */
@@ -393,6 +394,8 @@ export class WebSoundMeterApp extends LitElement {
         }}
         .onPrefetchHelp=${() => this.lazy.prefetchHover('sbus-help-modal')}
       ></wsm-topbar>
+
+      ${renderSwStatusBanner(this.shellWindow)}
 
       <wsm-audio-status-banner
         .errorText=${this.audio.audioStatusError}
